@@ -42,7 +42,7 @@ PATCHABLE = {
 }
 
 
-TOP_CATEGORY, TOP_N = "top-10", 10
+TOP_CATEGORY, TOP_N = "top-20", 20
 PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
 
 

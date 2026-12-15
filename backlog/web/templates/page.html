@@ -66,7 +66,7 @@
 {% if list == 'wishlist' %}
 <form class="bar" hx-post="/wishlist/steam-top" hx-target="#push-result" style="gap:8px;align-items:center">
   <input type="password" name="token" placeholder="cookie steamLoginSecure" required style="width:260px">
-  <button>В Steam: top-10</button>
+  <button>В Steam: top-20</button>
   <span class="muted" title="store.steampowered.com → F12 → Application (Storage) → Cookies → steamLoginSecure → Value">где взять?</span>
   <span id="push-result"></span>
 </form>
