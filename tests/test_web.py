@@ -116,3 +116,12 @@ def test_status_change_not_overridden_by_view_filter(setup):
     html = client.patch(f"/games/{g.id}", data={"status": "done", "f_list": "backlog", "f_status": "backlog"}).text
     assert db.get(conn, g.id).status == "done"
     assert "Beaten" not in html
+
+
+def test_incomplete_rows_highlighted(setup):
+    client, conn = setup
+    db.save(conn, Game("Empty"))
+    db.save(conn, Game("Full", hours_auto=5, score_auto=80, hw_verdict="runs"))
+    html = client.get("/backlog").text
+    assert html.count('class="incomplete"') == 1
+    assert "Не хватает: часы, оценка, доступность" in html

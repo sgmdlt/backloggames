@@ -64,3 +64,13 @@ def test_higher_total_first():
 
 def test_clean_title():
     assert clean_title("NieR:Automata™") == "NieR:Automata"
+
+
+def test_missing_fields():
+    from backlog.scoring import missing
+    full = rank([Game("a", hours_auto=5, score_auto=80, hw_verdict="runs")], DEFAULT_WEIGHTS, {})[0]
+    assert missing(full) == []
+    empty = rank([Game("b")], DEFAULT_WEIGHTS, {})[0]
+    assert missing(empty) == ["часы", "оценка", "доступность"]
+    overridden = rank([Game("c", hours_override=3, score_override=70, hw_override="no", gfn=True)], DEFAULT_WEIGHTS, {})[0]
+    assert missing(overridden) == []

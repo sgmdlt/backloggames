@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from backlog import db, sync
 from backlog.config import Config, load_config
 from backlog.models import Game, ListName
-from backlog.scoring import DEFAULT_WEIGHTS, features, rank
+from backlog.scoring import DEFAULT_WEIGHTS, features, missing, rank
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -71,7 +71,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
-            "group_titles": GROUP_TITLES, "icons": AVAILABILITY_ICON, "features": features,
+            "group_titles": GROUP_TITLES, "icons": AVAILABILITY_ICON, "features": features, "missing": missing,
             "statuses": STATUSES, "platforms": ["PC", *cfg.emulators],
         })
 

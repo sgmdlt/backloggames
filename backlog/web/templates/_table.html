@@ -10,8 +10,8 @@
     <th>Балл</th><th>Статус</th><th></th>
   </tr></thead>
   <tbody>
-  {% for r in rows %}{% set g = r.game %}
-  <tr>
+  {% for r in rows %}{% set g = r.game %}{% set gaps = missing(r) if group != 'unreleased' else [] %}
+  <tr{% if gaps %} class="incomplete" title="Не хватает: {{ gaps | join(', ') }}"{% endif %}>
     <td class="num">{{ loop.index if group == 'ranked' }}</td>
     <td>{{ g.title }}{% if g.platform != 'PC' %} <span class="muted">[{{ g.platform }}]</span>{% endif %}
       {% if g.hltb_name and g.hltb_name != g.title %}<div class="muted">HLTB: {{ g.hltb_name }}</div>{% endif %}
