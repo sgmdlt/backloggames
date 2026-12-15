@@ -9,6 +9,7 @@ from typing import Any
 
 import anthropic
 from google import genai
+from google.genai import types
 
 from backlog import db
 from backlog.config import Config
@@ -74,7 +75,7 @@ def real_sources(cfg: Config) -> Sources:
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
     if cfg.gemini_api_key:
-        gemini = genai.Client(api_key=cfg.gemini_api_key)
+        gemini = genai.Client(api_key=cfg.gemini_api_key, http_options=types.HttpOptions(api_version="v1beta"))
 
         async def hw(req: str):
             return await hardware.check_gemini(req, cfg.hardware, gemini)
