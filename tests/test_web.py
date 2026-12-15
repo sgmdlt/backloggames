@@ -1,0 +1,109 @@
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backlog import db
+from backlog.config import Config
+from backlog.models import Game
+from backlog.sources.steam import OwnedGame
+from backlog.web.app import create_app
+from tests.test_sync import Stub
+
+CFG = Config(None, None, None, None, "hw", {"Switch": {"name": "Ryujinx", "requirements": "8 GB"}})
+
+
+@pytest.fixture
+def setup(tmp_path):
+    path = tmp_path / "t.db"
+    conn = db.connect(path)
+    stub = Stub(owned=[OwnedGame(9, "Synced Game", 0)])
+    with TestClient(create_app(path, CFG, stub.sources())) as client:
+        yield client, conn
+
+
+def order(html: str, *titles: str) -> list[int]:
+    return [html.index(t) for t in titles]
+
+
+def test_root_redirects_to_backlog(setup):
+    client, _ = setup
+    assert client.get("/", follow_redirects=False).headers["location"] == "/backlog"
+
+
+def test_backlog_sorted_by_score(setup):
+    client, conn = setup
+    db.save(conn, Game("Longgame", hours_auto=80))
+    db.save(conn, Game("Shortgame", hours_auto=2))
+    html = client.get("/backlog").text
+    a, b = order(html, "Shortgame", "Longgame")
+    assert a < b
+
+
+def test_patch_hype_reorders(setup):
+    client, conn = setup
+    long = db.save(conn, Game("Longgame", hours_auto=12))
+    db.save(conn, Game("Shortgame", hours_auto=10))
+    html = client.patch(f"/games/{long.id}", data={"hype": "High", "list": "backlog", "status": "backlog"}).text
+    a, b = order(html, "Longgame", "Shortgame")
+    assert a < b
+    assert db.get(conn, long.id).hype == "High"
+
+
+def test_patch_overrides(setup):
+    client, conn = setup
+    g = db.save(conn, Game("X", hours_auto=10))
+    client.patch(f"/games/{g.id}", data={"hours_override": "3", "started_override": "yes", "hw_override": ""})
+    g = db.get(conn, g.id)
+    assert (g.hours_override, g.started_override, g.hw_override) == (3.0, True, None)
+
+
+def test_weights_persist(setup):
+    client, conn = setup
+    client.post("/weights/backlog", data={"length": "2.5", "score": "1", "started": "1", "hype": "0"})
+    assert db.get_setting(conn, "weights:backlog", None)["length"] == 2.5
+    assert 'value="2.5"' in client.get("/backlog").text
+
+
+def test_impossible_group(setup):
+    client, conn = setup
+    db.save(conn, Game("Nope", hw_verdict="no", gfn=False))
+    html = client.get("/backlog").text
+    assert html.index("Невозможно") < html.index("Nope")
+
+
+def test_status_and_nohype_filters(setup):
+    client, conn = setup
+    db.save(conn, Game("Finished", status="done"))
+    db.save(conn, Game("Tagged", hype="Low"))
+    db.save(conn, Game("Untagged"))
+    assert "Finished" not in client.get("/backlog").text
+    assert "Finished" in client.get("/backlog?status=done").text
+    html = client.get("/backlog?nohype=1").text
+    assert "Untagged" in html and "Tagged<" not in html
+
+
+def test_manual_add_and_move_to_backlog(setup):
+    client, conn = setup
+    client.post("/games", data={"title": "Zelda", "list": "wishlist", "platform": "Switch"})
+    assert "Zelda" in client.get("/wishlist").text
+    g = db.all_games(conn, "wishlist")[0]
+    client.post(f"/games/{g.id}/to-backlog")
+    assert db.get(conn, g.id).list == "backlog"
+
+
+def test_delete(setup):
+    client, conn = setup
+    g = db.save(conn, Game("Gone"))
+    client.delete(f"/games/{g.id}")
+    assert db.all_games(conn) == []
+
+
+def test_sync_runs_in_background(setup):
+    client, conn = setup
+    client.post("/sync")
+    for _ in range(50):
+        if "Синхронизация" not in client.get("/sync/status").text:
+            break
+        time.sleep(0.05)
+    assert "Synced Game" in client.get("/backlog").text

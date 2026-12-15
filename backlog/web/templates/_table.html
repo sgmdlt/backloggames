@@ -1,0 +1,56 @@
+{% set inc = 'hx-include="#filters" hx-target="#table"' %}
+{% for group, rows in groups.items() if rows %}
+{% if group != 'ranked' %}<h3>{{ group_titles[group] }}</h3>{% endif %}
+<table>
+  <thead><tr>
+    <th>#</th><th>Игра</th><th>Часы</th><th>Оценка</th>
+    {% if list == 'backlog' %}<th>Прогресс</th>{% endif %}
+    <th>Хайп</th><th>Где</th>
+    {% if list == 'wishlist' %}<th>Цена</th>{% endif %}
+    <th>Балл</th><th>Статус</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}{% set g = r.game %}
+  <tr>
+    <td class="num">{{ loop.index if group == 'ranked' }}</td>
+    <td>{{ g.title }}{% if g.platform != 'PC' %} <span class="muted">[{{ g.platform }}]</span>{% endif %}
+      {% if g.hltb_name and g.hltb_name != g.title %}<div class="muted">HLTB: {{ g.hltb_name }}</div>{% endif %}
+      {% if g.score_name and g.score_name != g.title %}<div class="muted">{{ g.score_source }}: {{ g.score_name }}</div>{% endif %}
+    </td>
+    <td class="num">{{ g.hours if g.hours is not none else '—' }}{% if g.hours_override is not none %}*{% endif %}</td>
+    <td class="num">{{ g.score if g.score is not none else '—' }}{% if g.score_override is not none %}*{% endif %}
+      <div class="muted">{{ g.score_source or '' }}</div></td>
+    {% if list == 'backlog' %}<td class="num">{% set s = features(g).get('started') %}{{ '%d%%' % ((s - 0.5) * 200) if s else ('▶' if g.started else '') }}</td>{% endif %}
+    <td><select name="hype" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ inc | safe }}>
+      {% for h in ['', 'Low', 'Medium', 'High'] %}<option value="{{ h }}" {{ 'selected' if (g.hype or '') == h }}>{{ h or '—' }}</option>{% endfor %}
+    </select></td>
+    <td title="{{ g.hw_reason or '' }}">{{ icons[r.availability] }}</td>
+    {% if list == 'wishlist' %}<td class="num">{{ g.price or '' }}{% if g.discount_pct %} <b>-{{ g.discount_pct }}%</b>{% endif %}</td>{% endif %}
+    <td class="num">{{ '%.2f' % r.total if r.total is not none else '' }}</td>
+    <td><select name="status" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ inc | safe }}>
+      {% for s in statuses %}<option {{ 'selected' if g.status == s }}>{{ s }}</option>{% endfor %}
+    </select></td>
+    <td><details><summary class="muted">ещё</summary>
+      <form hx-patch="/games/{{ g.id }}" {{ inc | safe }}>
+        <label class="muted">часы <input name="hours_override" value="{{ g.hours_override if g.hours_override is not none else '' }}"></label>
+        <label class="muted">оценка <input name="score_override" value="{{ g.score_override if g.score_override is not none else '' }}"></label>
+        <label class="muted">начата <select name="started_override">
+          {% for v, l in [('', 'авто'), ('yes', 'да'), ('no', 'нет')] %}<option value="{{ v }}" {{ 'selected' if {None: '', True: 'yes', False: 'no'}[g.started_override] == v }}>{{ l }}</option>{% endfor %}
+        </select></label>
+        <label class="muted">железо <select name="hw_override">
+          {% for v, l in [('', 'авто'), ('runs', 'тянет'), ('no', 'не тянет')] %}<option value="{{ v }}" {{ 'selected' if (g.hw_override or '') == v }}>{{ l }}</option>{% endfor %}
+        </select></label>
+        <label class="muted">платформа <select name="platform">
+          {% for p in platforms %}<option {{ 'selected' if g.platform == p }}>{{ p }}</option>{% endfor %}
+        </select></label>
+        <button>Сохранить</button>
+      </form>
+      <button hx-post="/games/{{ g.id }}/refresh" {{ inc | safe }}>Обновить данные</button>
+      {% if list == 'wishlist' %}<button hx-post="/games/{{ g.id }}/to-backlog" hx-target="#table">В бэклог</button>{% endif %}
+      <button hx-delete="/games/{{ g.id }}?list={{ list }}&status={{ status }}" hx-target="#table" hx-confirm="Удалить {{ g.title }}?">Удалить</button>
+    </details></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endfor %}

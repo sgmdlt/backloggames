@@ -1,0 +1,155 @@
+"""Thin FastAPI + HTMX shell over db, scoring and sync."""
+import asyncio
+from pathlib import Path
+from typing import Annotated
+
+import uvicorn
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from backlog import db, sync
+from backlog.config import Config, load_config
+from backlog.import_csv import import_csv
+from backlog.models import Game, ListName
+from backlog.scoring import DEFAULT_WEIGHTS, features, rank
+
+TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+CSV_PATH = Path("games backlog.csv")
+STATUSES = ["backlog", "done", "dropped", "ignored"]
+GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
+AVAILABILITY_ICON = {"native": "🖥", "gfn": "☁", "emulation": "🎮", "unknown": "?", "impossible": "✕"}
+
+
+def _bool(v: str) -> bool | None:
+    return {"yes": True, "no": False}.get(v)
+
+
+def _num(v: str, cast):
+    return cast(v) if v.strip() else None
+
+
+# Form field -> parser. Empty string clears the override.
+PATCHABLE = {
+    "hype": lambda v: v or None,
+    "status": lambda v: v,
+    "platform": lambda v: v,
+    "hours_override": lambda v: _num(v, float),
+    "score_override": lambda v: _num(v, int),
+    "started_override": _bool,
+    "hw_override": lambda v: v or None,
+}
+
+
+def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) -> FastAPI:
+    app = FastAPI()
+    conn = db.connect(db_path)
+    progress = sync.Progress()
+    tasks: set[asyncio.Task] = set()
+
+    def src() -> sync.Sources:
+        return sources or sync.real_sources(cfg)
+
+    def weights(list_name: str) -> dict[str, float]:
+        return db.get_setting(conn, f"weights:{list_name}", DEFAULT_WEIGHTS)
+
+    def table(request: Request, list_name: str, status: str = "backlog", nohype: bool = False) -> HTMLResponse:
+        games = [g for g in db.all_games(conn, list_name) if g.status == status]  # type: ignore[arg-type]
+        if nohype:
+            games = [g for g in games if g.hype is None]
+        ranked = rank(games, weights(list_name), sync.emu_verdicts(conn, cfg.emulators))
+        groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
+        return TEMPLATES.TemplateResponse(request, "_table.html", {
+            "list": list_name, "status": status, "nohype": nohype, "groups": groups,
+            "group_titles": GROUP_TITLES, "icons": AVAILABILITY_ICON, "features": features,
+            "statuses": STATUSES, "platforms": ["PC", *cfg.emulators],
+        })
+
+    def table_from_form(request: Request, form, fallback_list: str) -> HTMLResponse:
+        return table(request, form.get("list") or fallback_list, form.get("status") or "backlog",
+                     form.get("nohype") == "1")
+
+    @app.get("/")
+    def root():
+        return RedirectResponse("/backlog")
+
+    @app.get("/{list_name}", response_class=HTMLResponse)
+    def page(request: Request, list_name: ListName, status: str = "backlog", nohype: int = 0):
+        inner = bytes(table(request, list_name, status, bool(nohype)).body).decode()
+        return TEMPLATES.TemplateResponse(request, "page.html", {
+            "list": list_name, "status": status, "nohype": nohype, "table": inner,
+            "weights": weights(list_name), "statuses": STATUSES, "progress": progress,
+            "platforms": ["PC", *cfg.emulators],
+        })
+
+    @app.patch("/games/{game_id}", response_class=HTMLResponse)
+    async def patch_game(request: Request, game_id: int):
+        form = await request.form()
+        g = db.get(conn, game_id)
+        assert g is not None
+        for field, parse in PATCHABLE.items():
+            if field in form:
+                setattr(g, field, parse(str(form[field])))
+        db.save(conn, g)
+        return table_from_form(request, form, g.list)
+
+    @app.delete("/games/{game_id}", response_class=HTMLResponse)
+    async def delete_game(request: Request, game_id: int):
+        g = db.get(conn, game_id)
+        db.delete(conn, game_id)
+        return table_from_form(request, request.query_params, g.list if g else "backlog")
+
+    @app.post("/games", response_class=HTMLResponse)
+    async def add_game(request: Request, title: Annotated[str, Form()], list: Annotated[str, Form()],
+                       platform: Annotated[str, Form()] = "PC"):
+        db.save(conn, Game(title.strip(), list=list, platform=platform))  # type: ignore[arg-type]
+        return table_from_form(request, await request.form(), list)
+
+    @app.post("/games/{game_id}/to-backlog", response_class=HTMLResponse)
+    async def to_backlog(request: Request, game_id: int):
+        g = db.get(conn, game_id)
+        assert g is not None
+        g.list = "backlog"
+        db.save(conn, g)
+        return table(request, "wishlist")
+
+    @app.post("/games/{game_id}/refresh", response_class=HTMLResponse)
+    async def refresh(request: Request, game_id: int):
+        g = await sync.refresh(conn, game_id, src(), cfg.emulators)
+        return table_from_form(request, await request.form(), g.list)
+
+    @app.post("/weights/{list_name}", response_class=HTMLResponse)
+    async def set_weights(request: Request, list_name: str):
+        form = await request.form()
+        db.set_setting(conn, f"weights:{list_name}", {k: float(str(form[k])) for k in DEFAULT_WEIGHTS if k in form})
+        return table_from_form(request, form, list_name)
+
+    def status_fragment(request: Request, poll: bool) -> HTMLResponse:
+        resp = TEMPLATES.TemplateResponse(request, "_sync.html", {"progress": progress})
+        if poll and not progress.running:
+            resp.headers["HX-Refresh"] = "true"
+        return resp
+
+    @app.post("/sync", response_class=HTMLResponse)
+    async def start_sync(request: Request):
+        if not progress.running:
+            progress.running = True
+            task = asyncio.create_task(sync.sync_all(conn, src(), cfg.emulators, progress))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+        return status_fragment(request, poll=False)
+
+    @app.get("/sync/status", response_class=HTMLResponse)
+    def sync_status(request: Request, poll: int = 0):
+        return status_fragment(request, bool(poll))
+
+    @app.post("/import-csv")
+    def do_import():
+        import_csv(conn, CSV_PATH)
+        return RedirectResponse("/backlog", status_code=303)
+
+    return app
+
+
+def run() -> None:
+    uvicorn.run(create_app(Path("backlog.db"), load_config()), host="127.0.0.1", port=8000)
