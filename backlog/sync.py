@@ -28,7 +28,7 @@ class Sources:
     wishlist: Callable[[], Awaitable[list[int]]]
     appdetails: Callable[[int], Awaitable[StoreInfo | None]]
     review_pct: Callable[[int], Awaitable[int | None]]
-    hltb: Callable[[str], Awaitable[Match | None]]
+    hltb: Callable[[str, int | None], Awaitable[Match | None]]
     metacritic: Callable[[str], Awaitable[Match | None]]
     opencritic: Callable[[str], Awaitable[Match | None]] | None
     gfn: Callable[[], Awaitable[GfnIndex]]
@@ -135,7 +135,7 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
     if info:
         _apply_store(g, info)
 
-    if g.hours is None and (m := await _safe(src.hltb, title)):
+    if g.hours is None and (m := await _safe(src.hltb, title, g.steam_appid)):
         g.hours_auto, g.hltb_name = m.value, m.name
 
     if g.score is None:

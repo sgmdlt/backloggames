@@ -29,7 +29,7 @@ Spec: `docs/superpowers/specs/2026-12-15-backlog-ranker-design.md`. Scoring prot
 ## Key constraints
 
 - Manual overrides (`*_override`) always win over auto values; sync fills only missing data and never deletes games.
-- HLTB (undocumented API) and Metacritic (HTML regex) are scraped and fragile; a failing source is logged and skipped.
+- HLTB: undocumented `/api/search/site` (+ `/init` token); needs `wreq` Chrome emulation (plain clients get 403). It ignores `rangeYear`, so the year filter is client-side; Steam games are verified via `profile_steam` on the game page. Metacritic is an HTML regex. Both are fragile; a failing source is logged and skipped.
 - OpenCritic needs a RapidAPI key and is skipped without one.
 - Hardware check calls Claude `claude-haiku-5-5` against MINIMUM requirements; results are cached per game / per emulator platform.
 - Strip `™ ® ©` (`clean_title`) before any search.

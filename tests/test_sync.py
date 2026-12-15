@@ -27,7 +27,7 @@ class Stub:
         async def wishlist(): return self._hit("wishlist", self._wishlist)
         async def appdetails(appid): return self._hit("appdetails", self._store)
         async def review_pct(appid): return self._hit("review", self._review)
-        async def hltb(title): return self._hit("hltb", self._hltb)
+        async def hltb(title, appid=None): return self._hit("hltb", self._hltb)
         async def metacritic(title): return self._hit("metacritic", self._meta)
         async def gfn(): return self._hit("gfn", GfnIndex(set(), set()))
         async def hardware(req): return self._hit("hardware", Verdict(verdict="runs", reason="ok"))
@@ -94,7 +94,7 @@ async def test_failing_source_does_not_abort(conn):
     stub = Stub(store=store(metacritic=70))
     src = stub.sources()
 
-    async def boom(title):
+    async def boom(title, appid=None):
         raise RuntimeError("403")
     src.hltb = boom
     g = await sync.enrich(conn, db.save(conn, Game("X", steam_appid=6)), src, GfnIndex(set(), set()), EMULATORS)

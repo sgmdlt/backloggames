@@ -1,5 +1,4 @@
-"""HowLongToBeat undocumented search API (ported from update-times.py)."""
-import random
+"""HowLongToBeat site search (undocumented). Needs Chrome TLS emulation: plain clients get 403 from their firewall."""
 import re
 import time
 
@@ -7,54 +6,31 @@ import wreq
 
 from backlog.sources import Match
 
-BASE_URL = "https://howlongtobeat.com/"
-_UAS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-]
+BASE = "https://howlongtobeat.com"
+EMULATION = wreq.Emulation.Chrome147
+HEADERS = {"Referer": f"{BASE}/", "Origin": BASE}
+VERIFY_HITS = 3  # search hits checked against the Steam appid on their game pages
+_STEAM_ID = re.compile(r'"profile_steam":(\d+)')
 
 
-def parse_search(data: dict) -> Match | None:
-    hits = data.get("data") or []
-    if not hits or not hits[0].get("comp_main"):
-        return None
-    hours = round(hits[0]["comp_main"] / 3600 * 2) / 2
-    return Match(hits[0]["game_name"], hours) if hours > 0 else None
+def _to_match(hit: dict) -> Match | None:
+    hours = round((hit.get("comp_main") or 0) / 3600 * 2) / 2
+    return Match(hit["game_name"], hours) if hours > 0 else None
 
 
-async def _discover_search_url(ua: str) -> str | None:
-    resp = await wreq.get(BASE_URL, headers={"User-Agent": ua, "Referer": BASE_URL})
-    if not resp.status.is_success():
-        return None
-    html = await resp.text()
-    fetch_pattern = re.compile(r'fetch\s*\(\s*["\`\']/api/([a-zA-Z0-9_/-]+)["\`\']', re.IGNORECASE)
-    for src in re.findall(r'src=["\'](/\_next/static/chunks/[^"\']+\.js)', html):
-        script = await wreq.get("https://howlongtobeat.com" + src, headers={"User-Agent": ua, "Referer": BASE_URL})
-        if not script.status.is_success():
-            continue
-        js = await script.text()
-        if "x-auth-token" not in js:
-            continue
-        match = fetch_pattern.search(js)
-        if match:
-            return f"api/{match.group(1).split('/')[0]}"
-    return None
+def _by_year(hits: list[dict], year: str) -> list[dict]:
+    """The site ignores rangeYear, so filter here; fall back to all hits if none match."""
+    return [h for h in hits if str(h.get("release_world")) == year] or hits if year else hits
 
 
-async def _get_auth(ua: str, search_url: str) -> dict | None:
-    resp = await wreq.get(f"{BASE_URL}{search_url}/init?t={int(time.time() * 1000)}",
-                          headers={"User-Agent": ua, "Referer": BASE_URL})
-    if not resp.status.is_success():
-        return None
-    data = await resp.json()
-    auth = {"token": data.get("token")}
-    for k, v in data.items():
-        if "key" in k.lower():
-            auth["hpKey"] = v
-        elif "val" in k.lower():
-            auth["hpVal"] = v
-    return auth
+def parse_search(data: dict, year: str = "") -> Match | None:
+    hits = _by_year(data.get("data") or [], year)
+    return _to_match(hits[0]) if hits else None
+
+
+def parse_steam_appid(game_page_html: str) -> int | None:
+    m = _STEAM_ID.search(game_page_html)
+    return int(m.group(1)) if m and m.group(1) != "0" else None
 
 
 def _split_year(title: str) -> tuple[str, str]:
@@ -84,39 +60,36 @@ def _payload(title: str) -> dict:
 
 class HltbClient:
     def __init__(self) -> None:
-        self._ua = random.choice(_UAS)
-        self._url: str | None = None
-        self._auth: dict | None = None
+        self._token: str | None = None
 
-    async def _bootstrap(self) -> None:
-        self._ua = random.choice(_UAS)
-        self._url = await _discover_search_url(self._ua) or "api/s"
-        self._auth = await _get_auth(self._ua, self._url)
-
-    async def _post(self, title: str) -> wreq.Response:
-        payload = _payload(title)
-        headers = {"User-Agent": self._ua, "Referer": BASE_URL, "Origin": BASE_URL,
-                   "Content-Type": "application/json"}
-        if self._auth and "hpKey" in self._auth and "hpVal" in self._auth:
-            payload[self._auth["hpKey"]] = self._auth["hpVal"]
-            headers |= {"x-auth-token": str(self._auth["token"]),
-                        "x-hp-key": str(self._auth["hpKey"]), "x-hp-val": str(self._auth["hpVal"])}
-        return await wreq.post(f"{BASE_URL}{self._url}", json=payload, headers=headers)
-
-    async def _try(self, title: str) -> dict | None:
-        resp = await self._post(title)
+    async def _init_token(self) -> None:
+        resp = await wreq.get(f"{BASE}/api/search/site/init?t={int(time.time() * 1000)}",
+                              headers=HEADERS, emulation=EMULATION)
         if not resp.status.is_success():
-            return None
-        data = await resp.json()
-        return None if data.get("error") or "data" not in data else data
+            raise RuntimeError(f"HLTB init: HTTP {resp.status.as_int()}")
+        self._token = str((await resp.json())["token"])
 
-    async def search(self, title: str) -> Match | None:
-        if self._url is None:
-            await self._bootstrap()
-        data = await self._try(title)
-        if data is None:  # stale token: HLTB answers non-2xx or 200 with an error body
-            await self._bootstrap()
-            data = await self._try(title)
+    async def _search(self, title: str) -> dict | None:
+        resp = await wreq.post(f"{BASE}/api/search/site", json=_payload(title),
+                               headers={**HEADERS, "x-auth-token": self._token or ""}, emulation=EMULATION)
+        return await resp.json() if resp.status.is_success() else None
+
+    async def _steam_appid(self, game_id: int) -> int | None:
+        resp = await wreq.get(f"{BASE}/game/{game_id}", emulation=EMULATION)
+        return parse_steam_appid(await resp.text()) if resp.status.is_success() else None
+
+    async def search(self, title: str, steam_appid: int | None = None) -> Match | None:
+        if self._token is None:
+            await self._init_token()
+        data = await self._search(title)
+        if data is None:  # token expired -> 403
+            await self._init_token()
+            data = await self._search(title)
             if data is None:
-                raise RuntimeError("HLTB search failed after re-bootstrap")
-        return parse_search(data)
+                raise RuntimeError("HLTB search failed after token refresh")
+        hits = _by_year(data.get("data") or [], _split_year(title)[1])
+        if steam_appid is not None:
+            for hit in hits[:VERIFY_HITS]:
+                if await self._steam_appid(hit["game_id"]) == steam_appid:
+                    return _to_match(hit)
+        return _to_match(hits[0]) if hits else None
