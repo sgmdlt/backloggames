@@ -34,7 +34,6 @@
   {% endif %}
   <a href="/{{ list }}?status={{ status }}&nohype={{ 0 if nohype else 1 }}" class="{{ 'on' if nohype }}">без хайпа</a>
   <span style="margin-left:auto">{% include "_sync.html" %}</span>
-  <form method="post" action="/import-csv"><button>Импорт CSV</button></form>
 </nav>
 
 <form id="filters">

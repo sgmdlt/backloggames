@@ -11,13 +11,11 @@ from fastapi.templating import Jinja2Templates
 
 from backlog import db, sync
 from backlog.config import Config, load_config
-from backlog.import_csv import import_csv
 from backlog.models import Game, ListName
 from backlog.scoring import DEFAULT_WEIGHTS, features, rank
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
-CSV_PATH = Path("games backlog.csv")
 STATUSES = ["backlog", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
 AVAILABILITY_ICON = {"native": "🖥", "gfn": "☁", "emulation": "🎮", "unknown": "?", "impossible": "✕"}
@@ -154,11 +152,6 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
     @app.get("/sync/status", response_class=HTMLResponse)
     def sync_status(request: Request, poll: int = 0):
         return status_fragment(request, bool(poll))
-
-    @app.post("/import-csv")
-    def do_import():
-        import_csv(conn, CSV_PATH)
-        return RedirectResponse("/backlog", status_code=303)
 
     return app
 

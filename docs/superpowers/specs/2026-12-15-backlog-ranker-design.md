@@ -44,8 +44,5 @@ Manual value always wins over auto: hours, score, started, hardware verdict. The
 ## Hardware (config)
 Set in `config.toml`. Threshold: minimum requirements.
 
-## One-time import
-`games backlog.csv` (Title, Time to complete, Hype, Already started?, Metascore) → Backlog entries as overrides (hours, score, started), hype as-is; title matched to an owned Steam game case-insensitively after sanitization, unmatched become manual entries.
-
 ## Sync
 Button in UI, runs in a background task, progress shown via polling. Fills only missing auto fields; per-game "refresh" refetches that game's fields. No scheduled sync.
