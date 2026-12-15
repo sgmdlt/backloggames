@@ -125,3 +125,14 @@ def test_incomplete_rows_highlighted(setup):
     html = client.get("/backlog").text
     assert html.count('class="incomplete"') == 1
     assert "Не хватает: часы, оценка, доступность" in html
+
+
+def test_hardware_and_gfn_columns(setup):
+    client, conn = setup
+    db.save(conn, Game("Heavy", hw_verdict="no", hw_reason="GPU below GTX 1060", gfn=True))
+    db.save(conn, Game("Switchy", platform="Switch", gfn=False))
+    db.set_setting(conn, "emu:Switch", "runs")
+    html = client.get("/backlog").text
+    assert 'title="GPU below GTX 1060">✗' in html
+    assert 'class="gfn">☁' in html
+    assert "Ryujinx ✓" in html

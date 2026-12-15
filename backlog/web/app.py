@@ -18,7 +18,6 @@ log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 STATUSES = ["backlog", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
-AVAILABILITY_ICON = {"native": "🖥", "gfn": "☁", "emulation": "🎮", "unknown": "?", "impossible": "✕"}
 
 
 def _bool(v: str) -> bool | None:
@@ -67,11 +66,12 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
         games = [g for g in db.all_games(conn, list_name) if g.status == status]  # type: ignore[arg-type]
         if nohype:
             games = [g for g in games if g.hype is None]
-        ranked = rank(games, weights(list_name), sync.emu_verdicts(conn, cfg.emulators))
+        emu = sync.emu_verdicts(conn, cfg.emulators)
+        ranked = rank(games, weights(list_name), emu)
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
-            "group_titles": GROUP_TITLES, "icons": AVAILABILITY_ICON, "features": features, "missing": missing,
+            "group_titles": GROUP_TITLES, "emu": emu, "emulators": cfg.emulators, "features": features, "missing": missing,
             "statuses": STATUSES, "platforms": ["PC", *cfg.emulators],
         })
 

@@ -5,7 +5,7 @@
   <thead><tr>
     <th>#</th><th>Игра</th><th>Часы</th><th>Оценка</th>
     {% if list == 'backlog' %}<th>Прогресс</th>{% endif %}
-    <th>Хайп</th><th>Где</th>
+    <th>Хайп</th><th>Железо</th><th>GFN</th>
     {% if list == 'wishlist' %}<th>Цена</th>{% endif %}
     <th>Балл</th><th>Статус</th><th></th>
   </tr></thead>
@@ -24,7 +24,13 @@
     <td><select name="hype" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ inc | safe }}>
       {% for h in ['', 'Low', 'Medium', 'High'] %}<option value="{{ h }}" {{ 'selected' if (g.hype or '') == h }}>{{ h or '—' }}</option>{% endfor %}
     </select></td>
-    <td title="{{ g.hw_reason or '' }}">{{ icons[r.availability] }}</td>
+    {% set marks = {'runs': '✓', 'no': '✗'} %}
+    {% if g.platform == 'PC' %}
+    <td title="{{ g.hw_reason or '' }}">{{ marks.get(g.hw_override or g.hw_verdict, '?') }}{% if g.hw_override %}*{% endif %}</td>
+    {% else %}
+    <td>🎮 {{ emulators.get(g.platform, {}).get('name', 'нет эмулятора') }} {{ marks.get(g.hw_override or emu.get(g.platform), '?') }}</td>
+    {% endif %}
+    <td class="gfn">{{ {True: '☁', False: '—'}.get(g.gfn, '?') }}</td>
     {% if list == 'wishlist' %}<td class="num">{{ g.price or '' }}{% if g.discount_pct %} <b>-{{ g.discount_pct }}%</b>{% endif %}</td>{% endif %}
     <td class="num">{{ '%.2f' % r.total if r.total is not none else '' }}</td>
     <td><select name="status" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ inc | safe }}>
