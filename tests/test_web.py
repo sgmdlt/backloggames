@@ -44,7 +44,7 @@ def test_patch_hype_reorders(setup):
     client, conn = setup
     long = db.save(conn, Game("Longgame", hours_auto=12))
     db.save(conn, Game("Shortgame", hours_auto=10))
-    html = client.patch(f"/games/{long.id}", data={"hype": "High", "list": "backlog", "status": "backlog"}).text
+    html = client.patch(f"/games/{long.id}", data={"hype": "High", "f_list": "backlog", "f_status": "backlog"}).text
     a, b = order(html, "Longgame", "Shortgame")
     assert a < b
     assert db.get(conn, long.id).hype == "High"
@@ -85,7 +85,7 @@ def test_status_and_nohype_filters(setup):
 
 def test_manual_add_and_move_to_backlog(setup):
     client, conn = setup
-    client.post("/games", data={"title": "Zelda", "list": "wishlist", "platform": "Switch"})
+    client.post("/games", data={"title": "Zelda", "f_list": "wishlist", "platform": "Switch"})
     assert "Zelda" in client.get("/wishlist").text
     g = db.all_games(conn, "wishlist")[0]
     client.post(f"/games/{g.id}/to-backlog")
@@ -107,3 +107,12 @@ def test_sync_runs_in_background(setup):
             break
         time.sleep(0.05)
     assert "Synced Game" in client.get("/backlog").text
+
+
+def test_status_change_not_overridden_by_view_filter(setup):
+    client, conn = setup
+    g = db.save(conn, Game("Beaten"))
+    # htmx sends the select's value and the #filters form fields in one request
+    html = client.patch(f"/games/{g.id}", data={"status": "done", "f_list": "backlog", "f_status": "backlog"}).text
+    assert db.get(conn, g.id).status == "done"
+    assert "Beaten" not in html

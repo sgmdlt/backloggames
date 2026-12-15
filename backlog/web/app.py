@@ -76,8 +76,9 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
         })
 
     def table_from_form(request: Request, form, fallback_list: str) -> HTMLResponse:
-        return table(request, form.get("list") or fallback_list, form.get("status") or "backlog",
-                     form.get("nohype") == "1")
+        # View filters are prefixed f_ so they never collide with the game fields being edited.
+        return table(request, form.get("f_list") or fallback_list, form.get("f_status") or "backlog",
+                     form.get("f_nohype") == "1")
 
     @app.get("/")
     def root():
@@ -110,10 +111,10 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
         return table_from_form(request, request.query_params, g.list if g else "backlog")
 
     @app.post("/games", response_class=HTMLResponse)
-    async def add_game(request: Request, title: Annotated[str, Form()], list: Annotated[str, Form()],
+    async def add_game(request: Request, title: Annotated[str, Form()], f_list: Annotated[str, Form()],
                        platform: Annotated[str, Form()] = "PC"):
-        db.save(conn, Game(title.strip(), list=list, platform=platform))  # type: ignore[arg-type]
-        return table_from_form(request, await request.form(), list)
+        db.save(conn, Game(title.strip(), list=f_list, platform=platform))  # type: ignore[arg-type]
+        return table_from_form(request, await request.form(), f_list)
 
     @app.post("/games/{game_id}/to-backlog", response_class=HTMLResponse)
     async def to_backlog(request: Request, game_id: int):

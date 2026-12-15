@@ -47,7 +47,7 @@
       </form>
       <button hx-post="/games/{{ g.id }}/refresh" {{ inc | safe }}>Обновить данные</button>
       {% if list == 'wishlist' %}<button hx-post="/games/{{ g.id }}/to-backlog" hx-target="#table">В бэклог</button>{% endif %}
-      <button hx-delete="/games/{{ g.id }}?list={{ list }}&status={{ status }}" hx-target="#table" hx-confirm="Удалить {{ g.title }}?">Удалить</button>
+      <button hx-delete="/games/{{ g.id }}?f_list={{ list }}&f_status={{ status }}" hx-target="#table" hx-confirm="Удалить {{ g.title }}?">Удалить</button>
     </details></td>
   </tr>
   {% endfor %}
