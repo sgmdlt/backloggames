@@ -22,6 +22,8 @@
   .muted { color: var(--muted); font-size: 11px; }
   h3 { margin: 18px 0 6px; font-size: 14px; color: var(--muted); }
   tr.incomplete td { background: #fdecec; }
+  tr.edited td { background: #fffbe6; }
+  tr.edited td:first-child { box-shadow: inset 3px 0 #d97706; }
   tr.incomplete td:first-child { box-shadow: inset 3px 0 #dc2626; }
   details form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   details input { width: 60px; }
@@ -35,7 +37,8 @@
     {% for s in statuses %}<a href="/backlog?status={{ s }}" class="{{ 'on' if status == s }}">{{ s }}</a>{% endfor %}
   {% endif %}
   <a href="/{{ list }}?status={{ status }}&nohype={{ 0 if nohype else 1 }}" class="{{ 'on' if nohype }}">без хайпа</a>
-  <span style="margin-left:auto">{% include "_sync.html" %}</span>
+  <button style="margin-left:auto" hx-get="/{{ list }}/table?status={{ status }}&nohype={{ nohype }}" hx-target="#table">Пересчитать</button>
+  <span>{% include "_sync.html" %}</span>
 </nav>
 
 <form id="filters">
@@ -61,5 +64,11 @@
 </div>
 
 <div id="table">{{ table | safe }}</div>
+<script>
+  // Mark rows saved since the last recalculation (edits no longer re-sort the table).
+  document.body.addEventListener("htmx:afterRequest", e => {
+    if (e.detail.requestConfig.verb === "patch" && e.detail.successful) e.detail.elt.closest("tr")?.classList.add("edited");
+  });
+</script>
 </body>
 </html>

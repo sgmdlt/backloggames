@@ -6,7 +6,7 @@ from typing import Annotated
 
 import uvicorn
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from backlog import db, sync
@@ -93,8 +93,13 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
             "platforms": ["PC", *cfg.emulators],
         })
 
-    @app.patch("/games/{game_id}", response_class=HTMLResponse)
+    @app.get("/{list_name}/table", response_class=HTMLResponse)
+    def table_fragment(request: Request, list_name: ListName, status: str = "backlog", nohype: int = 0):
+        return table(request, list_name, status, bool(nohype))
+
+    @app.patch("/games/{game_id}")
     async def patch_game(request: Request, game_id: int):
+        """Save silently: re-sorting on every edit moves the row away while you fill it in."""
         form = await request.form()
         g = db.get(conn, game_id)
         assert g is not None
@@ -102,7 +107,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
             if field in form:
                 setattr(g, field, parse(str(form[field])))
         db.save(conn, g)
-        return table_from_form(request, form, g.list)
+        return Response(status_code=204)
 
     @app.delete("/games/{game_id}", response_class=HTMLResponse)
     async def delete_game(request: Request, game_id: int):

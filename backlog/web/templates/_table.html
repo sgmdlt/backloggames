@@ -1,4 +1,5 @@
 {% set inc = 'hx-include="#filters" hx-target="#table"' %}
+{% set save = 'hx-swap="none"' %}
 {% for group, rows in groups.items() if rows %}
 {% if group != 'ranked' %}<h3>{{ group_titles[group] }}</h3>{% endif %}
 <table>
@@ -21,7 +22,7 @@
     <td class="num">{{ g.score if g.score is not none else '—' }}{% if g.score_override is not none %}*{% endif %}
       <div class="muted">{{ g.score_source or '' }}</div></td>
     {% if list == 'backlog' %}<td class="num">{% set s = features(g).get('started') %}{{ '%d%%' % ((s - 0.5) * 200) if s else ('▶' if g.started else '') }}</td>{% endif %}
-    <td><select name="hype" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ inc | safe }}>
+    <td><select name="hype" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ save | safe }}>
       {% for h in ['', 'Low', 'Medium', 'High'] %}<option value="{{ h }}" {{ 'selected' if (g.hype or '') == h }}>{{ h or '—' }}</option>{% endfor %}
     </select></td>
     {% set marks = {'runs': '✓', 'no': '✗'} %}
@@ -33,11 +34,11 @@
     <td class="gfn">{{ {True: '☁', False: '—'}.get(g.gfn, '?') }}</td>
     {% if list == 'wishlist' %}<td class="num">{{ g.price or '' }}{% if g.discount_pct %} <b>-{{ g.discount_pct }}%</b>{% endif %}</td>{% endif %}
     <td class="num">{{ '%.2f' % r.total if r.total is not none else '' }}</td>
-    <td><select name="status" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ inc | safe }}>
+    <td><select name="status" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ save | safe }}>
       {% for s in statuses %}<option {{ 'selected' if g.status == s }}>{{ s }}</option>{% endfor %}
     </select></td>
     <td><details><summary class="muted">ещё</summary>
-      <form hx-patch="/games/{{ g.id }}" {{ inc | safe }}>
+      <form hx-patch="/games/{{ g.id }}" {{ save | safe }}>
         <label class="muted">часы <input name="hours_override" value="{{ g.hours_override if g.hours_override is not none else '' }}"></label>
         <label class="muted">оценка <input name="score_override" value="{{ g.score_override if g.score_override is not none else '' }}"></label>
         <label class="muted">начата <select name="started_override">

@@ -44,10 +44,11 @@ def test_patch_hype_reorders(setup):
     client, conn = setup
     long = db.save(conn, Game("Longgame", hours_auto=12))
     db.save(conn, Game("Shortgame", hours_auto=10))
-    html = client.patch(f"/games/{long.id}", data={"hype": "High", "f_list": "backlog", "f_status": "backlog"}).text
-    a, b = order(html, "Longgame", "Shortgame")
-    assert a < b
+    resp = client.patch(f"/games/{long.id}", data={"hype": "High", "f_list": "backlog", "f_status": "backlog"})
+    assert resp.status_code == 204 and resp.text == ""  # saved without re-sorting the page
     assert db.get(conn, long.id).hype == "High"
+    a, b = order(client.get("/backlog/table").text, "Longgame", "Shortgame")
+    assert a < b
 
 
 def test_patch_overrides(setup):
@@ -113,9 +114,10 @@ def test_status_change_not_overridden_by_view_filter(setup):
     client, conn = setup
     g = db.save(conn, Game("Beaten"))
     # htmx sends the select's value and the #filters form fields in one request
-    html = client.patch(f"/games/{g.id}", data={"status": "done", "f_list": "backlog", "f_status": "backlog"}).text
+    client.patch(f"/games/{g.id}", data={"status": "done", "f_list": "backlog", "f_status": "backlog"})
     assert db.get(conn, g.id).status == "done"
-    assert "Beaten" not in html
+    assert "Beaten" not in client.get("/backlog/table").text
+    assert "Beaten" in client.get("/backlog/table?status=done").text
 
 
 def test_incomplete_rows_highlighted(setup):
