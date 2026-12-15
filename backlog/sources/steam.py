@@ -2,6 +2,7 @@ import json
 import re
 from dataclasses import dataclass
 from html import unescape
+from urllib.parse import unquote
 
 import wreq
 
@@ -126,9 +127,15 @@ async def fetch_prices(appids: list[int]) -> dict[int, PriceInfo]:
     return out
 
 
-# Wishlist categories. Writing needs the user's store session token (webapi_token),
-# not the Web API key: https://store.steampowered.com/pointssummary/ajaxgetasyncconfig
+# Wishlist categories. Writing needs the user's session access token, not the Web API key.
+# The steamLoginSecure cookie holds it as "<steamid>||<token>" (URL-encoded as %7C%7C).
 WISHLIST = f"{API}/IWishlistService"
+
+
+def access_token(raw: str) -> str:
+    """Accept either the bare token or the whole steamLoginSecure cookie value."""
+    raw = unquote(raw.strip())
+    return raw.split("||", 1)[1] if "||" in raw else raw
 
 
 def parse_categories(data: dict) -> dict[str, str]:
@@ -154,6 +161,7 @@ async def _wishlist_call(method: str, token: str, req: dict, post: bool = False)
 
 async def push_category(token: str, steam_id: str, name: str, appids: list[int]) -> None:
     """Make wishlist category `name` contain exactly `appids` (creating it if needed)."""
+    token = access_token(token)
     categories = parse_categories(await _wishlist_call("GetWishlistCategories", token, {}))
     categoryid = categories.get(name)
     current: list[int] = []

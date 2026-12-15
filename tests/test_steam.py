@@ -75,3 +75,9 @@ def test_plan_category_replaces_members():
     remove, add = steam.plan_category(current=[1, 2, 3], top=[3, 4, 5])
     assert (sorted(remove), add) == ([1, 2], [4, 5])
     assert steam.plan_category(current=[], top=[7]) == ([], [7])
+
+
+def test_token_from_cookie_or_raw():
+    assert steam.access_token("76561198000000000%7C%7CeyJhbGciOi.x.y") == "eyJhbGciOi.x.y"
+    assert steam.access_token("76561198000000000||eyJhbGciOi.x.y") == "eyJhbGciOi.x.y"
+    assert steam.access_token("  eyJhbGciOi.x.y \n") == "eyJhbGciOi.x.y"
