@@ -203,3 +203,11 @@ async def test_wishlist_prices_come_from_one_batch_call(conn):
     assert batches == [[11, 12]]
     assert "appdetails" not in stub.calls
     assert {(g.price, g.discount_pct) for g in db.all_games(conn)} == {("$1.00", 50)}
+
+
+async def test_sync_all_enriches_games_in_every_status(conn):
+    for status in ("backlog", "done", "dropped", "ignored", "online"):
+        db.save(conn, Game(f"G-{status}", status=status))
+    await sync.sync_all(conn, Stub(hltb=Match("x", 7)).sources(), EMULATORS, sync.Progress())
+    assert {g.status: g.hours_auto for g in db.all_games(conn)} == dict.fromkeys(
+        ("backlog", "done", "dropped", "ignored", "online"), 7)

@@ -138,3 +138,12 @@ def test_hardware_and_gfn_columns(setup):
     assert 'title="GPU below GTX 1060">✗' in html
     assert 'class="gfn">☁' in html
     assert "Ryujinx ✓" in html
+
+
+def test_online_status_tab(setup):
+    client, conn = setup
+    g = db.save(conn, Game("Guilty Gear Strive"))
+    client.patch(f"/games/{g.id}", data={"status": "online"})
+    assert "Guilty Gear Strive" not in client.get("/backlog").text
+    html = client.get("/backlog?status=online").text
+    assert "Guilty Gear Strive" in html and 'href="/backlog?status=online"' in html

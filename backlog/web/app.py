@@ -16,7 +16,7 @@ from backlog.scoring import DEFAULT_WEIGHTS, features, missing, rank
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
-STATUSES = ["backlog", "done", "dropped", "ignored"]
+STATUSES = ["backlog", "online", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
 
 

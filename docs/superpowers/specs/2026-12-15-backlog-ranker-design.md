@@ -7,7 +7,7 @@ Python ≥3.13 + uv, FastAPI + Jinja2 + HTMX, SQLite (stdlib `sqlite3`), `wreq` 
 
 ## Lists and statuses
 - Two tabs: **Backlog** and **Wishlist**. Both accept manual entries from any platform (no `steam_appid`).
-- Status: `backlog | done | dropped | ignored`. New imports get `backlog`. Status tabs filter the Backlog view (default: backlog).
+- Status: `backlog | online | done | dropped | ignored` (`online`: competitive/endless games). Sync enriches games in every status. New imports get `backlog`. Status tabs filter the Backlog view (default: backlog).
 - Hype: `Low | Medium | High | null`; `null` scores as Medium. Filter "no hype" for bulk tagging.
 - Sync never deletes. A wishlist game that appears in the owned library moves to Backlog keeping hype/overrides. Manual wishlist entries move via a button.
 

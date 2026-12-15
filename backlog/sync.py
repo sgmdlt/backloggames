@@ -193,7 +193,7 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
         await sync_library(conn, src)
         gfn_index = await _safe(src.gfn) or GfnIndex(set(), set())
         await _update_wishlist_prices(conn, src)
-        games = [g for g in db.all_games(conn) if g.status == "backlog"]
+        games = db.all_games(conn)  # every status: dropped games are candidates to finish later
         progress.total = len(games)
         limit = asyncio.Semaphore(CONCURRENCY)
 
