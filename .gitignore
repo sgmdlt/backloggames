@@ -9,7 +9,6 @@ wheels/
 # Virtual environments
 .venv
 
-node_modules/
 .env
 backlog.db
 .claude/settings.local.json

@@ -4,35 +4,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Two standalone Node.js scripts that enrich a personal game backlog CSV with completion times and Metascores. No build step, no tests, no framework.
+Local web app that ranks a Steam backlog and wishlist (plus manual entries from any platform) into "play first → play last".
 
-## Running the scripts
+## Commands
 
 ```bash
-node update-times.js       # fill missing "Time to complete" from HowLongToBeat
-node update-metascore.js   # fill missing "Metascore" from Metacritic
+uv run backlog        # http://127.0.0.1:8000, DB in ./backlog.db
+uv run pytest         # tests (real SQLite, saved HTTP fixtures, stub sources)
+uvx pyright --pythonpath .venv/bin/python backlog   # typecheck
 ```
 
-Both scripts are **incremental**: they skip rows that already have data and write results back to the same CSV in-place.
-
-## Data file
-
-`games backlog - Лист1.csv` — columns: `Title, Time to complete, Hype, Already started?, Metascore`
+Secrets go in `.env` (see `.env.example`). Hardware and emulator requirements are in `config.toml`.
 
 ## Architecture
 
-Both scripts share the same pattern:
-1. Parse CSV manually (no library — the file has a fixed, simple structure)
-2. Filter rows where the target field is empty
-3. Hit the external API with a 1500 ms inter-request delay to avoid rate limiting
-4. Write the updated CSV back in-place
+- `backlog/models.py`, `backlog/scoring.py` — pure core: `Game`, normalized weighted score, availability (`native|gfn|emulation|impossible|unknown`), groups.
+- `backlog/sources/*` — one module per external site; each has a pure `parse_*` (tested on `tests/fixtures`) plus a thin async fetch.
+- `backlog/sync.py` — imperative shell; `Sources` dataclass is the seam tests stub.
+- `backlog/db.py` — SQLite, one column per `Game` field; `settings` table holds weights and per-platform emulator verdicts.
+- `backlog/web/` — FastAPI + Jinja + HTMX, no JS build.
 
-**`update-times.js`** calls the HowLongToBeat undocumented API directly (not via the installed `howlongtobeat` npm package). It fetches an auth token from `/api/find/init` first and refreshes it on 403s. Time is stored in hours, rounded to nearest 0.5.
-
-**`update-metascore.js`** scrapes Metacritic search results with a regex (`/Metascore (\d+) out/`) — fragile, will break if Metacritic changes its HTML.
+Spec: `docs/superpowers/specs/2026-12-15-backlog-ranker-design.md`. Scoring prototype (rank-sum vs normalized; normalized won) lives on branch `prototype/scoring`.
 
 ## Key constraints
 
-- The `howlongtobeat` npm package is installed but unused; the scripts call the API directly.
-- `axios` is in dependencies but unused; both scripts use native `fetch` (Node 18+).
-- Title sanitization strips `™`, `®`, `©` before searching — keep this when handling new titles.
+- Manual overrides (`*_override`) always win over auto values; sync fills only missing data and never deletes games.
+- HLTB (undocumented API) and Metacritic (HTML regex) are scraped and fragile; a failing source is logged and skipped.
+- OpenCritic needs a RapidAPI key and is skipped without one.
+- Hardware check calls Claude `claude-haiku-5-5` against MINIMUM requirements; results are cached per game / per emulator platform.
+- Strip `™ ® ©` (`clean_title`) before any search.
