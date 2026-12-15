@@ -19,6 +19,8 @@ def features(g: Game) -> dict[str, float | None]:
     }
     if g.list == "backlog":
         f["started"] = _started(g)
+    if g.status == "online":  # session-based games have no length to finish
+        del f["length"]
     return f
 
 
@@ -67,5 +69,5 @@ def rank(games: list[Game], weights: Weights, emu: dict[str, str]) -> list[Ranke
 def missing(r: Ranked) -> list[str]:
     """Data the game still lacks; shown as a red row in the UI so it can be filled by hand."""
     g = r.game
-    gaps = [("часы", g.hours is None), ("оценка", g.score is None), ("доступность", r.availability == "unknown")]
+    gaps = [("часы", g.hours is None and g.status != "online"), ("оценка", g.score is None), ("доступность", r.availability == "unknown")]
     return [name for name, absent in gaps if absent]

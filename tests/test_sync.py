@@ -209,5 +209,12 @@ async def test_sync_all_enriches_games_in_every_status(conn):
     for status in ("backlog", "done", "dropped", "ignored", "online"):
         db.save(conn, Game(f"G-{status}", status=status))
     await sync.sync_all(conn, Stub(hltb=Match("x", 7)).sources(), EMULATORS, sync.Progress())
-    assert {g.status: g.hours_auto for g in db.all_games(conn)} == dict.fromkeys(
-        ("backlog", "done", "dropped", "ignored", "online"), 7)
+    assert {g.status: g.hours_auto for g in db.all_games(conn)} == {
+        **dict.fromkeys(("backlog", "done", "dropped", "ignored"), 7), "online": None}
+
+
+async def test_online_games_not_searched_on_hltb(conn):
+    stub = Stub(hltb=Match("x", 7))
+    g = db.save(conn, Game("Strive", status="online"))
+    g = await sync.enrich(conn, g, stub.sources(), GfnIndex(set(), set()), EMULATORS)
+    assert "hltb" not in stub.calls and g.hours_auto is None

@@ -74,3 +74,10 @@ def test_missing_fields():
     assert missing(empty) == ["часы", "оценка", "доступность"]
     overridden = rank([Game("c", hours_override=3, score_override=70, hw_override="no", gfn=True)], DEFAULT_WEIGHTS, {})[0]
     assert missing(overridden) == []
+
+
+def test_online_games_ignore_length():
+    from backlog.scoring import missing
+    g = Game("Strive", status="online", score_auto=88, hw_verdict="runs")
+    assert "length" not in features(g)
+    assert missing(rank([g], DEFAULT_WEIGHTS, {})[0]) == []
