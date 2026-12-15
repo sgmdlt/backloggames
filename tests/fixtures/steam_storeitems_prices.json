@@ -1,0 +1,63 @@
+{
+ "response": {
+  "store_items": [
+   {
+    "appid": 304240,
+    "name": "Resident Evil",
+    "release": {
+     "steam_release_date": 1421729835,
+     "original_release_date": 0
+    },
+    "best_purchase_option": {
+     "packageid": 57566,
+     "purchase_option_name": "Resident Evil / biohazard HD REMASTER",
+     "final_price_in_cents": "499",
+     "original_price_in_cents": "1999",
+     "formatted_final_price": "$4.99",
+     "formatted_original_price": "$19.99",
+     "discount_pct": 75,
+     "active_discounts": [
+      {
+       "discount_amount": "1500",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1797530400
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    }
+   },
+   {
+    "appid": 1380980,
+    "name": "Sonzai",
+    "release": {
+     "is_coming_soon": true,
+     "coming_soon_display": "text_tba"
+    }
+   },
+   {
+    "appid": 1145360,
+    "name": "Hades",
+    "release": {
+     "steam_release_date": 1600353507
+    },
+    "best_purchase_option": {
+     "final_price_in_cents": "2499",
+     "formatted_final_price": "$24.99"
+    }
+   },
+   {
+    "appid": 2694490,
+    "name": "Path of Exile 2",
+    "is_free": true,
+    "release": {
+     "steam_release_date": 1797012583
+    }
+   }
+  ]
+ }
+}

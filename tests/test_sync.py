@@ -31,7 +31,8 @@ class Stub:
         async def metacritic(title): return self._hit("metacritic", self._meta)
         async def gfn(): return self._hit("gfn", GfnIndex(set(), set()))
         async def hardware(req): return self._hit("hardware", Verdict(verdict="runs", reason="ok"))
-        return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware)
+        async def prices(appids): return self._hit("prices", {})
+        return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware, prices)
 
 
 def store(metacritic=None, released=True):
@@ -184,3 +185,21 @@ async def test_complete_backlog_game_skips_store_request(conn):
     g = db.save(conn, Game("Done", steam_appid=8, hours_auto=5, score_auto=80, hw_verdict="runs"))
     await sync.enrich(conn, g, stub.sources(), GfnIndex(set(), set()), EMULATORS)
     assert "appdetails" not in stub.calls
+
+
+async def test_wishlist_prices_come_from_one_batch_call(conn):
+    from backlog.sources.steam import PriceInfo
+    for appid in (11, 12):
+        db.save(conn, Game(f"W{appid}", list="wishlist", steam_appid=appid, score_auto=80, hw_verdict="runs", hours_auto=5))
+    stub = Stub(store=store(70))
+    src = stub.sources()
+    batches = []
+
+    async def prices(appids):
+        batches.append(sorted(appids))
+        return {a: PriceInfo("$1.00", 50, True) for a in appids}
+    src.prices = prices
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert batches == [[11, 12]]
+    assert "appdetails" not in stub.calls
+    assert {(g.price, g.discount_pct) for g in db.all_games(conn)} == {("$1.00", 50)}

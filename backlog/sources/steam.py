@@ -26,6 +26,23 @@ class StoreInfo:
     requirements_min: str | None
 
 
+@dataclass
+class PriceInfo:
+    price: str | None
+    discount_pct: int | None
+    released: bool
+
+
+def parse_prices(data: dict) -> dict[int, PriceInfo]:
+    out = {}
+    for it in data["response"].get("store_items", []):
+        best = it.get("best_purchase_option") or {}
+        price = best.get("formatted_final_price") or ("Free" if it.get("is_free") else None)
+        released = not (it.get("release") or {}).get("is_coming_soon", False)
+        out[it["appid"]] = PriceInfo(price, best.get("discount_pct"), released)
+    return out
+
+
 def parse_owned(data: dict) -> list[OwnedGame]:
     return [OwnedGame(g["appid"], g["name"], g.get("playtime_forever", 0))
             for g in data["response"].get("games", [])]
@@ -93,3 +110,17 @@ async def fetch_review_pct(appid: int) -> int | None:
            "data_request": {"include_reviews": True}}
     data = await _get_json(f"{API}/IStoreBrowseService/GetItems/v1/", {"input_json": json.dumps(req)})
     return parse_reviews(data)
+
+
+PRICE_BATCH = 100
+
+
+async def fetch_prices(appids: list[int]) -> dict[int, PriceInfo]:
+    """Price, discount and release state for many apps in one request per PRICE_BATCH."""
+    out: dict[int, PriceInfo] = {}
+    for i in range(0, len(appids), PRICE_BATCH):
+        req = {"ids": [{"appid": a} for a in appids[i:i + PRICE_BATCH]],
+               "context": {"language": "english", "country_code": "US"},
+               "data_request": {"include_release": True}}
+        out |= parse_prices(await _get_json(f"{API}/IStoreBrowseService/GetItems/v1/", {"input_json": json.dumps(req)}))
+    return out

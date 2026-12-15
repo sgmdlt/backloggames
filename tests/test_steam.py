@@ -54,3 +54,11 @@ def test_load_config(tmp_path):
     assert cfg.gemini_api_key == "g"
     assert cfg.hardware == "hw"
     assert cfg.emulators["Switch"]["name"] == "Ryujinx"
+
+
+def test_parse_prices_batch():
+    prices = steam.parse_prices(fx("steam_storeitems_prices.json"))
+    assert prices[304240] == steam.PriceInfo("$4.99", 75, True)
+    assert prices[1380980] == steam.PriceInfo(None, None, False)
+    assert prices[1145360] == steam.PriceInfo("$24.99", None, True)
+    assert prices[2694490].price == "Free"

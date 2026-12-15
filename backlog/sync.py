@@ -17,7 +17,7 @@ from backlog.models import Game, clean_title
 from backlog.sources import Match, gfn, hardware, hltb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
-from backlog.sources.steam import OwnedGame, StoreInfo
+from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo
 
 log = logging.getLogger(__name__)
 DELAY_S = 1.5
@@ -37,6 +37,7 @@ class Sources:
     opencritic: Callable[[str], Awaitable[Match | None]] | None
     gfn: Callable[[], Awaitable[GfnIndex]]
     hardware: Callable[[str], Awaitable[Verdict]]
+    prices: Callable[[list[int]], Awaitable[dict[int, PriceInfo]]]
 
 
 @dataclass
@@ -96,7 +97,7 @@ def real_sources(cfg: Config) -> Sources:
         appdetails=_throttled(steam.fetch_appdetails), review_pct=_throttled(steam.fetch_review_pct),
         hltb=_throttled(hltb_client.search), metacritic=_throttled(metacritic.search),
         opencritic=_throttled(oc) if cfg.opencritic_api_key else None,
-        gfn=gfn.fetch_gfn, hardware=hw,
+        gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices,
     )
 
 
@@ -147,7 +148,7 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
                  emulators: Emulators) -> Game:
     title = clean_title(g.title)
     needs_store = g.steam_appid is not None and (
-        g.list == "wishlist" or g.score is None or g.title == str(g.steam_appid)
+        g.score is None or g.title == str(g.steam_appid)
         or (g.platform == "PC" and g.hw_verdict is None and g.hw_override is None))
     info = await _safe(src.appdetails, g.steam_appid) if needs_store else None
     if info:
@@ -177,11 +178,21 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
     return db.update_fields(conn, g, AUTO_FIELDS)
 
 
+async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> None:
+    wishlist = [g for g in db.all_games(conn, "wishlist") if g.steam_appid is not None]
+    prices = await _safe(src.prices, [g.steam_appid for g in wishlist]) or {}
+    for g in wishlist:
+        if p := prices.get(g.steam_appid):  # type: ignore[arg-type]
+            g.price, g.discount_pct, g.released = p.price, p.discount_pct, p.released
+            db.update_fields(conn, g, ["price", "discount_pct", "released"])
+
+
 async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress) -> None:
     progress.running, progress.done, progress.current = True, 0, "Steam library"
     try:
         await sync_library(conn, src)
         gfn_index = await _safe(src.gfn) or GfnIndex(set(), set())
+        await _update_wishlist_prices(conn, src)
         games = [g for g in db.all_games(conn) if g.status == "backlog"]
         progress.total = len(games)
         limit = asyncio.Semaphore(CONCURRENCY)
