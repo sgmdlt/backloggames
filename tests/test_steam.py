@@ -62,3 +62,16 @@ def test_parse_prices_batch():
     assert prices[1380980] == steam.PriceInfo(None, None, False)
     assert prices[1145360] == steam.PriceInfo("$24.99", None, True)
     assert prices[2694490].price == "Free"
+
+
+def test_parse_wishlist_categories():
+    data = {"response": {"categories": [{"categoryid": "2070934", "name": "top-10", "item_count": 3},
+                                        {"categoryid": "55", "name": "coop"}]}}
+    assert steam.parse_categories(data) == {"top-10": "2070934", "coop": "55"}
+    assert steam.parse_categories({"response": {}}) == {}
+
+
+def test_plan_category_replaces_members():
+    remove, add = steam.plan_category(current=[1, 2, 3], top=[3, 4, 5])
+    assert (sorted(remove), add) == ([1, 2], [4, 5])
+    assert steam.plan_category(current=[], top=[7]) == ([], [7])

@@ -147,3 +147,20 @@ def test_online_status_tab(setup):
     assert "Guilty Gear Strive" not in client.get("/backlog").text
     html = client.get("/backlog?status=online").text
     assert "Guilty Gear Strive" in html and 'href="/backlog?status=online"' in html
+
+
+def test_push_wishlist_top_to_steam_category(tmp_path):
+    path = tmp_path / "t.db"
+    conn = db.connect(path)
+    for i in range(12):
+        db.save(conn, Game(f"W{i}", list="wishlist", steam_appid=100 + i, hours_auto=1 + i))
+    db.save(conn, Game("Manual", list="wishlist", hours_auto=0.5))  # no appid: cannot go to Steam
+    db.save(conn, Game("Nope", list="wishlist", steam_appid=999, hw_verdict="no", gfn=False))
+    pushed = {}
+
+    async def push(token, steam_id, name, appids):
+        pushed.update(token=token, name=name, appids=appids)
+    with TestClient(create_app(path, CFG, Stub().sources(), push_category=push)) as client:
+        html = client.post("/wishlist/steam-top", data={"token": "tok"}).text
+    assert pushed == {"token": "tok", "name": "top-10", "appids": [100 + i for i in range(10)]}
+    assert "10" in html

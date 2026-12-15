@@ -124,3 +124,48 @@ async def fetch_prices(appids: list[int]) -> dict[int, PriceInfo]:
                "data_request": {"include_release": True}}
         out |= parse_prices(await _get_json(f"{API}/IStoreBrowseService/GetItems/v1/", {"input_json": json.dumps(req)}))
     return out
+
+
+# Wishlist categories. Writing needs the user's store session token (webapi_token),
+# not the Web API key: https://store.steampowered.com/pointssummary/ajaxgetasyncconfig
+WISHLIST = f"{API}/IWishlistService"
+
+
+def parse_categories(data: dict) -> dict[str, str]:
+    return {c["name"]: c["categoryid"] for c in data["response"].get("categories", [])}
+
+
+def plan_category(current: list[int], top: list[int]) -> tuple[list[int], list[int]]:
+    """Members to remove and to add so the category holds exactly `top`."""
+    return [a for a in current if a not in top], [a for a in top if a not in current]
+
+
+async def _wishlist_call(method: str, token: str, req: dict, post: bool = False) -> dict:
+    url = f"{WISHLIST}/{method}/v1/"
+    params = {"access_token": token, "input_json": json.dumps(req)}
+    if post:
+        resp = await wreq.post(url, query={"access_token": token}, form={"input_json": params["input_json"]})
+    else:
+        resp = await wreq.get(url, query=params)
+    if not resp.status.is_success():
+        raise RuntimeError(f"{method}: HTTP {resp.status.as_int()} (token expired?)")
+    return await resp.json()
+
+
+async def push_category(token: str, steam_id: str, name: str, appids: list[int]) -> None:
+    """Make wishlist category `name` contain exactly `appids` (creating it if needed)."""
+    categories = parse_categories(await _wishlist_call("GetWishlistCategories", token, {}))
+    categoryid = categories.get(name)
+    current: list[int] = []
+    if categoryid:
+        req = {"steamid": steam_id, "context": {"language": "english", "country_code": "US"},
+               "filters": {"category_ids": [categoryid]}, "page_size": 500}
+        data = await _wishlist_call("GetWishlistSortedFiltered", token, req)
+        current = [it["appid"] for it in data["response"].get("items", [])]
+    remove, add = plan_category(current, appids)
+    if remove:
+        await _wishlist_call("SetWishlistItemCategoryBulk", token,
+                             {"appids": remove, "categoryid": categoryid, "remove": True}, post=True)
+    if add:
+        target = {"categoryid": categoryid} if categoryid else {"category_name": name}
+        await _wishlist_call("SetWishlistItemCategoryBulk", token, {"appids": add, **target}, post=True)

@@ -2,6 +2,7 @@
 import asyncio
 import logging
 from pathlib import Path
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 import uvicorn
@@ -12,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from backlog import db, sync
 from backlog.config import Config, load_config
 from backlog.models import Game, ListName
+from backlog.sources import steam
 from backlog.scoring import DEFAULT_WEIGHTS, features, missing, rank
 
 log = logging.getLogger(__name__)
@@ -40,7 +42,12 @@ PATCHABLE = {
 }
 
 
-def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) -> FastAPI:
+TOP_CATEGORY, TOP_N = "top-10", 10
+PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
+
+
+def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
+               push_category: PushCategory = steam.push_category) -> FastAPI:
     app = FastAPI()
     conn = db.connect(db_path)
     progress = sync.Progress()
@@ -139,6 +146,17 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
         form = await request.form()
         db.set_setting(conn, f"weights:{list_name}", {k: float(str(form[k])) for k in DEFAULT_WEIGHTS if k in form})
         return table_from_form(request, form, list_name)
+
+    @app.post("/wishlist/steam-top", response_class=HTMLResponse)
+    async def push_top(token: Annotated[str, Form()]):
+        games = [g for g in db.all_games(conn, "wishlist") if g.status == "backlog"]
+        ranked = rank(games, weights("wishlist"), sync.emu_verdicts(conn, cfg.emulators))
+        top = [r.game.steam_appid for r in ranked if r.group == "ranked" and r.game.steam_appid][:TOP_N]
+        try:
+            await push_category(token.strip(), cfg.steam_id or "", TOP_CATEGORY, top)  # type: ignore[arg-type]
+        except Exception as e:
+            return HTMLResponse(f'<span class="muted">Ошибка: {e}</span>')
+        return HTMLResponse(f'<span class="muted">В категории «{TOP_CATEGORY}» теперь {len(top)} игр</span>')
 
     def status_fragment(request: Request, poll: bool) -> HTMLResponse:
         resp = TEMPLATES.TemplateResponse(request, "_sync.html", {"progress": progress})
