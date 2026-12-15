@@ -7,18 +7,21 @@ from backlog.sources import gfn, hardware
 FX = Path(__file__).parent / "fixtures"
 
 
-def index():
-    return gfn.parse_gfn(json.loads((FX / "gfn_sample.json").read_text()))
+def page():
+    return json.loads((FX / "gfn_page.json").read_text())
 
 
-def test_gfn_only_available_steam_appids():
-    assert index().appids == {1358020, 648580}
+def test_gfn_page_parses_items_and_cursor():
+    items, cursor = gfn.parse_page(page())
+    assert len(items) == 5
+    assert cursor == page()["data"]["apps"]["pageInfo"]["endCursor"]
+    assert gfn.parse_page({"data": {"apps": {"items": [], "pageInfo": {"hasNextPage": False}}}}) == ([], None)
 
 
-def test_gfn_has_by_appid_or_title():
-    idx = index()
-    assert idx.has(Game("41 Hours", steam_appid=1358020))
-    assert not idx.has(Game("Argo", steam_appid=530700))
+def test_gfn_has_by_steam_appid_or_title():
+    idx = gfn.index(gfn.parse_page(page())[0])
+    assert idx.has(Game("Chants of Sennaar", steam_appid=1931770))
+    assert not idx.has(Game("Hades", steam_appid=1145360))
     assert idx.has(Game("Absolute Drift: Zen Edition™"))
     assert not idx.has(Game("Unknown"))
 

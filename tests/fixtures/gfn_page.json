@@ -1,0 +1,58 @@
+{
+ "data": {
+  "apps": {
+   "numberReturned": 3,
+   "pageInfo": {
+    "endCursor": "Mw==",
+    "hasNextPage": true
+   },
+   "items": [
+    {
+     "title": "Wolcen: Lords of Mayhem",
+     "variants": [
+      {
+       "appStore": "STEAM",
+       "storeId": "424370"
+      }
+     ]
+    },
+    {
+     "title": "Half-Life\u00ae 2",
+     "variants": [
+      {
+       "appStore": "STEAM",
+       "storeId": "220"
+      }
+     ]
+    },
+    {
+     "title": "Rage",
+     "variants": [
+      {
+       "appStore": "STEAM",
+       "storeId": "9200"
+      }
+     ]
+    },
+    {
+     "title": "Chants of Sennaar",
+     "variants": [
+      {
+       "appStore": "STEAM",
+       "storeId": "1931770"
+      }
+     ]
+    },
+    {
+     "title": "Absolute Drift: Zen Edition",
+     "variants": [
+      {
+       "appStore": "EPIC",
+       "storeId": "abc"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

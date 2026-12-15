@@ -17,7 +17,7 @@ Python ≥3.13 + uv, FastAPI + Jinja2 + HTMX, SQLite (stdlib `sqlite3`), `wreq` 
 - Steam store: `store.steampowered.com/api/appdetails?appids=` → `metacritic.score`, `price_overview`, `release_date.coming_soon`, `pc_requirements.minimum`.
 - Length: HowLongToBeat `comp_main` (seconds → hours, rounded to 0.5). Reuse `update-times.py` client.
 - Score: Steam appdetails metacritic → Metacritic search scrape (`/Metascore (\d+) out/`) → OpenCritic (only if `OPENCRITIC_API_KEY` set) → Steam review % positive → missing.
-- GeForce Now: `https://static.nvidiagrid.net/supported-public-game-list/locales/gfnpc-en-US.json`, match by appid parsed from `steamUrl`, `status == "AVAILABLE"`.
+- GeForce Now: GraphQL catalog `https://api-prod.nvidia.com/services/gfngames/v1/gameList` (raw GraphQL body, paged via `after` cursor; the old static JSON list was incomplete), match by Steam appid from `variants.storeId` where `appStore == "STEAM"`, else by title.
 - Hardware check: Claude `claude-haiku-5-5` gets minimum requirements text + hardware from config → verdict `runs | no` + one-line reason. Cached per game; re-check by button.
 - Emulators: config table `platform → emulator name + requirements text`; checked against hardware the same way, cached per platform. Per-game emulator compatibility is not checked.
 - Title sanitization strips `™ ® ©` before any search.
