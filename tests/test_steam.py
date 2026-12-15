@@ -44,12 +44,13 @@ def test_parse_reviews():
 
 
 def test_load_config(tmp_path):
-    (tmp_path / ".env").write_text("STEAM_API_KEY=k\nSTEAM_ID=123\n")
+    (tmp_path / ".env").write_text("STEAM_API_KEY=k\nSTEAM_ID=123\nGEMINI_API_KEY=g\n")
     (tmp_path / "config.toml").write_text(
         'hardware = "hw"\n[emulators.Switch]\nname = "Ryujinx"\nrequirements = "8 GB RAM"\n'
     )
     cfg = load_config(tmp_path)
     assert cfg.steam_api_key == "k" and cfg.steam_id == "123"
     assert cfg.anthropic_api_key is None
+    assert cfg.gemini_api_key == "g"
     assert cfg.hardware == "hw"
     assert cfg.emulators["Switch"]["name"] == "Ryujinx"

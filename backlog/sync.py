@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import anthropic
+from google import genai
 
 from backlog import db
 from backlog.config import Config
@@ -59,7 +60,6 @@ def _throttled(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any
 
 
 def real_sources(cfg: Config) -> Sources:
-    client = anthropic.AsyncAnthropic(api_key=cfg.anthropic_api_key)
     hltb_client = hltb.HltbClient()
 
     async def owned():
@@ -73,8 +73,16 @@ def real_sources(cfg: Config) -> Sources:
     async def oc(title: str):
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
-    async def hw(req: str):
-        return await hardware.check(req, cfg.hardware, client)
+    if cfg.gemini_api_key:
+        gemini = genai.Client(api_key=cfg.gemini_api_key)
+
+        async def hw(req: str):
+            return await hardware.check_gemini(req, cfg.hardware, gemini)
+    else:
+        claude = anthropic.AsyncAnthropic(api_key=cfg.anthropic_api_key)
+
+        async def hw(req: str):
+            return await hardware.check_claude(req, cfg.hardware, claude)
 
     return Sources(
         owned=owned, wishlist=wishlist,

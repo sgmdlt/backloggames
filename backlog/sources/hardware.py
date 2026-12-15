@@ -1,10 +1,13 @@
-"""Ask Claude whether the hardware meets a game's (or emulator's) minimum requirements."""
+"""Ask an LLM (Gemini if GEMINI_API_KEY is set, else Claude) whether the hardware meets minimum requirements."""
 from typing import Literal
 
 import anthropic
+from google import genai
+from google.genai import types
 from pydantic import BaseModel
 
 MODEL = "claude-haiku-5-5"
+GEMINI_MODEL = "gemini-2.5-flash-lite"  # cheapest Gemini text model, has a free tier
 
 
 class Verdict(BaseModel):
@@ -22,7 +25,7 @@ def build_prompt(requirements: str, hardware: str) -> str:
     )
 
 
-async def check(requirements: str, hardware: str, client: anthropic.AsyncAnthropic) -> Verdict:
+async def check_claude(requirements: str, hardware: str, client: anthropic.AsyncAnthropic) -> Verdict:
     response = await client.messages.parse(
         model=MODEL,
         max_tokens=1024,
@@ -33,3 +36,18 @@ async def check(requirements: str, hardware: str, client: anthropic.AsyncAnthrop
     if response.parsed_output is None:
         raise RuntimeError(f"hardware check: no verdict (stop_reason={response.stop_reason})")
     return response.parsed_output
+
+
+async def check_gemini(requirements: str, hardware: str, client: genai.Client) -> Verdict:
+    response = await client.aio.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=build_prompt(requirements, hardware),
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=Verdict,
+            thinking_config=types.ThinkingConfig(thinking_budget=0),
+        ),
+    )
+    if not isinstance(response.parsed, Verdict):
+        raise RuntimeError(f"hardware check: no verdict ({response.text!r})")
+    return response.parsed
