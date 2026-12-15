@@ -115,3 +115,38 @@ async def test_sync_all_reports_progress(conn):
     await sync.sync_all(conn, stub.sources(), EMULATORS, progress)
     assert (progress.done, progress.total, progress.running) == (2, 2, False)
     assert all(g.hours_auto == 4 for g in db.all_games(conn))
+
+
+async def test_enrich_does_not_revert_concurrent_user_edits(conn):
+    g = db.save(conn, Game("X", steam_appid=7))
+    stale = db.get(conn, g.id)
+    edited = db.get(conn, g.id)
+    edited.status, edited.hours_override = "done", 12
+    db.save(conn, edited)
+    await sync.enrich(conn, stale, Stub(store=store(70)).sources(), GfnIndex(set(), set()), EMULATORS)
+    after = db.get(conn, g.id)
+    assert (after.status, after.hours_override, after.score_auto) == ("done", 12, 70)
+
+
+async def test_steam_failure_does_not_abort_sync(conn):
+    db.save(conn, Game("Manual"))
+    src = Stub(hltb=Match("Manual", 4)).sources()
+
+    async def boom():
+        raise RuntimeError("500")
+    src.owned = src.wishlist = boom
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert db.all_games(conn)[0].hours_auto == 4
+
+
+async def test_placeholder_title_replaced_by_store_name(conn):
+    g = db.save(conn, Game("1145360", list="wishlist", steam_appid=1145360))
+    info = StoreInfo("Hades", 93, None, None, True, None)
+    g = await sync.enrich(conn, g, Stub(store=info).sources(), GfnIndex(set(), set()), EMULATORS)
+    assert g.title == "Hades"
+
+
+async def test_owned_game_not_attached_to_non_pc_manual_entry(conn):
+    db.save(conn, Game("Hollow Knight", platform="Switch"))
+    await sync.sync_library(conn, Stub(owned=[OwnedGame(367520, "Hollow Knight", 0)]).sources())
+    assert len(db.all_games(conn)) == 2

@@ -1,5 +1,6 @@
 """Thin FastAPI + HTMX shell over db, scoring and sync."""
 import asyncio
+import logging
 from pathlib import Path
 from typing import Annotated
 
@@ -14,6 +15,7 @@ from backlog.import_csv import import_csv
 from backlog.models import Game, ListName
 from backlog.scoring import DEFAULT_WEIGHTS, features, rank
 
+log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 CSV_PATH = Path("games backlog.csv")
 STATUSES = ["backlog", "done", "dropped", "ignored"]
@@ -47,8 +49,18 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
     progress = sync.Progress()
     tasks: set[asyncio.Task] = set()
 
+    shared: list[sync.Sources] = [sources] if sources else []
+
     def src() -> sync.Sources:
-        return sources or sync.real_sources(cfg)
+        # One instance for the app's lifetime: shared throttles and HLTB session.
+        if not shared:
+            shared.append(sync.real_sources(cfg))
+        return shared[0]
+
+    def on_done(task: asyncio.Task) -> None:
+        tasks.discard(task)
+        if not task.cancelled() and task.exception():
+            log.error("sync failed", exc_info=task.exception())
 
     def weights(list_name: str) -> dict[str, float]:
         return db.get_setting(conn, f"weights:{list_name}", DEFAULT_WEIGHTS)
@@ -136,7 +148,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None) 
             progress.running = True
             task = asyncio.create_task(sync.sync_all(conn, src(), cfg.emulators, progress))
             tasks.add(task)
-            task.add_done_callback(tasks.discard)
+            task.add_done_callback(on_done)
         return status_fragment(request, poll=False)
 
     @app.get("/sync/status", response_class=HTMLResponse)

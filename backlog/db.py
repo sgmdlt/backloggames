@@ -40,6 +40,16 @@ def save(conn: sqlite3.Connection, g: Game) -> Game:
     return g
 
 
+def update_fields(conn: sqlite3.Connection, g: Game, names: list[str]) -> Game:
+    """Write only the given columns of g, leaving the rest of the row as stored."""
+    d = asdict(g)
+    conn.execute(f"UPDATE games SET {', '.join(f'{n}=?' for n in names)} WHERE id=?", [*(d[n] for n in names), g.id])
+    conn.commit()
+    fresh = get(conn, g.id) if g.id is not None else None
+    assert fresh is not None
+    return fresh
+
+
 def get(conn: sqlite3.Connection, game_id: int) -> Game | None:
     r = conn.execute("SELECT * FROM games WHERE id=?", (game_id,)).fetchone()
     return _row(r) if r else None

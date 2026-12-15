@@ -93,19 +93,28 @@ async def _safe(fn: Callable[..., Awaitable[Any]], *args) -> Any:
         return None
 
 
+# Columns enrich() owns. Everything else belongs to the user and is never written by enrich,
+# so UI edits made while a sync is running survive.
+AUTO_FIELDS = ["title", "hours_auto", "hltb_name", "score_auto", "score_source", "score_name",
+               "released", "price", "discount_pct", "gfn", "hw_verdict", "hw_reason"]
+
+
 def _apply_store(g: Game, info: StoreInfo) -> None:
     g.released, g.price, g.discount_pct = info.released, info.price, info.discount_pct
+    if g.title == str(g.steam_appid):  # placeholder left by a failed appdetails call
+        g.title = info.name
     if g.score_auto is None and info.metacritic:
         g.score_auto, g.score_source, g.score_name = info.metacritic, "steam", info.name
 
 
 async def sync_library(conn: sqlite3.Connection, src: Sources) -> None:
-    manual = {clean_title(g.title).casefold(): g for g in db.all_games(conn) if g.steam_appid is None}
-    for o in await src.owned():
-        g = db.by_appid(conn, o.appid) or manual.get(clean_title(o.name).casefold()) or Game(clean_title(o.name))
+    manual = {clean_title(g.title).casefold(): g for g in db.all_games(conn)
+              if g.steam_appid is None and g.platform == "PC"}
+    for o in await _safe(src.owned) or []:
+        g = db.by_appid(conn, o.appid) or manual.pop(clean_title(o.name).casefold(), None) or Game(clean_title(o.name))
         g.steam_appid, g.list, g.playtime_min = o.appid, "backlog", o.playtime_min
         db.save(conn, g)
-    for appid in await src.wishlist():
+    for appid in await _safe(src.wishlist) or []:
         if db.by_appid(conn, appid):
             continue
         info = await _safe(src.appdetails, appid)
@@ -147,7 +156,7 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
         if v := await _safe(src.hardware, emulators[g.platform]["requirements"]):
             db.set_setting(conn, f"emu:{g.platform}", v.verdict)
 
-    return db.save(conn, g)
+    return db.update_fields(conn, g, AUTO_FIELDS)
 
 
 async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress) -> None:
@@ -170,6 +179,7 @@ async def refresh(conn: sqlite3.Connection, game_id: int, src: Sources, emulator
     assert g is not None
     g.hours_auto = g.hltb_name = g.score_auto = g.score_source = g.score_name = None
     g.hw_verdict = g.hw_reason = g.gfn = None
+    g = db.update_fields(conn, g, AUTO_FIELDS)
     if g.platform in emulators:
         db.set_setting(conn, f"emu:{g.platform}", None)
     return await enrich(conn, g, src, await _safe(src.gfn) or GfnIndex(set(), set()), emulators)

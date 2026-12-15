@@ -30,3 +30,9 @@ def test_metacritic_no_score():
 def test_opencritic_parse_game():
     assert opencritic.parse_game({"name": "Hades", "topCriticScore": 93.4}) == Match("Hades", 93)
     assert opencritic.parse_game({"name": "X", "topCriticScore": -1}) is None
+
+
+def test_hltb_payload_splits_trailing_year():
+    p = hltb._payload("God of War 2005")
+    assert p["searchTerms"] == ["God", "of", "War"]
+    assert p["searchOptions"]["games"]["rangeYear"] == {"min": "2005", "max": "2005"}

@@ -55,3 +55,20 @@ def test_import_matches_steam_title(conn):
     nier = db.by_appid(conn, 524220)
     assert nier.hype == "High"
     assert len([g for g in db.all_games(conn) if "NieR" in g.title]) == 1
+
+
+def test_reimport_keeps_ui_edits(conn):
+    import_csv(conn, CSV)
+    g = next(g for g in db.all_games(conn) if g.title == "Transistor")
+    g.hours_override, g.started_override = 4, False
+    db.save(conn, g)
+    import_csv(conn, CSV)
+    g = db.get(conn, g.id)
+    assert (g.hours_override, g.started_override) == (4, False)
+    assert len(db.all_games(conn)) == 46
+
+
+def test_import_matches_wishlist_entry(conn):
+    db.save(conn, Game("Transistor", list="wishlist"))
+    import_csv(conn, CSV)
+    assert len([g for g in db.all_games(conn) if g.title == "Transistor"]) == 1

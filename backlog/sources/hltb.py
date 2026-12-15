@@ -57,17 +57,23 @@ async def _get_auth(ua: str, search_url: str) -> dict | None:
     return auth
 
 
+def _split_year(title: str) -> tuple[str, str]:
+    m = re.search(r"\s+((?:19|20)\d{2})$", title.strip())
+    return (title[: m.start()].strip(), m.group(1)) if m else (title, "")
+
+
 def _payload(title: str) -> dict:
+    name, year = _split_year(title)
     return {
         "searchType": "games",
-        "searchTerms": title.split(),
+        "searchTerms": name.split(),
         "searchPage": 1,
         "size": 5,
         "searchOptions": {
             "games": {"userId": 0, "platform": "", "sortCategory": "popular", "rangeCategory": "main",
                       "rangeTime": {"min": 0, "max": 0},
                       "gameplay": {"perspective": "", "flow": "", "genre": "", "difficulty": ""},
-                      "rangeYear": {"min": "", "max": ""}, "modifier": ""},
+                      "rangeYear": {"min": year, "max": year}, "modifier": ""},
             "users": {"sortCategory": "postcount"},
             "lists": {"sortCategory": "follows"},
             "filter": "", "sort": 0, "randomizer": 0,
@@ -91,19 +97,26 @@ class HltbClient:
         payload = _payload(title)
         headers = {"User-Agent": self._ua, "Referer": BASE_URL, "Origin": BASE_URL,
                    "Content-Type": "application/json"}
-        if self._auth:
+        if self._auth and "hpKey" in self._auth and "hpVal" in self._auth:
             payload[self._auth["hpKey"]] = self._auth["hpVal"]
             headers |= {"x-auth-token": str(self._auth["token"]),
                         "x-hp-key": str(self._auth["hpKey"]), "x-hp-val": str(self._auth["hpVal"])}
         return await wreq.post(f"{BASE_URL}{self._url}", json=payload, headers=headers)
 
+    async def _try(self, title: str) -> dict | None:
+        resp = await self._post(title)
+        if not resp.status.is_success():
+            return None
+        data = await resp.json()
+        return None if data.get("error") or "data" not in data else data
+
     async def search(self, title: str) -> Match | None:
         if self._url is None:
             await self._bootstrap()
-        resp = await self._post(title)
-        if not resp.status.is_success():
+        data = await self._try(title)
+        if data is None:  # stale token: HLTB answers non-2xx or 200 with an error body
             await self._bootstrap()
-            resp = await self._post(title)
-            if not resp.status.is_success():
-                raise RuntimeError(f"HLTB search failed: {resp.status.as_int()}")
-        return parse_search(await resp.json())
+            data = await self._try(title)
+            if data is None:
+                raise RuntimeError("HLTB search failed after re-bootstrap")
+        return parse_search(data)
