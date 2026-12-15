@@ -1,0 +1,61 @@
+[
+ {
+  "id": 101751711,
+  "title": "Absolute Drift: Zen Edition",
+  "sortName": "absolute_drift_egs",
+  "isFullyOptimized": false,
+  "steamUrl": "",
+  "store": "Epic",
+  "publisher": "Funselektor Labs Inc.",
+  "genres": [
+   "Action",
+   "Casual",
+   "Indie",
+   "Racing",
+   "Simulation",
+   "Sports"
+  ],
+  "status": "AVAILABLE"
+ },
+ {
+  "id": 100079511,
+  "title": "Argo",
+  "sortName": "argo",
+  "isFullyOptimized": true,
+  "steamUrl": "https://store.steampowered.com/app/530700",
+  "store": "Steam",
+  "publisher": "Bohemia Interactive",
+  "genres": [
+   "Action",
+   "Free To Play"
+  ],
+  "status": "MAINTENANCE"
+ },
+ {
+  "id": 100932911,
+  "title": "41 Hours",
+  "sortName": "41_hours",
+  "isFullyOptimized": false,
+  "steamUrl": "https://store.steampowered.com/app/1358020",
+  "store": "Steam",
+  "publisher": "Valkyrie Initiative",
+  "genres": [
+   "Action",
+   "First-Person Shooter"
+  ],
+  "status": "AVAILABLE"
+ },
+ {
+  "id": 100238411,
+  "title": "428: Shibuya Scramble",
+  "sortName": "428_shibuya_scramble",
+  "isFullyOptimized": false,
+  "steamUrl": "https://store.steampowered.com/app/648580",
+  "store": "Steam",
+  "publisher": "Spike Chunsoft Co., Ltd.",
+  "genres": [
+   "Adventure"
+  ],
+  "status": "AVAILABLE"
+ }
+]

@@ -5,6 +5,7 @@ description = "Rank Steam backlog and wishlist games"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.21.0",
     "wreq>=0.11.3",
 ]
 
