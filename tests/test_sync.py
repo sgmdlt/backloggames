@@ -1,0 +1,117 @@
+import pytest
+
+from backlog import db, sync
+from backlog.models import Game
+from backlog.sources import Match
+from backlog.sources.gfn import GfnIndex
+from backlog.sources.hardware import Verdict
+from backlog.sources.steam import OwnedGame, StoreInfo
+
+EMULATORS = {"Switch": {"name": "Ryujinx", "requirements": "8 GB RAM"}}
+
+
+class Stub:
+    """Configurable fake sources; counts calls per source."""
+
+    def __init__(self, owned=(), wishlist=(), store=None, review=None, hltb=None, meta=None):
+        self.calls: dict[str, int] = {}
+        self._owned, self._wishlist = list(owned), list(wishlist)
+        self._store, self._review, self._hltb, self._meta = store, review, hltb, meta
+
+    def _hit(self, name, value):
+        self.calls[name] = self.calls.get(name, 0) + 1
+        return value
+
+    def sources(self) -> sync.Sources:
+        async def owned(): return self._hit("owned", self._owned)
+        async def wishlist(): return self._hit("wishlist", self._wishlist)
+        async def appdetails(appid): return self._hit("appdetails", self._store)
+        async def review_pct(appid): return self._hit("review", self._review)
+        async def hltb(title): return self._hit("hltb", self._hltb)
+        async def metacritic(title): return self._hit("metacritic", self._meta)
+        async def gfn(): return self._hit("gfn", GfnIndex(set(), set()))
+        async def hardware(req): return self._hit("hardware", Verdict(verdict="runs", reason="ok"))
+        return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware)
+
+
+def store(metacritic=None, released=True):
+    return StoreInfo("Game", metacritic, "$9.99", 0, released, "Memory: 4 GB RAM")
+
+
+@pytest.fixture
+def conn(tmp_path):
+    return db.connect(tmp_path / "t.db")
+
+
+async def test_sync_preserves_user_edits(conn):
+    g = db.save(conn, Game("Hades", steam_appid=1, hype="High", status="done", hours_override=3))
+    await sync.sync_library(conn, Stub().sources())
+    assert db.get(conn, g.id) == g
+
+    await sync.sync_library(conn, Stub(owned=[OwnedGame(1, "Hades", 90)]).sources())
+    after = db.get(conn, g.id)
+    assert after.playtime_min == 90
+    assert (after.hype, after.status, after.hours_override) == ("High", "done", 3)
+
+
+async def test_bought_wishlist_moves_to_backlog(conn):
+    db.save(conn, Game("Celeste", list="wishlist", steam_appid=2, hype="Low"))
+    await sync.sync_library(conn, Stub(owned=[OwnedGame(2, "Celeste", 0)]).sources())
+    games = db.all_games(conn)
+    assert len(games) == 1
+    assert (games[0].list, games[0].hype) == ("backlog", "Low")
+
+
+async def test_wishlist_import(conn):
+    await sync.sync_library(conn, Stub(wishlist=[3], store=store(released=False)).sources())
+    g = db.by_appid(conn, 3)
+    assert (g.list, g.released, g.price) == ("wishlist", False, "$9.99")
+
+
+async def test_owned_game_attaches_to_manual_entry_with_same_title(conn):
+    db.save(conn, Game("NieR:Automata", hype="High"))
+    await sync.sync_library(conn, Stub(owned=[OwnedGame(524220, "NieR:Automata™", 5)]).sources())
+    games = db.all_games(conn)
+    assert len(games) == 1 and games[0].steam_appid == 524220 and games[0].hype == "High"
+
+
+async def test_enrich_fills_only_missing(conn):
+    stub = Stub(store=store(metacritic=88), hltb=Match("X", 10))
+    g = db.save(conn, Game("X", steam_appid=4, hours_auto=5))
+    g = await sync.enrich(conn, g, stub.sources(), GfnIndex(set(), set()), EMULATORS)
+    assert "hltb" not in stub.calls
+    assert (g.score_auto, g.score_source) == (88, "steam")
+    assert (g.hw_verdict, g.gfn) == ("runs", False)
+
+
+async def test_score_fallback_chain(conn):
+    stub = Stub(store=store(metacritic=None), review=82)
+    g = await sync.enrich(conn, db.save(conn, Game("X", steam_appid=5)), stub.sources(), GfnIndex(set(), set()), EMULATORS)
+    assert (g.score_auto, g.score_source) == (82, "steam_reviews")
+
+
+async def test_failing_source_does_not_abort(conn):
+    stub = Stub(store=store(metacritic=70))
+    src = stub.sources()
+
+    async def boom(title):
+        raise RuntimeError("403")
+    src.hltb = boom
+    g = await sync.enrich(conn, db.save(conn, Game("X", steam_appid=6)), src, GfnIndex(set(), set()), EMULATORS)
+    assert g.hours_auto is None and g.score_auto == 70
+
+
+async def test_emulator_verdict_cached_per_platform(conn):
+    stub = Stub()
+    for t in ("A", "B"):
+        await sync.enrich(conn, db.save(conn, Game(t, platform="Switch")), stub.sources(), GfnIndex(set(), set()), EMULATORS)
+    assert stub.calls["hardware"] == 1
+    assert sync.emu_verdicts(conn, EMULATORS) == {"Switch": "runs"}
+
+
+async def test_sync_all_reports_progress(conn):
+    stub = Stub(owned=[OwnedGame(1, "A", 0), OwnedGame(2, "B", 0)], store=store(70), hltb=Match("A", 4))
+    progress = sync.Progress()
+    await sync.sync_all(conn, stub.sources(), EMULATORS, progress)
+    assert (progress.done, progress.total, progress.running) == (2, 2, False)
+    assert all(g.hours_auto == 4 for g in db.all_games(conn))
