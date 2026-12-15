@@ -1,0 +1,95 @@
+import json
+import re
+from dataclasses import dataclass
+from html import unescape
+
+import wreq
+
+API = "https://api.steampowered.com"
+STORE = "https://store.steampowered.com"
+
+
+@dataclass
+class OwnedGame:
+    appid: int
+    name: str
+    playtime_min: int
+
+
+@dataclass
+class StoreInfo:
+    name: str
+    metacritic: int | None
+    price: str | None
+    discount_pct: int | None
+    released: bool
+    requirements_min: str | None
+
+
+def parse_owned(data: dict) -> list[OwnedGame]:
+    return [OwnedGame(g["appid"], g["name"], g.get("playtime_forever", 0))
+            for g in data["response"].get("games", [])]
+
+
+def parse_wishlist(data: dict) -> list[int]:
+    return [i["appid"] for i in data["response"].get("items", [])]
+
+
+def _strip_html(html: str) -> str:
+    text = re.sub(r"<br\s*/?>|</li>", "\n", html)
+    text = unescape(re.sub(r"<[^>]+>", "", text))
+    return re.sub(r"\n+", "\n", text).strip()
+
+
+def parse_appdetails(data: dict, appid: int) -> StoreInfo | None:
+    entry = data.get(str(appid)) or {}
+    if not entry.get("success"):
+        return None
+    d = entry["data"]
+    price = d.get("price_overview") or {}
+    req = d.get("pc_requirements")
+    req_min = req.get("minimum") if isinstance(req, dict) else None
+    return StoreInfo(
+        name=d["name"],
+        metacritic=(d.get("metacritic") or {}).get("score"),
+        price=price.get("final_formatted") or ("Free" if d.get("is_free") else None),
+        discount_pct=price.get("discount_percent"),
+        released=not d.get("release_date", {}).get("coming_soon", False),
+        requirements_min=_strip_html(req_min) if req_min else None,
+    )
+
+
+def parse_reviews(data: dict) -> int | None:
+    items = data["response"].get("store_items", [])
+    summary = (items[0].get("reviews") or {}).get("summary_filtered") if items else None
+    if not summary or not summary.get("review_count"):
+        return None
+    return summary["percent_positive"]
+
+
+async def _get_json(url: str, params: dict[str, str]) -> dict:
+    resp = await wreq.get(url, query=params)
+    if not resp.status.is_success():
+        raise RuntimeError(f"{url}: HTTP {resp.status.as_int()}")
+    return await resp.json()
+
+
+async def fetch_owned(key: str, steam_id: str) -> list[OwnedGame]:
+    data = await _get_json(f"{API}/IPlayerService/GetOwnedGames/v1/",
+                           {"key": key, "steamid": steam_id, "include_appinfo": "1"})
+    return parse_owned(data)
+
+
+async def fetch_wishlist(steam_id: str) -> list[int]:
+    return parse_wishlist(await _get_json(f"{API}/IWishlistService/GetWishlist/v1/", {"steamid": steam_id}))
+
+
+async def fetch_appdetails(appid: int) -> StoreInfo | None:
+    return parse_appdetails(await _get_json(f"{STORE}/api/appdetails", {"appids": str(appid), "cc": "us"}), appid)
+
+
+async def fetch_review_pct(appid: int) -> int | None:
+    req = {"ids": [{"appid": appid}], "context": {"language": "english", "country_code": "US"},
+           "data_request": {"include_reviews": True}}
+    data = await _get_json(f"{API}/IStoreBrowseService/GetItems/v1/", {"input_json": json.dumps(req)})
+    return parse_reviews(data)

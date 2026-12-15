@@ -1,0 +1,23 @@
+# Machine games are played on. Compared against MINIMUM requirements.
+hardware = "Desktop, Windows 11. CPU: Intel Core i5-9400F. GPU: NVIDIA GeForce RTX 2060 6 GB. RAM: 16 GB."
+
+# Platform -> emulator and its minimum requirements. Edit freely; keys appear as platforms in the UI.
+[emulators.Switch]
+name = "Ryujinx"
+requirements = "CPU: x86-64 quad-core with AVX2. GPU: Vulkan 1.2 or OpenGL 4.5, NVIDIA GTX 1050 or better. RAM: 8 GB."
+
+[emulators.PS3]
+name = "RPCS3"
+requirements = "CPU: x86-64 with AVX2, 6+ threads, strong single-core performance. GPU: Vulkan capable, NVIDIA GTX 1050 minimum. RAM: 8 GB."
+
+[emulators.PS2]
+name = "PCSX2"
+requirements = "CPU: x86-64 with SSE4.1, PassMark single-thread ~1600. GPU: Direct3D 11 / Vulkan 1.1, GTX 750 class. RAM: 8 GB."
+
+[emulators.PSP]
+name = "PPSSPP"
+requirements = "CPU: any x86-64. GPU: OpenGL 3.0 or Vulkan. RAM: 2 GB."
+
+[emulators.3DS]
+name = "Azahar"
+requirements = "CPU: x86-64 with SSE4.1, strong single-thread. GPU: OpenGL 4.3 or Vulkan. RAM: 4 GB."

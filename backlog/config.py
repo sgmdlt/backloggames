@@ -1,0 +1,34 @@
+import os
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass
+class Config:
+    steam_api_key: str | None
+    steam_id: str | None
+    anthropic_api_key: str | None
+    opencritic_api_key: str | None
+    hardware: str
+    emulators: dict[str, dict]
+
+
+def _read_env(path: Path) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    pairs = (line.split("=", 1) for line in path.read_text().splitlines() if "=" in line and not line.startswith("#"))
+    return {k.strip(): v.strip() for k, v in pairs}
+
+
+def load_config(root: Path = Path(".")) -> Config:
+    env = {**os.environ, **_read_env(root / ".env")}
+    toml = tomllib.loads((root / "config.toml").read_text())
+    return Config(
+        steam_api_key=env.get("STEAM_API_KEY") or None,
+        steam_id=env.get("STEAM_ID") or None,
+        anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
+        opencritic_api_key=env.get("OPENCRITIC_API_KEY") or None,
+        hardware=toml["hardware"],
+        emulators=toml.get("emulators", {}),
+    )

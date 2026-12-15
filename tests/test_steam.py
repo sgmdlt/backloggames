@@ -1,0 +1,55 @@
+import json
+from pathlib import Path
+
+from backlog.config import load_config
+from backlog.sources import steam
+
+FX = Path(__file__).parent / "fixtures"
+
+
+def fx(name):
+    return json.loads((FX / name).read_text())
+
+
+def test_parse_owned():
+    games = steam.parse_owned(fx("steam_owned.json"))
+    assert games[0] == steam.OwnedGame(1145360, "Hades", 1410)
+    assert len(games) == 2
+
+
+def test_parse_wishlist():
+    assert steam.parse_wishlist(fx("steam_wishlist.json")) == [1145350, 367520]
+    assert steam.parse_wishlist({"response": {}}) == []
+
+
+def test_parse_appdetails():
+    info = steam.parse_appdetails(fx("steam_appdetails_1145360.json"), 1145360)
+    assert info.name == "Hades"
+    assert info.metacritic == 93
+    assert info.released is True
+    assert info.price == "$24.99"
+    assert "4 GB RAM" in info.requirements_min
+    assert "<" not in info.requirements_min
+
+
+def test_parse_appdetails_coming_soon():
+    info = steam.parse_appdetails(fx("steam_appdetails_coming_soon.json"), 1145360)
+    assert info.released is False
+    assert info.metacritic is None
+
+
+def test_parse_reviews():
+    assert steam.parse_reviews(fx("steam_storeitems.json")) == 97
+    assert steam.parse_reviews({"response": {"store_items": [{"id": 1}]}}) is None
+
+
+def test_load_config(tmp_path):
+    (tmp_path / ".env").write_text("STEAM_API_KEY=k\nSTEAM_ID=123\n")
+    (tmp_path / "config.toml").write_text(
+        'hardware = "hw"\n[emulators.Switch]\nname = "Ryujinx"\nrequirements = "8 GB RAM"\n'
+    )
+    cfg = load_config(tmp_path)
+    assert cfg.steam_api_key == "k" and cfg.steam_id == "123"
+    assert cfg.anthropic_api_key is None
+    assert cfg.hardware == "hw"
+    assert cfg.emulators["Switch"]["name"] == "Ryujinx"
