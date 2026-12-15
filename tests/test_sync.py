@@ -150,3 +150,37 @@ async def test_owned_game_not_attached_to_non_pc_manual_entry(conn):
     db.save(conn, Game("Hollow Knight", platform="Switch"))
     await sync.sync_library(conn, Stub(owned=[OwnedGame(367520, "Hollow Knight", 0)]).sources())
     assert len(db.all_games(conn)) == 2
+
+
+async def test_sync_all_processes_games_concurrently(conn):
+    import asyncio
+    import time as _time
+    src = Stub(owned=[OwnedGame(i, f"G{i}", 0) for i in range(5)], store=store(70)).sources()
+
+    async def slow_hltb(title, appid=None):
+        await asyncio.sleep(0.2)
+        return Match(title, 3)
+    src.hltb = slow_hltb
+    start = _time.monotonic()
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert _time.monotonic() - start < 0.6  # sequential would take >= 1.0 s
+    assert all(g.hours_auto == 3 for g in db.all_games(conn))
+
+
+async def test_throttle_serializes_concurrent_calls():
+    import asyncio
+    import time as _time
+    calls = []
+
+    async def hit():
+        calls.append(_time.monotonic())
+    throttled = sync._throttled(hit, delay=0.1)
+    await asyncio.gather(*(throttled() for _ in range(3)))
+    assert calls[2] - calls[0] >= 0.2
+
+
+async def test_complete_backlog_game_skips_store_request(conn):
+    stub = Stub(store=store(70))
+    g = db.save(conn, Game("Done", steam_appid=8, hours_auto=5, score_auto=80, hw_verdict="runs"))
+    await sync.enrich(conn, g, stub.sources(), GfnIndex(set(), set()), EMULATORS)
+    assert "appdetails" not in stub.calls

@@ -21,6 +21,8 @@ from backlog.sources.steam import OwnedGame, StoreInfo
 
 log = logging.getLogger(__name__)
 DELAY_S = 1.5
+CONCURRENCY = 8  # games enriched at once; per-host spacing is still DELAY_S
+GEMINI_DELAY_S = 4.0  # free tier allows ~15 requests/minute
 Emulators = dict[str, dict]
 
 
@@ -45,18 +47,19 @@ class Progress:
     running: bool = False
 
 
-def _throttled(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
-    last = 0.0
+def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S) -> Callable[..., Awaitable[Any]]:
+    """Space call starts to one host by `delay`, even when many games are enriched concurrently."""
+    lock = asyncio.Lock()
+    last = float("-inf")
 
     async def wrapper(*args):
         nonlocal last
-        wait = last + DELAY_S - time.monotonic()
-        if wait > 0:
-            await asyncio.sleep(wait)
-        try:
-            return await fn(*args)
-        finally:
+        async with lock:
+            wait = last + delay - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
             last = time.monotonic()
+        return await fn(*args)
     return wrapper
 
 
@@ -74,16 +77,19 @@ def real_sources(cfg: Config) -> Sources:
     async def oc(title: str):
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
+    hw: Callable[[str], Awaitable[Verdict]]
     if cfg.gemini_api_key:
         gemini = genai.Client(api_key=cfg.gemini_api_key, http_options=types.HttpOptions(api_version="v1beta"))
 
-        async def hw(req: str):
+        async def check(req: str):
             return await hardware.check_gemini(req, cfg.hardware, gemini)
+        hw = _throttled(check, GEMINI_DELAY_S)
     else:
         claude = anthropic.AsyncAnthropic(api_key=cfg.anthropic_api_key)
 
-        async def hw(req: str):
+        async def check_claude(req: str):
             return await hardware.check_claude(req, cfg.hardware, claude)
+        hw = check_claude
 
     return Sources(
         owned=owned, wishlist=wishlist,
@@ -140,7 +146,10 @@ def emu_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> dict[str, st
 async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: GfnIndex,
                  emulators: Emulators) -> Game:
     title = clean_title(g.title)
-    info = await _safe(src.appdetails, g.steam_appid) if g.steam_appid else None
+    needs_store = g.steam_appid is not None and (
+        g.list == "wishlist" or g.score is None or g.title == str(g.steam_appid)
+        or (g.platform == "PC" and g.hw_verdict is None and g.hw_override is None))
+    info = await _safe(src.appdetails, g.steam_appid) if needs_store else None
     if info:
         _apply_store(g, info)
 
@@ -175,10 +184,14 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
         gfn_index = await _safe(src.gfn) or GfnIndex(set(), set())
         games = [g for g in db.all_games(conn) if g.status == "backlog"]
         progress.total = len(games)
-        for g in games:
-            progress.current = g.title
-            await enrich(conn, g, src, gfn_index, emulators)
-            progress.done += 1
+        limit = asyncio.Semaphore(CONCURRENCY)
+
+        async def one(g: Game) -> None:
+            async with limit:
+                progress.current = g.title
+                await enrich(conn, g, src, gfn_index, emulators)
+                progress.done += 1
+        await asyncio.gather(*(one(g) for g in games))
     finally:
         progress.running, progress.current = False, ""
 
