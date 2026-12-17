@@ -41,6 +41,7 @@ class StoreMeta:
     description: str
     cover_url: str | None
     kind: Literal["game", "online", "software"] = "game"
+    name: str = ""
 
 
 SOFTWARE = 6  # item type
@@ -69,7 +70,7 @@ def parse_meta(data: dict) -> dict[int, StoreMeta]:
         players = set((it.get("categories") or {}).get("supported_player_categoryids", []))
         online = _is_online(players, [t["tagid"] for t in it.get("tags", [])])
         out[it["appid"]] = StoreMeta((it.get("basic_info") or {}).get("short_description") or "", cover,
-                                     "software" if it.get("type") == SOFTWARE else "online" if online else "game")
+                                     "software" if it.get("type") == SOFTWARE else "online" if online else "game", it.get("name", ""))
     return out
 
 

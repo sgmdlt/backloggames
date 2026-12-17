@@ -3,7 +3,7 @@ import asyncio
 import logging
 import sqlite3
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -21,8 +21,9 @@ from backlog.sources.hardware import Verdict
 from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo, StoreMeta
 
 log = logging.getLogger(__name__)
-DELAY_S = 1.5
-CONCURRENCY = 8  # games enriched at once; per-host spacing is still DELAY_S
+DELAY_S = 0.5  # between requests to one site
+STORE_LIMIT, STORE_WINDOW_S = 180, 300  # the Steam store refuses more than ~200 requests in 5 minutes
+CONCURRENCY = 24  # games enriched at once; requests to one site are still spaced by its gate
 GEMINI_DELAY_S = 4.0  # free tier allows ~15 requests/minute
 Emulators = dict[str, dict]
 BAD_LINK = "Нужна ссылка вида howlongtobeat.com/game/… или metacritic.com/game/…"
@@ -56,18 +57,21 @@ class Progress:
     running: bool = False
 
 
-def _gate(delay: float = DELAY_S) -> Callable[[], Awaitable[None]]:
-    """Let callers through one at a time, `delay` apart. Functions hitting one host share a gate."""
+def _gate(delay: float = DELAY_S, limit: int | None = None, window: float = 0) -> Callable[[], Awaitable[None]]:
+    """Let callers through one at a time, `delay` apart and at most `limit` per `window` seconds.
+    Functions hitting one host share a gate."""
     lock = asyncio.Lock()
-    last = float("-inf")
+    passed: deque[float] = deque([float("-inf")], maxlen=limit or 1)
 
     async def wait() -> None:
-        nonlocal last
         async with lock:
-            pause = last + delay - time.monotonic()
+            ready = passed[-1] + delay
+            if len(passed) == limit:
+                ready = max(ready, passed[0] + window)
+            pause = ready - time.monotonic()
             if pause > 0:
                 await asyncio.sleep(pause)
-            last = time.monotonic()
+            passed.append(time.monotonic())
     return wait
 
 
@@ -126,7 +130,7 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
 
     return Sources(
         owned=owned, wishlist=wishlist,
-        appdetails=_throttled(steam.fetch_appdetails), review_pct=_throttled(steam.fetch_review_pct),
+        appdetails=_throttled(steam.fetch_appdetails, gate=_gate(limit=STORE_LIMIT, window=STORE_WINDOW_S)), review_pct=_throttled(steam.fetch_review_pct),
         hltb=_throttled(hltb_client.search, gate=hltb_gate), metacritic=_throttled(metacritic.search, gate=mc_gate),
         opencritic=_throttled(oc, gate=oc_gate) if cfg.opencritic_api_key else None,
         gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices, meta=steam.fetch_meta,
@@ -168,11 +172,8 @@ async def sync_library(conn: sqlite3.Connection, src: Sources) -> None:
     for appid in await safe(src.wishlist) or []:
         if db.by_appid(conn, appid):
             continue
-        info = await safe(src.appdetails, appid)
-        g = Game(info.name if info else str(appid), list="wishlist", steam_appid=appid)
-        if info:
-            _apply_store(g, info)
-        db.save(conn, g)
+        # The name, price and release state come from the batch requests that follow.
+        db.save(conn, Game(str(appid), list="wishlist", steam_appid=appid))
 
 
 def emu_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> dict[str, str]:
@@ -269,7 +270,9 @@ async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources
     for g in games:
         m = meta.get(g.steam_appid) or StoreMeta("", None)  # delisted games are not returned
         g.description, g.cover_url = m.description, m.cover_url
-        db.update_fields(conn, g, ["description", "cover_url"])
+        if g.title == str(g.steam_appid) and m.name:
+            g.title = clean_title(m.name)
+        db.update_fields(conn, g, ["title", "description", "cover_url"])
         if m.kind != "game":
             _guess_status(conn, g.id, KIND_STATUS[m.kind])
 
@@ -281,7 +284,8 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
         gfn_index = await safe(src.gfn) or GfnIndex(set(), set())
         await _update_wishlist_prices(conn, src)
         await _update_meta(conn, db.all_games(conn), src)
-        games = db.all_games(conn)  # every status: dropped games are candidates to finish later
+        # Every status, as dropped games are candidates to finish later, but the ones to play come first.
+        games = sorted(db.all_games(conn), key=lambda g: g.status != "backlog")
         progress.total = len(games)
         limit = asyncio.Semaphore(CONCURRENCY)
 

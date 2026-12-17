@@ -5,7 +5,7 @@ from backlog.models import Game
 from backlog.sources import Match
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
-from backlog.sources.steam import ASSETS, OwnedGame, StoreInfo, StoreMeta
+from backlog.sources.steam import ASSETS, OwnedGame, PriceInfo, StoreInfo, StoreMeta
 
 EMULATORS = {"Switch": {"name": "Ryujinx", "requirements": "8 GB RAM"}}
 
@@ -73,10 +73,18 @@ async def test_bought_wishlist_moves_to_backlog(conn):
     assert (games[0].list, games[0].hype) == ("backlog", "Low")
 
 
-async def test_wishlist_import(conn):
-    await sync.sync_library(conn, Stub(wishlist=[3], store=store(released=False)).sources())
-    g = db.by_appid(conn, 3)
-    assert (g.list, g.released, g.price) == ("wishlist", False, "$9.99")
+async def test_wishlist_is_imported_without_a_request_per_game(conn):
+    stub = Stub(wishlist=[3, 4], meta_items={i: StoreMeta("", "u", name=f"Game {i}") for i in (3, 4)})
+    src = stub.sources()
+
+    async def prices(appids):
+        return {a: PriceInfo("$9.99", 0, False) for a in appids}
+    src.prices = prices
+    src.hardware = None
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert [(g.title, g.list, g.released, g.price) for g in db.all_games(conn)] == [
+        ("Game 3", "wishlist", False, "$9.99"), ("Game 4", "wishlist", False, "$9.99")]
+    assert stub.calls["appdetails"] == 2  # one per game, for the score
 
 
 async def test_owned_game_attaches_to_manual_entry_with_same_title(conn):
@@ -198,7 +206,6 @@ async def test_complete_backlog_game_skips_store_request(conn):
 
 
 async def test_wishlist_prices_come_from_one_batch_call(conn):
-    from backlog.sources.steam import PriceInfo
     for appid in (11, 12):
         db.save(conn, Game(f"W{appid}", list="wishlist", steam_appid=appid, score_auto=80, hw_verdict="runs", hours_auto=5))
     stub = Stub(store=store(70))
@@ -424,3 +431,29 @@ async def test_relabel_changes_nothing_when_steam_is_unavailable(conn):
     g = db.save(conn, Game("X", steam_appid=1, status="dropped"))
     assert await sync.relabel(conn, Stub().sources()) is None
     assert db.get(conn, g.id) == g
+
+
+async def test_gate_allows_burst_then_waits_for_window():
+    import asyncio
+    import time as _time
+    calls = []
+
+    async def hit():
+        calls.append(_time.monotonic())
+    throttled = sync._throttled(hit, gate=sync._gate(delay=0, limit=2, window=0.2))
+    await asyncio.gather(*(throttled() for _ in range(3)))
+    assert calls[1] - calls[0] < 0.1
+    assert calls[2] - calls[0] >= 0.2
+
+
+async def test_games_to_play_are_enriched_first(conn, monkeypatch):
+    monkeypatch.setattr(sync, "CONCURRENCY", 1)
+    for status in ("done", "ignored", "backlog"):
+        db.save(conn, Game(status, status=status))
+    src, seen = Stub().sources(), []
+
+    async def hltb(title, appid=None):
+        seen.append(title)
+    src.hltb = hltb
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert seen[0] == "backlog"

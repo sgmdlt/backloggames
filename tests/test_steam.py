@@ -87,7 +87,7 @@ def test_parse_meta():
     assert meta[683320].description.startswith("Грис")
     url = meta[3373660].cover_url
     assert url.startswith("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3373660/7af754cc405af7db9396a0c1bedff8e7fd213198/header.jpg")
-    assert meta[1] == steam.StoreMeta("", None)
+    assert meta[1] == steam.StoreMeta("", None, name="Bare")
 
 
 def test_parse_meta_tells_online_games_and_software_apart():
