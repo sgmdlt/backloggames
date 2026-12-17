@@ -1,6 +1,3 @@
-# Machine games are played on. Compared against MINIMUM requirements.
-hardware = "Desktop, Windows 11. CPU: Intel Core i5-9400F. GPU: NVIDIA GeForce RTX 2060 6 GB. RAM: 16 GB."
-
 # Platform -> emulator and its minimum requirements. Edit freely; keys appear as platforms in the UI.
 [emulators.Switch]
 name = "Ryujinx"

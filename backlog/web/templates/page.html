@@ -10,6 +10,7 @@
     {% for l, t in [('backlog', 'Бэклог'), ('wishlist', 'Вишлист')] %}
     <a href="/{{ l }}" class="pb-3 px-1 border-b-2 {{ 'text-primary-600 border-primary-600' if l == list else 'border-transparent hover:text-gray-700' }}">{{ t }}</a>
     {% endfor %}
+    <a href="/settings" class="px-1 pb-3 ml-auto hover:text-gray-700">Настройки</a>
   </nav>
 
   <form id="filters">

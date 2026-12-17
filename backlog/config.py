@@ -1,6 +1,6 @@
 import os
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -10,7 +10,6 @@ class Config:
     steam_id: str | None
     anthropic_api_key: str | None
     opencritic_api_key: str | None
-    hardware: str
     emulators: dict[str, dict]
     gemini_api_key: str | None = None
 
@@ -30,7 +29,11 @@ def load_config(root: Path = Path(".")) -> Config:
         steam_id=env.get("STEAM_ID") or None,
         anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
         opencritic_api_key=env.get("OPENCRITIC_API_KEY") or None,
-        hardware=toml["hardware"],
         emulators=toml.get("emulators", {}),
         gemini_api_key=env.get("GEMINI_API_KEY") or None,
     )
+
+
+def with_saved(cfg: Config, saved: dict[str, str]) -> Config:
+    """Keys entered on the settings page win over .env."""
+    return replace(cfg, **{k: v for k, v in saved.items() if v})

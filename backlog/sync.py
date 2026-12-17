@@ -38,7 +38,7 @@ class Sources:
     metacritic: Callable[[str], Awaitable[Match | None]]
     opencritic: Callable[[str], Awaitable[Match | None]] | None
     gfn: Callable[[], Awaitable[GfnIndex]]
-    hardware: Callable[[str], Awaitable[Verdict]]
+    hardware: Callable[[str], Awaitable[Verdict]] | None  # None: no machine or no LLM key
     prices: Callable[[list[int]], Awaitable[dict[int, PriceInfo]]]
     meta: Callable[[list[int]], Awaitable[dict[int, StoreMeta]]]
     cover: Callable[[str], Awaitable[bytes | None]]
@@ -81,7 +81,7 @@ def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S,
     return wrapper
 
 
-def real_sources(cfg: Config) -> Sources:
+def real_sources(cfg: Config, machine: str | None) -> Sources:
     hltb_client = hltb.HltbClient()
 
     async def owned():
@@ -109,18 +109,18 @@ def real_sources(cfg: Config) -> Sources:
             cover = await safe(oc_cover, title)
         return cover or ""
 
-    hw: Callable[[str], Awaitable[Verdict]]
-    if cfg.gemini_api_key:
+    hw: Callable[[str], Awaitable[Verdict]] | None = None
+    if machine and cfg.gemini_api_key:
         gemini = genai.Client(api_key=cfg.gemini_api_key, http_options=types.HttpOptions(api_version="v1beta"))
 
         async def check(req: str):
-            return await hardware.check_gemini(req, cfg.hardware, gemini)
+            return await hardware.check_gemini(req, machine, gemini)
         hw = _throttled(check, GEMINI_DELAY_S)
-    else:
+    elif machine and cfg.anthropic_api_key:
         claude = anthropic.AsyncAnthropic(api_key=cfg.anthropic_api_key)
 
         async def check_claude(req: str):
-            return await hardware.check_claude(req, cfg.hardware, claude)
+            return await hardware.check_claude(req, machine, claude)
         hw = check_claude
 
     return Sources(
@@ -209,7 +209,9 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
 
     g.gfn = gfn_index.has(g)
 
-    if g.platform == "PC":
+    if src.hardware is None:
+        pass
+    elif g.platform == "PC":
         if g.hw_verdict is None and info and info.requirements_min:
             if v := await safe(src.hardware, info.requirements_min):
                 g.hw_verdict, g.hw_reason = v.verdict, v.reason
@@ -218,6 +220,15 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
             db.set_setting(conn, f"emu:{g.platform}", v.verdict)
 
     return db.update_fields(conn, g, AUTO_FIELDS)
+
+
+def reset_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> None:
+    """Forget automatic hardware verdicts, e.g. after the machine changed. Manual overrides stay."""
+    for g in db.all_games(conn):
+        g.hw_verdict = g.hw_reason = None
+        db.update_fields(conn, g, ["hw_verdict", "hw_reason"])
+    for platform in emulators:
+        db.set_setting(conn, f"emu:{platform}", None)
 
 
 async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> None:

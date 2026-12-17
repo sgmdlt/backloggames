@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+{% include "_head.html" %}
+<title>Backlog — настройки</title>
+</head>
+<body class="min-h-screen p-5 text-sm bg-gray-50">
+{% macro key(name, label, hint, url='') %}
+<label class="label">{{ label }}
+  <input name="{{ name }}" type="password" autocomplete="off" class="mt-1 field" placeholder="{{ 'задан, оставь пустым, чтобы не менять' if name in saved else 'не задан' }}">
+  <span class="text-xs font-normal text-gray-500">{{ hint }}{% if url %} <a href="{{ url }}" target="_blank" rel="noreferrer" class="underline text-primary-700">Получить</a>{% endif %}</span>
+</label>
+{% endmacro %}
+<form method="post" action="/settings" class="max-w-2xl p-6 mx-auto space-y-6 bg-white rounded-lg shadow-md">
+  <div class="flex items-center justify-between">
+    <h1 class="text-lg font-semibold text-gray-900">Настройки</h1>
+    <a href="/backlog" class="text-primary-700">К списку игр</a>
+  </div>
+  {% if error %}<p class="p-3 text-red-800 bg-red-100 rounded-lg">{{ error }}</p>{% endif %}
+
+  <section class="space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="title">Мой компьютер</h2>
+      <button type="button" class="btn" hx-get="/settings/detect" hx-target="#machine" hx-disabled-elt="this">Определить</button>
+    </div>
+    <p class="text-gray-500">«Определить» читает компьютер, на котором запущено приложение. Если играешь на другом, заполни вручную.</p>
+    <div id="machine" class="grid grid-cols-2 gap-3">{% include "_machine.html" %}</div>
+    <p class="text-xs text-gray-500">Если поменять компьютер, приложение заново проверит, какие игры на нём пойдут. На большую библиотеку уходит около 20 минут.</p>
+  </section>
+
+  <section class="space-y-3">
+    <h2 class="title">Steam</h2>
+    <label class="label">Steam ID<input name="steam_id" required pattern="\d{17}" title="17 цифр" class="mt-1 field" placeholder="7656119…" value="{{ steam_id }}">
+      <span class="text-xs font-normal text-gray-500">17 цифр. В Steam: имя профиля вверху справа → «Об аккаунте»</span></label>
+    {{ key('steam_api_key', 'Ключ Steam', 'Нужен, чтобы загрузить библиотеку. Без него загрузится только вишлист.', 'https://steamcommunity.com/dev/apikey') }}
+  </section>
+
+  <section class="space-y-3">
+    <h2 class="title">Проверка железа</h2>
+    <p class="text-gray-500">Хватит одного ключа. Без него приложение не узнает, пойдёт ли игра.</p>
+    {{ key('gemini_api_key', 'Ключ Gemini', 'Есть бесплатный тариф.', 'https://aistudio.google.com/apikey') }}
+    {{ key('anthropic_api_key', 'Ключ Anthropic', 'Используется, если нет ключа Gemini.') }}
+  </section>
+
+  <section class="space-y-3">
+    <h2 class="title">Дополнительно</h2>
+    {{ key('opencritic_api_key', 'Ключ OpenCritic (RapidAPI)', 'Запасной источник оценок и обложек.') }}
+  </section>
+
+  <button class="w-full btn-primary">Сохранить и загрузить игры</button>
+</form>
+</body>
+</html>

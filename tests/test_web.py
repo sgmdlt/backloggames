@@ -11,7 +11,7 @@ from backlog.sources.steam import OwnedGame
 from backlog.web.app import create_app
 from tests.test_sync import Stub
 
-CFG = Config(None, None, None, None, "hw", {"Switch": {"name": "Ryujinx", "requirements": "8 GB"}})
+CFG = Config(None, None, None, None, {"Switch": {"name": "Ryujinx", "requirements": "8 GB"}})
 
 
 @pytest.fixture
@@ -28,7 +28,9 @@ def order(html: str, *titles: str) -> list[int]:
 
 
 def test_root_redirects_to_backlog(setup):
-    client, _ = setup
+    client, conn = setup
+    db.set_setting(conn, "keys", {"steam_id": "1"})
+    db.set_setting(conn, "machine", {"cpu": "c", "gpu": "g", "ram_gb": 8, "os": "o"})
     assert client.get("/", follow_redirects=False).headers["location"] == "/backlog"
 
 

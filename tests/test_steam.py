@@ -52,7 +52,6 @@ def test_load_config(tmp_path):
     assert cfg.steam_api_key == "k" and cfg.steam_id == "123"
     assert cfg.anthropic_api_key is None
     assert cfg.gemini_api_key == "g"
-    assert cfg.hardware == "hw"
     assert cfg.emulators["Switch"]["name"] == "Ryujinx"
 
 

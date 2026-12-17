@@ -2,8 +2,9 @@
 import asyncio
 import hashlib
 import logging
-from pathlib import Path
 from collections.abc import Awaitable, Callable
+from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated
 
 import uvicorn
@@ -12,9 +13,9 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 
 from backlog import db, sync
-from backlog.config import Config, load_config
+from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
-from backlog.sources import steam
+from backlog.sources import machine, steam
 from backlog.scoring import DEFAULT_WEIGHTS, features, missing, rank
 
 log = logging.getLogger(__name__)
@@ -52,11 +53,13 @@ def cover_key(url: str) -> str:
     return hashlib.sha1(url.encode()).hexdigest()[:16]
 
 
+KEYS = ["steam_api_key", "gemini_api_key", "anthropic_api_key", "opencritic_api_key"]
 PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
 
 
 def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
-               push_category: PushCategory = steam.push_category) -> FastAPI:
+               push_category: PushCategory = steam.push_category,
+               detect: Callable[[], machine.Machine | None] = machine.detect) -> FastAPI:
     app = FastAPI()
     conn = db.connect(db_path)
     progress = sync.Progress()
@@ -66,10 +69,18 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
 
     shared: list[sync.Sources] = [sources] if sources else []
 
+    def conf() -> Config:
+        return with_saved(cfg, db.get_setting(conn, "keys", {}))
+
+    def saved_machine() -> machine.Machine | None:
+        m = db.get_setting(conn, "machine", None)
+        return machine.Machine(**m) if m else None
+
     def src() -> sync.Sources:
-        # One instance for the app's lifetime: shared throttles and HLTB session.
+        # One instance until the settings change: shared throttles and HLTB session.
         if not shared:
-            shared.append(sync.real_sources(cfg))
+            m = saved_machine()
+            shared.append(sync.real_sources(conf(), machine.describe(m) if m else None))
         return shared[0]
 
     def on_done(task: asyncio.Task) -> None:
@@ -106,7 +117,40 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
 
     @app.get("/")
     def root():
-        return RedirectResponse("/backlog")
+        return RedirectResponse("/backlog" if conf().steam_id and saved_machine() else "/settings")
+
+    def settings_page(request: Request, error: str = "") -> HTMLResponse:
+        c = conf()
+        return TEMPLATES.TemplateResponse(request, "settings.html", {
+            "error": error, "machine": saved_machine(), "steam_id": c.steam_id or "",
+            "saved": [k for k in KEYS if getattr(c, k)],
+        })
+
+    @app.get("/settings", response_class=HTMLResponse)
+    def settings(request: Request):
+        return settings_page(request)
+
+    @app.get("/settings/detect", response_class=HTMLResponse)
+    def detect_machine(request: Request):
+        m = detect()
+        return TEMPLATES.TemplateResponse(request, "_machine.html", {"machine": m, "failed": m is None})
+
+    @app.post("/settings", response_class=HTMLResponse)
+    async def save_settings(request: Request, cpu: Annotated[str, Form()], gpu: Annotated[str, Form()],
+                            ram_gb: Annotated[int, Form()], os: Annotated[str, Form()]):
+        if progress.running:  # a running sync would keep writing verdicts for the old machine
+            return settings_page(request, "Дождись конца синхронизации")
+        form = await request.form()
+        entered = {k: str(form.get(k, "")).strip() for k in ["steam_id", *KEYS]}
+        db.set_setting(conn, "keys", db.get_setting(conn, "keys", {}) | {k: v for k, v in entered.items() if v})
+        old, new = saved_machine(), machine.Machine(cpu.strip(), gpu.strip(), ram_gb, os.strip())
+        db.set_setting(conn, "machine", asdict(new))
+        if old and old != new:
+            sync.reset_verdicts(conn, cfg.emulators)
+        if sources is None:
+            shared.clear()
+        run_sync()
+        return RedirectResponse("/backlog", status_code=303)
 
     @app.get("/covers/{game_id}")
     async def cover(game_id: int):
@@ -196,7 +240,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         ranked = rank(games, weights("wishlist"), sync.emu_verdicts(conn, cfg.emulators))
         top = [r.game.steam_appid for r in ranked if r.group == "ranked" and r.game.steam_appid][:TOP_N]
         try:
-            await push_category(token.strip(), cfg.steam_id or "", TOP_CATEGORY, top)  # type: ignore[arg-type]
+            await push_category(token.strip(), conf().steam_id or "", TOP_CATEGORY, top)  # type: ignore[arg-type]
         except Exception as e:
             return HTMLResponse(f'<span class="muted">Ошибка: {e}</span>')
         return HTMLResponse(f'<span class="muted">В категории «{TOP_CATEGORY}» теперь {len(top)} игр</span>')
@@ -207,13 +251,16 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             resp.headers["HX-Refresh"] = "true"
         return resp
 
-    @app.post("/sync", response_class=HTMLResponse)
-    async def start_sync(request: Request):
+    def run_sync() -> None:
         if not progress.running:
             progress.running = True
             task = asyncio.create_task(sync.sync_all(conn, src(), cfg.emulators, progress))
             tasks.add(task)
             task.add_done_callback(on_done)
+
+    @app.post("/sync", response_class=HTMLResponse)
+    async def start_sync(request: Request):
+        run_sync()
         return status_fragment(request, poll=False)
 
     @app.get("/sync/status", response_class=HTMLResponse)
