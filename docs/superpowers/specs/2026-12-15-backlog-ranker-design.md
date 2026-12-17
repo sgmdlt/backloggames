@@ -35,7 +35,7 @@ Manual value always wins over auto: hours, score, started, hardware verdict. The
 ## Scoring (normalized weighted sum, higher = play sooner)
 - length = `max(0, 1 − ln(max(h,1)) / ln(100))`
 - score = `clamp((s − 50) / 50, 0, 1)`
-- started (backlog only) = 0 if not started, else `0.5 + 0.5 × min(1, playtime_h / hours)`; started = override, else playtime ≥ 30 min; progress = 0 when playtime or hours unknown.
+- started (backlog only) = 1 if started, else 0; started = override, else playtime ≥ 30 min. No progress estimate: neither playtime nor achievements reflect the story, see `docs/research/2026-12-17-story-progress.md`.
 - hype: High 1, Medium 0.5, Low 0.
 - Missing feature → 0.5.
 - total = Σ weight × feature. Default weights 1. Weights per tab, editable with sliders, stored in DB.

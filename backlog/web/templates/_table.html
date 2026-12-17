@@ -7,7 +7,7 @@
 {% endmacro %}
 <table class="w-full text-sm text-left text-gray-500">
   <thead class="sticky top-0 z-10 text-xs text-gray-700 uppercase bg-gray-50 shadow-sm"><tr>
-    {% for h in ['#', 'Игра', 'Часы', 'Оценка', 'Прогресс' if list == 'backlog' else 'Цена', 'Хайп', 'Доступность', 'Балл', 'Статус'] %}
+    {% for h in ['#', 'Игра', 'Часы', 'Оценка', 'Начата' if list == 'backlog' else 'Цена', 'Хайп', 'Доступность', 'Балл', 'Статус'] %}
     <th scope="col" class="px-4 py-3">{{ h }}</th>
     {% endfor %}
   </tr></thead>
@@ -34,8 +34,7 @@
       </td>
       <td class="px-4 py-2 whitespace-nowrap">
         {% if list == 'wishlist' %}{{ g.price or '' }}{% if g.discount_pct %} <span class="badge bg-green-100 text-green-800">-{{ g.discount_pct }}%</span>{% endif %}
-        {% elif features(g).get('started') %}{% set pct = ((features(g)['started'] - 0.5) * 200) | round | int %}
-        <div class="w-20 h-1.5 bg-gray-200 rounded-full" title="{{ pct }}%"><div class="h-1.5 bg-primary-600 rounded-full" style="width: {{ pct }}%"></div></div>{% endif %}
+        {% elif g.started %}<span class="badge bg-primary-100 text-primary-800">начата</span>{% endif %}
       </td>
       <td class="px-4 py-2">{{ pick(g, 'hype', ['', 'Low', 'Medium', 'High']) }}</td>
       <td class="px-4 py-2"><span class="badge {{ av_color.get(r.availability, 'bg-gray-100 text-gray-800') }}">{{ avail[r.availability] }}</span></td>

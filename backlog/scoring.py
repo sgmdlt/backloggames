@@ -18,19 +18,10 @@ def features(g: Game) -> dict[str, float | None]:
         "hype": HYPE[g.hype or "Medium"],
     }
     if g.list == "backlog":
-        f["started"] = _started(g)
+        f["started"] = float(g.started)
     if g.status == "online":  # session-based games have no length to finish
         del f["length"]
     return f
-
-
-def _started(g: Game) -> float:
-    if not g.started:
-        return 0.0
-    progress = 0.0
-    if g.playtime_min and g.hours:
-        progress = min(1.0, g.playtime_min / 60 / g.hours)
-    return 0.5 + 0.5 * progress
 
 
 def availability(g: Game, emu: dict[str, str]) -> str:

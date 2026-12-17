@@ -16,7 +16,7 @@ from backlog import db, sync
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
 from backlog.sources import error_text, machine, steam
-from backlog.scoring import DEFAULT_WEIGHTS, features, missing, rank
+from backlog.scoring import DEFAULT_WEIGHTS, missing, rank
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -103,7 +103,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
-            "group_titles": GROUP_TITLES, "avail": AVAIL, "score_sources": SCORE_SOURCES, "features": features, "missing": missing,
+            "group_titles": GROUP_TITLES, "avail": AVAIL, "score_sources": SCORE_SOURCES, "missing": missing,
             "statuses": STATUSES, "cover_key": cover_key,
         })
 

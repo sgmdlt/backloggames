@@ -26,7 +26,7 @@ The table is hard to scan, wrong HLTB/Metacritic matches cannot be fixed, and th
 
 **Own links.** `hltb_url`, `score_url` columns. Linking fetches that page at once, stores value, name and URL, and clears the manual override of that value. Later refreshes use the stored page and never search for that source. A bad link or a page without data shows an error in the panel and changes nothing.
 
-**Table.** Columns: #, Игра (cover, platform, missing-data badge), Часы, Оценка, Прогресс/Цена, Хайп, Доступность, Балл, Статус. Sticky header, no paging. Search and availability filter run in the browser. Hardware reason and GFN presence move to the panel. Inline hype/status edits still save without re-sorting; saving in the panel re-sorts and keeps the selection.
+**Table.** Columns: #, Игра (cover, platform, missing-data badge), Часы, Оценка (with its source: MC, OC, ST), Начата/Цена, Хайп, Доступность, Балл, Статус. Sticky header, no paging. Search and availability filter run in the browser. Hardware reason and GFN presence move to the panel. Inline hype/status edits still save without re-sorting; saving in the panel re-sorts and keeps the selection.
 
 **Settings page `/settings`.** Machine: CPU, GPU, RAM, OS, with "Определить" that fills the fields but does not save. Keys: Steam ID, Steam, Gemini, Anthropic, OpenCritic. Saved values live in SQLite; `.env` stays as fallback. Saved keys are never sent back to the page; an empty key field keeps the old value. `/` opens settings until Steam ID and machine are set.
 

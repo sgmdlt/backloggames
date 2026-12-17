@@ -19,10 +19,11 @@ def test_override_wins():
     assert Game("a", hours_auto=10, hours_override=2).hours == 2
 
 
-def test_started_progress():
-    g = Game("a", playtime_min=600, hours_auto=20)
-    assert features(g)["started"] == pytest.approx(0.75)
+def test_started_is_yes_or_no():
+    for minutes, hours in ((30, 100), (6000, 10), (300, None)):  # share of the length played does not matter
+        assert features(Game("a", playtime_min=minutes, hours_auto=hours))["started"] == 1
     assert features(Game("a", playtime_min=20))["started"] == 0
+    assert features(Game("a", playtime_min=600, started_override=False))["started"] == 0
 
 
 def test_wishlist_has_no_started():

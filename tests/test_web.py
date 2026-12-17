@@ -253,3 +253,13 @@ def test_manual_score_has_no_source(setup):
     client, conn = setup
     db.save(conn, Game("GRIS", score_auto=84, score_source="metacritic", score_override=50))
     assert ">MC</span>" not in client.get("/backlog/table").text
+
+
+def test_table_marks_started_games(setup):
+    client, conn = setup
+    db.save(conn, Game("Played", playtime_min=60))
+    db.save(conn, Game("Untouched"))
+    html = client.get("/backlog/table").text
+    played, untouched = sorted(html.split("<tr id=")[1:], key=lambda row: "Untouched" in row)
+    assert ">начата<" in played and ">начата<" not in untouched
+    assert "Прогресс" not in html
