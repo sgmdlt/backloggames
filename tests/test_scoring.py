@@ -70,15 +70,17 @@ def test_clean_title():
 def test_missing_fields():
     from backlog.scoring import missing
     full = rank([Game("a", hours_auto=5, score_auto=80, hw_verdict="runs")], DEFAULT_WEIGHTS, {})[0]
-    assert missing(full) == []
+    assert missing(full, DEFAULT_WEIGHTS) == []
     empty = rank([Game("b")], DEFAULT_WEIGHTS, {})[0]
-    assert missing(empty) == ["часы", "оценка", "доступность"]
+    assert missing(empty, DEFAULT_WEIGHTS) == ["часы", "оценка", "доступность"]
     overridden = rank([Game("c", hours_override=3, score_override=70, hw_override="no", gfn=True)], DEFAULT_WEIGHTS, {})[0]
-    assert missing(overridden) == []
+    assert missing(overridden, DEFAULT_WEIGHTS) == []
 
 
-def test_online_games_ignore_length():
+def test_zero_weight_ignores_feature_and_its_gap():
     from backlog.scoring import missing
-    g = Game("Strive", status="online", score_auto=88, hw_verdict="runs")
-    assert "length" not in features(g)
-    assert missing(rank([g], DEFAULT_WEIGHTS, {})[0]) == []
+    no_length = DEFAULT_WEIGHTS | {"length": 0.0}
+    short, unknown = (rank([Game("a", score_auto=88, hours_auto=h, hw_verdict="runs")], no_length, {})[0] for h in (1, None))
+    assert short.total == unknown.total
+    assert missing(unknown, no_length) == []
+    assert missing(unknown, DEFAULT_WEIGHTS) == ["часы"]

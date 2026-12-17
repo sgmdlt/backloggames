@@ -16,7 +16,7 @@ from backlog import db, sync
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
 from backlog.sources import error_text, machine, steam
-from backlog.scoring import DEFAULT_WEIGHTS, missing, rank
+from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, missing, rank
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -91,19 +91,22 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         if not task.cancelled() and task.exception():
             log.error("sync failed", exc_info=task.exception())
 
-    def weights(list_name: str) -> dict[str, float]:
-        return db.get_setting(conn, f"weights:{list_name}", DEFAULT_WEIGHTS)
+    def weights(list_name: str, status: str = "backlog") -> dict[str, float]:
+        # "weights:<list>" was shared by all tabs before each got its own.
+        shared = db.get_setting(conn, f"weights:{list_name}", DEFAULT_WEIGHTS)
+        return db.get_setting(conn, f"weights:{list_name}:{status}", shared | TAB_DEFAULTS.get(status, {}))
 
     def table(request: Request, list_name: str, status: str = "backlog", nohype: bool = False) -> HTMLResponse:
         games = [g for g in db.all_games(conn, list_name) if g.status == status]  # type: ignore[arg-type]
         if nohype:
             games = [g for g in games if g.hype is None]
         emu = sync.emu_verdicts(conn, cfg.emulators)
-        ranked = rank(games, weights(list_name), emu)
+        w = weights(list_name, status)
+        ranked = rank(games, w, emu)
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
-            "group_titles": GROUP_TITLES, "avail": AVAIL, "score_sources": SCORE_SOURCES, "missing": missing,
+            "group_titles": GROUP_TITLES, "avail": AVAIL, "score_sources": SCORE_SOURCES, "missing": missing, "weights": w,
             "statuses": STATUSES, "cover_key": cover_key,
         })
 
@@ -173,7 +176,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         inner = bytes(table(request, list_name, status, bool(nohype)).body).decode()
         return TEMPLATES.TemplateResponse(request, "page.html", {
             "list": list_name, "status": status, "nohype": nohype, "table": inner,
-            "weights": weights(list_name), "statuses": STATUSES, "progress": progress, "avail": AVAIL,
+            "weights": weights(list_name, status), "statuses": STATUSES, "progress": progress, "avail": AVAIL,
             "platforms": ["PC", *cfg.emulators],
         })
 
@@ -234,7 +237,8 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @app.post("/weights/{list_name}", response_class=HTMLResponse)
     async def set_weights(request: Request, list_name: str):
         form = await request.form()
-        db.set_setting(conn, f"weights:{list_name}", {k: float(str(form[k])) for k in DEFAULT_WEIGHTS if k in form})
+        status = form.get("f_status") or "backlog"
+        db.set_setting(conn, f"weights:{list_name}:{status}", {k: float(str(form[k])) for k in DEFAULT_WEIGHTS if k in form})
         return table_from_form(request, form, list_name)
 
     @app.post("/wishlist/steam-top", response_class=HTMLResponse)

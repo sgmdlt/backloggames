@@ -7,7 +7,7 @@
 <body class="min-h-screen p-5 text-sm bg-gray-50">
 {% macro key(name, label, hint, url='') %}
 <label class="label">{{ label }}
-  <input name="{{ name }}" type="password" autocomplete="off" class="mt-1 field" placeholder="{{ 'задан, оставь пустым, чтобы не менять' if name in saved else 'не задан' }}">
+  <input name="{{ name }}" type="password" autocomplete="off" class="mt-1 field" placeholder="{{ 'задан, оставьте пустым, чтобы не менять' if name in saved else 'не задан' }}">
   <span class="text-xs font-normal text-gray-500">{{ hint }}{% if url %} <a href="{{ url }}" target="_blank" rel="noreferrer" class="underline text-primary-700">Получить</a>{% endif %}</span>
 </label>
 {% endmacro %}
@@ -22,7 +22,7 @@
       <h2 class="title">Мой компьютер</h2>
       <button type="button" class="btn" hx-get="/settings/detect" hx-target="#machine" hx-disabled-elt="this">Определить</button>
     </div>
-    <p class="text-gray-500">«Определить» читает компьютер, на котором запущено приложение. Если играешь на другом, заполни вручную.</p>
+    <p class="text-gray-500">«Определить» читает компьютер, на котором запущено приложение. Если играете на другом, заполните вручную.</p>
     <div id="machine" class="grid grid-cols-2 gap-3">{% include "_machine.html" %}</div>
     <p class="text-xs text-gray-500">Если поменять компьютер, приложение заново проверит, какие игры на нём пойдут. На большую библиотеку уходит около 20 минут.</p>
   </section>

@@ -14,7 +14,7 @@
   {% for group, rows in groups.items() if rows %}
   <tbody>
     {% if group != 'ranked' %}<tr data-group><td colspan="9" class="px-4 py-2 font-semibold text-gray-700 bg-gray-100">{{ group_titles[group] }}</td></tr>{% endif %}
-    {% for r in rows %}{% set g = r.game %}{% set gaps = missing(r) if group != 'unreleased' else [] %}
+    {% for r in rows %}{% set g = r.game %}{% set gaps = missing(r, weights) if group != 'unreleased' else [] %}
     <tr id="g{{ g.id }}" data-title="{{ g.title | lower }}" data-av="{{ r.availability }}"
         hx-get="/games/{{ g.id }}/panel" hx-trigger="click[!event.target.closest('select')]" hx-target="#panel"
         class="border-b border-gray-200 cursor-pointer hover:bg-gray-100 data-edited:bg-amber-50 data-current:bg-blue-50">

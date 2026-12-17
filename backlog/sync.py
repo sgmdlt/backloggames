@@ -188,7 +188,7 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
     if info:
         _apply_store(g, info)
 
-    if g.hours is None and g.status != "online":
+    if g.hours is None:
         m = await (safe(src.hltb_page, g.hltb_url) if g.hltb_url else safe(src.hltb, title, g.steam_appid))
         if m:
             g.hours_auto, g.hltb_name = m.value, m.name

@@ -44,6 +44,7 @@
 
         <button data-dropdown-toggle="weights" class="btn">Веса ▾</button>
         <form id="weights" class="dropdown space-y-3" hx-post="/weights/{{ list }}" hx-trigger="change" hx-target="#table" hx-include="#filters">
+          {% if list == 'backlog' %}<p class="text-xs text-gray-500">Только для вкладки «{{ status }}»</p>{% endif %}
           {% for k, label in [('length', 'Длина'), ('score', 'Оценка'), ('started', 'Начата'), ('hype', 'Хайп')] if k != 'started' or list == 'backlog' %}
           <label class="block"><span class="flex justify-between">{{ label }}<output>{{ weights.get(k, 1.0) }}</output></span>
             <input type="range" name="{{ k }}" min="0" max="3" step="0.5" value="{{ weights.get(k, 1.0) }}" class="w-full accent-primary-600"

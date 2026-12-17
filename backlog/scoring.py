@@ -5,6 +5,7 @@ from backlog.models import Game
 
 Weights = dict[str, float]
 DEFAULT_WEIGHTS: Weights = {"length": 1.0, "score": 1.0, "started": 1.0, "hype": 1.0}
+TAB_DEFAULTS: dict[str, Weights] = {"online": {"length": 0.0}}  # endless games have no length to finish
 CAP_HOURS = 100
 NEUTRAL = 0.5
 HYPE = {"High": 1.0, "Medium": 0.5, "Low": 0.0}
@@ -19,8 +20,6 @@ def features(g: Game) -> dict[str, float | None]:
     }
     if g.list == "backlog":
         f["started"] = float(g.started)
-    if g.status == "online":  # session-based games have no length to finish
-        del f["length"]
     return f
 
 
@@ -57,8 +56,10 @@ def rank(games: list[Game], weights: Weights, emu: dict[str, str]) -> list[Ranke
     return sorted(out, key=lambda r: (order[r.group], -(r.total or 0)))
 
 
-def missing(r: Ranked) -> list[str]:
-    """Data the game still lacks; shown as a red row in the UI so it can be filled by hand."""
+def missing(r: Ranked, weights: Weights) -> list[str]:
+    """Data the game still lacks, so it can be filled by hand. What has no weight is not needed."""
     g = r.game
-    gaps = [("часы", g.hours is None and g.status != "online"), ("оценка", g.score is None), ("доступность", r.availability == "unknown")]
+    gaps = [("часы", g.hours is None and weights.get("length", 1.0) > 0),
+            ("оценка", g.score is None and weights.get("score", 1.0) > 0),
+            ("доступность", r.availability == "unknown")]
     return [name for name, absent in gaps if absent]
