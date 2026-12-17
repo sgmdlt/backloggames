@@ -48,4 +48,7 @@ def test_connect_adds_missing_columns(tmp_path):
     old.execute("INSERT INTO games (title, list, status, platform) VALUES ('Hades', 'backlog', 'done', 'PC')")
     old.commit()
     g = db.all_games(db.connect(path))[0]
-    assert (g.title, g.status, g.description, g.hltb_url) == ("Hades", "done", None, None)
+    assert (g.title, g.status, g.description) == ("Hades", "done", None)
+    g.description, g.hltb_url = "text", "url"
+    db.save(db.connect(path), g)
+    assert db.all_games(db.connect(path)) == [g]
