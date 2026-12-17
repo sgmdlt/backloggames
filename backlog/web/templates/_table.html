@@ -29,8 +29,8 @@
         </span>
       </div></th>
       <td class="px-4 py-2 tabular-nums">{{ g.hours if g.hours is not none else '—' }}{{ '*' if g.hours_override is not none }}</td>
-      <td class="px-4 py-2">
-        {% if g.score is not none %}<span class="badge text-sm {{ 'bg-green-100 text-green-800' if g.score >= 80 else 'bg-yellow-100 text-yellow-800' if g.score >= 65 else 'bg-red-100 text-red-800' }}">{{ g.score }}</span>{{ '*' if g.score_override is not none }}{% else %}—{% endif %}
+      <td class="px-4 py-2 whitespace-nowrap">
+        {% if g.score is not none %}<span class="badge text-sm {{ 'bg-green-100 text-green-800' if g.score >= 80 else 'bg-yellow-100 text-yellow-800' if g.score >= 65 else 'bg-red-100 text-red-800' }}">{{ g.score }}</span>{% if g.score_override is not none %}*{% elif g.score_source in score_sources %}{% set short, full = score_sources[g.score_source] %} <span class="text-xs text-gray-400" title="{{ full }}">{{ short }}</span>{% endif %}{% else %}—{% endif %}
       </td>
       <td class="px-4 py-2 whitespace-nowrap">
         {% if list == 'wishlist' %}{{ g.price or '' }}{% if g.discount_pct %} <span class="badge bg-green-100 text-green-800">-{{ g.discount_pct }}%</span>{% endif %}

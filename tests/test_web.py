@@ -238,3 +238,18 @@ def test_refresh_returns_panel_and_recalculates(linked):
     r = client.post(f"/games/{g.id}/refresh")
     assert f'data-game="{g.id}"' in r.text and r.headers["HX-Trigger"] == "recalc"
     assert "В бэклог" in r.text
+
+
+@pytest.mark.parametrize("source, short, full", [
+    ("metacritic", "MC", "Metacritic"), ("steam", "MC", "Metacritic (через Steam)"),
+    ("opencritic", "OC", "OpenCritic"), ("steam_reviews", "ST", "Отзывы Steam")])
+def test_table_shows_score_source(setup, source, short, full):
+    client, conn = setup
+    db.save(conn, Game("GRIS", score_auto=84, score_source=source))
+    assert f'title="{full}">{short}</span>' in client.get("/backlog/table").text
+
+
+def test_manual_score_has_no_source(setup):
+    client, conn = setup
+    db.save(conn, Game("GRIS", score_auto=84, score_source="metacritic", score_override=50))
+    assert ">MC</span>" not in client.get("/backlog/table").text

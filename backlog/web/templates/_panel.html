@@ -1,5 +1,4 @@
 {% set marks = {'runs': 'тянет', 'no': 'не тянет'} %}
-{% set score_sources = {'steam': 'Metacritic (через Steam)', 'steam_reviews': 'Отзывы Steam', 'opencritic': 'OpenCritic'} %}
 {% macro source(kind, title, site, name, value, url, search, example) %}
 <div class="p-3">
   <div class="flex items-center gap-2">
@@ -34,7 +33,7 @@
     <div class="border border-gray-200 divide-y divide-gray-200 rounded-lg">
       {{ source('hltb', 'HowLongToBeat', 'HowLongToBeat', g.hltb_name, '%s ч' % g.hours if g.hours is not none else '—', g.hltb_url,
                 'https://howlongtobeat.com/?q=' ~ (g.title | urlencode), 'https://howlongtobeat.com/game/…') }}
-      {{ source('score', score_sources.get(g.score_source, 'Metacritic'), 'Metacritic', g.score_name or (g.title if g.score is not none), g.score if g.score is not none else '—', g.score_url,
+      {{ source('score', score_sources.get(g.score_source, ('MC', 'Metacritic'))[1], 'Metacritic', g.score_name or (g.title if g.score is not none), g.score if g.score is not none else '—', g.score_url,
                 'https://www.metacritic.com/search/' ~ (g.title | replace('/', ' ') | urlencode) ~ '/?category=13', 'https://www.metacritic.com/game/…') }}
     </div>
   </div>

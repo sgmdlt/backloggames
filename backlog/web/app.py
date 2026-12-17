@@ -23,6 +23,9 @@ TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 STATUSES = ["backlog", "online", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
 AVAIL = {"native": "ПК", "gfn": "GFN", "emulation": "Эмулятор", "impossible": "Не пойдёт", "unknown": "?"}
+# Game.score_source -> short label for the table, full name
+SCORE_SOURCES = {"metacritic": ("MC", "Metacritic"), "steam": ("MC", "Metacritic (через Steam)"),
+                 "opencritic": ("OC", "OpenCritic"), "steam_reviews": ("ST", "Отзывы Steam")}
 
 
 def _bool(v: str) -> bool | None:
@@ -100,13 +103,13 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
-            "group_titles": GROUP_TITLES, "avail": AVAIL, "features": features, "missing": missing,
+            "group_titles": GROUP_TITLES, "avail": AVAIL, "score_sources": SCORE_SOURCES, "features": features, "missing": missing,
             "statuses": STATUSES, "cover_key": cover_key,
         })
 
     def panel(request: Request, g: Game, error: str | None = None, error_kind: str = "", recalc: bool = False) -> HTMLResponse:
         return TEMPLATES.TemplateResponse(request, "_panel.html", {
-            "g": g, "error": error, "error_kind": error_kind, "cover_key": cover_key, "statuses": STATUSES,
+            "g": g, "score_sources": SCORE_SOURCES, "error": error, "error_kind": error_kind, "cover_key": cover_key, "statuses": STATUSES,
             "platforms": ["PC", *cfg.emulators], "emulators": cfg.emulators, "emu": sync.emu_verdicts(conn, cfg.emulators),
         }, headers={"HX-Trigger": "recalc"} if recalc else None)
 
