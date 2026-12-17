@@ -243,10 +243,12 @@ async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> Non
 async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources) -> None:
     games = [g for g in games if g.steam_appid is not None and g.description is None]
     meta = await safe(src.meta, [g.steam_appid for g in games]) if games else None
+    if not meta:  # request failed: try again next time
+        return
     for g in games:
-        if m := (meta or {}).get(g.steam_appid):
-            g.description, g.cover_url = m.description, m.cover_url
-            db.update_fields(conn, g, ["description", "cover_url"])
+        m = meta.get(g.steam_appid) or StoreMeta("", None)  # delisted games are not returned
+        g.description, g.cover_url = m.description, m.cover_url
+        db.update_fields(conn, g, ["description", "cover_url"])
 
 
 async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress) -> None:

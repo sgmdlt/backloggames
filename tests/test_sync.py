@@ -324,3 +324,11 @@ async def test_link_added_during_sync_is_not_reverted(conn, monkeypatch):
     src.hltb = hltb
     await sync.sync_all(conn, src, EMULATORS, sync.Progress())
     assert db.get(conn, second.id).hours_auto == 3.5
+
+
+async def test_fallback_cover_for_game_steam_no_longer_lists(conn):
+    db.save(conn, Game("Titan Quest", steam_appid=4540))
+    stub = Stub(meta_items={1: StoreMeta("", None)}, fallback="https://mc/x.jpg")
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    g = db.by_appid(conn, 4540)
+    assert (g.description, g.cover_url) == ("", "https://mc/x.jpg")
