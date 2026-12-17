@@ -22,6 +22,7 @@ from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo, StoreMeta
 
 log = logging.getLogger(__name__)
 DELAY_S = 0.5  # between requests to one site
+HLTB_DELAY_S = 1.5  # answers 429 at 0.5: one search makes up to four requests
 STORE_LIMIT, STORE_WINDOW_S = 180, 300  # the Steam store refuses more than ~200 requests in 5 minutes
 CONCURRENCY = 24  # games enriched at once; requests to one site are still spaced by its gate
 GEMINI_DELAY_S = 4.0  # free tier allows ~15 requests/minute
@@ -100,7 +101,7 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
     async def oc(title: str):
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
-    hltb_gate, mc_gate, oc_gate = _gate(), _gate(), _gate()
+    hltb_gate, mc_gate, oc_gate = _gate(HLTB_DELAY_S), _gate(), _gate()
     mc_find, mc_cover = _throttled(metacritic.find_page, gate=mc_gate), _throttled(metacritic.fetch_cover, gate=mc_gate)
 
     async def find_oc_cover(title: str):
