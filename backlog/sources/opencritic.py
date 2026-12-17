@@ -3,7 +3,7 @@ from urllib.parse import quote
 
 import wreq
 
-from backlog.sources import Match
+from backlog.sources import Match, similar_title
 
 HOST = "opencritic-api.p.rapidapi.com"
 IMAGES = "https://img.opencritic.com"
@@ -37,4 +37,5 @@ async def search(title: str, api_key: str) -> Match | None:
 
 
 async def find_cover(title: str, api_key: str) -> str | None:
-    return parse_cover(await _find(title, api_key))
+    data = await _find(title, api_key)
+    return parse_cover(data) if similar_title(data.get("name") or "", title) else None

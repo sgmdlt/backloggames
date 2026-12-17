@@ -5,7 +5,7 @@ from backlog.models import Game
 from backlog.sources import Match
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
-from backlog.sources.steam import OwnedGame, StoreInfo, StoreMeta
+from backlog.sources.steam import ASSETS, OwnedGame, StoreInfo, StoreMeta
 
 EMULATORS = {"Switch": {"name": "Ryujinx", "requirements": "8 GB RAM"}}
 
@@ -14,11 +14,13 @@ class Stub:
     """Configurable fake sources; counts calls per source."""
 
     def __init__(self, owned=(), wishlist=(), store=None, review=None, hltb=None, meta=None,
-                 meta_items=None, cover=None, fallback=""):
+                 meta_items=None, cover=None, fallback="",
+                 hltb_page=None, mc_page=None):
         self.calls: dict[str, int] = {}
         self._owned, self._wishlist = list(owned), list(wishlist)
         self._store, self._review, self._hltb, self._meta = store, review, hltb, meta
         self._meta_items, self._cover, self._fallback = meta_items or {}, cover, fallback
+        self._hltb_page, self._mc_page = hltb_page, mc_page
 
     def _hit(self, name, value):
         self.calls[name] = self.calls.get(name, 0) + 1
@@ -37,8 +39,10 @@ class Stub:
         async def meta(appids): return self._hit("meta", self._meta_items)
         async def cover(url): return self._hit("cover", self._cover)
         async def fallback_cover(title, score_url): return self._hit("fallback_cover", self._fallback)
+        async def hltb_page(url): return self._hit("hltb_page", self._hltb_page)
+        async def metacritic_page(url): return self._hit("metacritic_page", self._mc_page)
         return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware, prices, meta,
-                            cover, fallback_cover)
+                            cover, fallback_cover, hltb_page, metacritic_page)
 
 
 def store(metacritic=None, released=True):
@@ -262,3 +266,61 @@ async def test_refresh_fetches_description_of_new_game(conn):
     g = db.save(conn, Game("GRIS", steam_appid=1))
     g = await sync.refresh(conn, g.id, Stub(meta_items={1: StoreMeta("О девочке", "u")}).sources(), EMULATORS)
     assert (g.description, g.cover_url) == ("О девочке", "u")
+
+
+async def test_link_replaces_value_and_survives_refresh(conn):
+    g = db.save(conn, Game("GRIS", hours_auto=99, hours_override=5))
+    stub = Stub(hltb=Match("Wrong", 99), hltb_page=Match("GRIS", 3.5))
+    assert await sync.link(conn, g.id, "https://www.howlongtobeat.com/game/1/x", stub.sources()) is None
+    g = db.get(conn, g.id)
+    assert (g.hours, g.hours_override, g.hltb_name) == (3.5, None, "GRIS")
+    g = await sync.refresh(conn, g.id, stub.sources(), EMULATORS)
+    assert (g.hours, g.hltb_name, g.hltb_url) == (3.5, "GRIS", "https://howlongtobeat.com/game/1")
+    assert "hltb" not in stub.calls
+
+
+async def test_linked_score_beats_store_score_on_refresh(conn):
+    g = db.save(conn, Game("GRIS", steam_appid=1, score_auto=50, score_override=10))
+    stub = Stub(store=store(metacritic=50), meta=Match("Wrong", 40), mc_page=Match("GRIS", 84))
+    assert await sync.link(conn, g.id, "https://www.metacritic.com/game/gris/", stub.sources()) is None
+    g = await sync.refresh(conn, g.id, stub.sources(), EMULATORS)
+    assert (g.score, g.score_source, g.score_name, g.score_url) == (
+        84, "metacritic", "GRIS", "https://www.metacritic.com/game/gris/")
+    assert "metacritic" not in stub.calls
+
+
+async def test_failing_linked_page_never_falls_back_to_search(conn):
+    g = db.save(conn, Game("GRIS", steam_appid=1, hltb_url="u", score_url="u"))
+    stub = Stub(store=store(metacritic=50), hltb=Match("Wrong", 9), meta=Match("Wrong", 40), review=30)
+    g = await sync.enrich(conn, g, stub.sources(), GfnIndex(set(), set()), EMULATORS)
+    assert (g.hours, g.score) == (None, None)
+
+
+@pytest.mark.parametrize("url", ["https://example.com/game/x", "https://howlongtobeat.com/game/1",
+                                 "https://www.metacritic.com/game/gris/"])
+async def test_bad_link_changes_nothing(conn, url):
+    g = db.save(conn, Game("GRIS", hours_auto=4, score_auto=80))
+    assert await sync.link(conn, g.id, url, Stub().sources())
+    assert db.get(conn, g.id) == g
+
+
+@pytest.mark.parametrize("before, after", [("https://mc/wrong.jpg", "https://mc/right.jpg"),
+                                           (f"{ASSETS}/steam/1.jpg", f"{ASSETS}/steam/1.jpg")])
+async def test_linking_metacritic_replaces_only_non_steam_cover(conn, before, after):
+    g = db.save(conn, Game("GRIS", cover_url=before))
+    stub = Stub(mc_page=Match("GRIS", 84), fallback="https://mc/right.jpg")
+    await sync.link(conn, g.id, "https://www.metacritic.com/game/gris/", stub.sources())
+    assert db.get(conn, g.id).cover_url == after
+
+
+async def test_link_added_during_sync_is_not_reverted(conn, monkeypatch):
+    monkeypatch.setattr(sync, "CONCURRENCY", 1)
+    db.save(conn, Game("First"))
+    second = db.save(conn, Game("Second", hours_auto=99, hltb_name="Wrong"))
+    src = Stub(hltb_page=Match("Second", 3.5)).sources()
+
+    async def hltb(title, appid=None):
+        await sync.link(conn, second.id, "https://howlongtobeat.com/game/1", src)
+    src.hltb = hltb
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert db.get(conn, second.id).hours_auto == 3.5

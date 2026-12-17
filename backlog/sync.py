@@ -24,6 +24,8 @@ DELAY_S = 1.5
 CONCURRENCY = 8  # games enriched at once; per-host spacing is still DELAY_S
 GEMINI_DELAY_S = 4.0  # free tier allows ~15 requests/minute
 Emulators = dict[str, dict]
+BAD_LINK = "Нужна ссылка вида howlongtobeat.com/game/… или metacritic.com/game/…"
+NO_DATA = "На этой странице нет данных"
 
 
 @dataclass
@@ -41,6 +43,8 @@ class Sources:
     meta: Callable[[list[int]], Awaitable[dict[int, StoreMeta]]]
     cover: Callable[[str], Awaitable[bytes | None]]
     fallback_cover: Callable[[str, str | None], Awaitable[str]]  # title, linked score page -> image URL or ""
+    hltb_page: Callable[[str], Awaitable[Match | None]]
+    metacritic_page: Callable[[str], Awaitable[Match | None]]
 
 
 @dataclass
@@ -91,7 +95,7 @@ def real_sources(cfg: Config) -> Sources:
     async def oc(title: str):
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
-    mc_gate, oc_gate = _gate(), _gate()
+    hltb_gate, mc_gate, oc_gate = _gate(), _gate(), _gate()
     mc_find, mc_cover = _throttled(metacritic.find_page, gate=mc_gate), _throttled(metacritic.fetch_cover, gate=mc_gate)
 
     async def find_oc_cover(title: str):
@@ -122,10 +126,12 @@ def real_sources(cfg: Config) -> Sources:
     return Sources(
         owned=owned, wishlist=wishlist,
         appdetails=_throttled(steam.fetch_appdetails), review_pct=_throttled(steam.fetch_review_pct),
-        hltb=_throttled(hltb_client.search), metacritic=_throttled(metacritic.search, gate=mc_gate),
+        hltb=_throttled(hltb_client.search, gate=hltb_gate), metacritic=_throttled(metacritic.search, gate=mc_gate),
         opencritic=_throttled(oc, gate=oc_gate) if cfg.opencritic_api_key else None,
         gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices, meta=steam.fetch_meta,
         cover=steam.fetch_cover, fallback_cover=fallback_cover,
+        hltb_page=_throttled(hltb.fetch_page, gate=hltb_gate),
+        metacritic_page=_throttled(metacritic.fetch_page, gate=mc_gate),
     )
 
 
@@ -147,7 +153,7 @@ def _apply_store(g: Game, info: StoreInfo) -> None:
     g.released, g.price, g.discount_pct = info.released, info.price, info.discount_pct
     if g.title == str(g.steam_appid):  # placeholder left by a failed appdetails call
         g.title = info.name
-    if g.score_auto is None and info.metacritic:
+    if g.score_auto is None and info.metacritic and not g.score_url:
         g.score_auto, g.score_source, g.score_name = info.metacritic, "steam", info.name
 
 
@@ -182,15 +188,20 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
     if info:
         _apply_store(g, info)
 
-    if g.hours is None and g.status != "online" and (m := await safe(src.hltb, title, g.steam_appid)):
-        g.hours_auto, g.hltb_name = m.value, m.name
+    if g.hours is None and g.status != "online":
+        m = await (safe(src.hltb_page, g.hltb_url) if g.hltb_url else safe(src.hltb, title, g.steam_appid))
+        if m:
+            g.hours_auto, g.hltb_name = m.value, m.name
 
-    if g.score is None:
+    if g.score is None and g.score_url:  # linked by hand: never guess from another source
+        if m := await safe(src.metacritic_page, g.score_url):
+            g.score_auto, g.score_source, g.score_name = int(m.value), "metacritic", m.name
+    elif g.score is None:
         for name, fn in (("metacritic", src.metacritic), ("opencritic", src.opencritic)):
             if fn and (m := await safe(fn, title)):
                 g.score_auto, g.score_source, g.score_name = int(m.value), name, m.name
                 break
-    if g.score is None and g.steam_appid and (pct := await safe(src.review_pct, g.steam_appid)):
+    if g.score is None and not g.score_url and g.steam_appid and (pct := await safe(src.review_pct, g.steam_appid)):
         g.score_auto, g.score_source = pct, "steam_reviews"
 
     if g.cover_url is None and (g.steam_appid is None or g.description is not None):
@@ -241,11 +252,35 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
         async def one(g: Game) -> None:
             async with limit:
                 progress.current = g.title
-                await enrich(conn, g, src, gfn_index, emulators)
+                # Re-read: a sync runs for minutes and the user may have edited or deleted the game since.
+                if g.id is not None and (fresh := db.get(conn, g.id)):
+                    await enrich(conn, fresh, src, gfn_index, emulators)
                 progress.done += 1
         await asyncio.gather(*(one(g) for g in games))
     finally:
         progress.running, progress.current = False, ""
+
+
+async def link(conn: sqlite3.Connection, game_id: int, url: str, src: Sources) -> str | None:
+    """Take hours or score from the page the user pasted and remember it. Returns an error for the user."""
+    g = db.get(conn, game_id)
+    assert g is not None
+    if page := hltb.page_url(url):
+        if not (m := await safe(src.hltb_page, page)):
+            return NO_DATA
+        g.hltb_url, g.hltb_name, g.hours_auto, g.hours_override = page, m.name, m.value, None
+        db.update_fields(conn, g, ["hltb_url", "hltb_name", "hours_auto", "hours_override"])
+    elif page := metacritic.page_url(url):
+        if not (m := await safe(src.metacritic_page, page)):
+            return NO_DATA
+        g.score_url, g.score_name, g.score_source = page, m.name, "metacritic"
+        g.score_auto, g.score_override = int(m.value), None
+        if not (g.cover_url or "").startswith(steam.ASSETS):
+            g.cover_url = await safe(src.fallback_cover, g.title, page)
+        db.update_fields(conn, g, ["score_url", "score_name", "score_source", "score_auto", "score_override", "cover_url"])
+    else:
+        return BAD_LINK
+    return None
 
 
 async def refresh(conn: sqlite3.Connection, game_id: int, src: Sources, emulators: Emulators) -> Game:

@@ -1,16 +1,31 @@
 """HowLongToBeat site search (undocumented). Needs Chrome TLS emulation: plain clients get 403 from their firewall."""
+import json
 import re
 import time
 
 import wreq
 
-from backlog.sources import Match
+from backlog.sources import Match, page_path
 
 BASE = "https://howlongtobeat.com"
 EMULATION = wreq.Emulation.Chrome147
 HEADERS = {"Referer": f"{BASE}/", "Origin": BASE}
 VERIFY_HITS = 3  # search hits checked against the Steam appid on their game pages
 _STEAM_ID = re.compile(r'"profile_steam":(\d+)')
+
+
+_PAGE_NAME = re.compile(r'"game_name":("(?:[^"\\]|\\.)*")')
+_PAGE_MAIN = re.compile(r'"comp_main":(\d+)')
+
+
+def page_url(url: str) -> str | None:
+    m = re.match(r"/game/(\d+)", page_path(url, "howlongtobeat.com") or "")
+    return f"{BASE}/game/{m[1]}" if m else None
+
+
+def parse_game_page(html: str) -> Match | None:
+    name, main = _PAGE_NAME.search(html), _PAGE_MAIN.search(html)
+    return _to_match({"game_name": json.loads(name[1]), "comp_main": int(main[1])}) if name and main else None
 
 
 def _to_match(hit: dict) -> Match | None:
@@ -56,6 +71,11 @@ def _payload(title: str) -> dict:
         },
         "useCache": True,
     }
+
+
+async def fetch_page(url: str) -> Match | None:
+    resp = await wreq.get(url, emulation=EMULATION)
+    return parse_game_page(await resp.text()) if resp.status.is_success() else None
 
 
 class HltbClient:

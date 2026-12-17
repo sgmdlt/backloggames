@@ -52,8 +52,10 @@ def test_hltb_parse_prefers_hit_from_requested_year():
 
 
 def test_metacritic_cover_and_first_link():
-    assert metacritic.parse_first_link((FX / "metacritic_search.html").read_text()) == "https://www.metacritic.com/game/hades/"
-    assert metacritic.parse_first_link("<html></html>") is None
+    html = (FX / "metacritic_search.html").read_text()
+    assert metacritic.parse_first_link(html, "HADES™") == "https://www.metacritic.com/game/hades/"
+    assert metacritic.parse_first_link(html, "Zelda") is None
+    assert metacritic.parse_first_link("<html></html>", "Hades") is None
     cover = metacritic.parse_cover((FX / "metacritic_game_page.html").read_text())
     assert cover.startswith("https://www.metacritic.com/a/img/resize/") and cover.endswith("height=675&width=1200")
 
@@ -62,3 +64,18 @@ def test_opencritic_cover():
     assert opencritic.parse_cover({"images": {"banner": {"og": "game/1/b.jpg"}, "box": {"og": "game/1/a.jpg"}}}) == "https://img.opencritic.com/game/1/b.jpg"
     assert opencritic.parse_cover({"images": {"box": {"og": "game/1/a.jpg"}}}) == "https://img.opencritic.com/game/1/a.jpg"
     assert opencritic.parse_cover({}) is None
+
+
+def test_page_urls():
+    assert hltb.page_url("https://howlongtobeat.com/game/62941?x=1") == "https://howlongtobeat.com/game/62941"
+    assert metacritic.page_url(" https://www.metacritic.com/game/hades/critic-reviews/ ") == "https://www.metacritic.com/game/hades/"
+    for bad in ("https://evil.com/howlongtobeat.com/game/1", "https://howlongtobeat.com/user/1", "game", "http://[bad"):
+        assert hltb.page_url(bad) is None and metacritic.page_url(bad) is None
+
+
+def test_game_pages():
+    assert hltb.parse_game_page((FX / "hltb_game_page.html").read_text()) == Match("Hades", 23.5)
+    assert hltb.parse_game_page('"game_name":"A \\u0026 B","comp_main":3600') == Match("A & B", 1)
+    assert hltb.parse_game_page('"game_name":"X","comp_main":0') is None
+    assert metacritic.parse_game_page((FX / "metacritic_game_page.html").read_text()) == Match("Hades", 93)
+    assert metacritic.parse_game_page("<title>X</title> Metascore 70 out of 100") is None
