@@ -377,3 +377,27 @@ async def test_failure_log_hides_url_parameters(caplog):
         raise RuntimeError("connect error, uri: https://api.steampowered.com/x?key=SECRET&steamid=1, source: dns")
     assert await sync.safe(fetch) is None
     assert "SECRET" not in caplog.text and "api.steampowered.com/x" in caplog.text
+
+
+@pytest.mark.parametrize("kind, played_min, status", [
+    ("game", 8 * 60, "done"), ("game", 7 * 60, "backlog"), ("game", 0, "backlog"),
+    ("online", 600 * 60, "online"), ("software", 600 * 60, "ignored")])
+async def test_new_library_game_gets_status(conn, kind, played_min, status):
+    stub = Stub(owned=[OwnedGame(1, "X", played_min)], hltb=Match("X", 10), meta_items={1: StoreMeta("", "u", kind)})
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    assert db.by_appid(conn, 1).status == status
+
+
+async def test_status_is_guessed_once(conn):
+    stub = Stub(owned=[OwnedGame(1, "X", 60)], hltb=Match("X", 10), meta_items={1: StoreMeta("", "u")})
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    stub._owned = [OwnedGame(1, "X", 6000)]
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    assert db.by_appid(conn, 1).status == "backlog"
+
+
+async def test_games_already_in_library_keep_status(conn):
+    db.save(conn, Game("X", steam_appid=1, playtime_min=6000, hours_auto=10))
+    stub = Stub(owned=[OwnedGame(1, "X", 6000)], meta_items={1: StoreMeta("", "u", "online")})
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    assert db.by_appid(conn, 1).status == "backlog"

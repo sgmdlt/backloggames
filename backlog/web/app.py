@@ -208,6 +208,8 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         for field, parse in PATCHABLE.items():
             if field in form:
                 setattr(g, field, parse(str(form[field])))
+        if "status" in form:
+            g.auto_status = False
         db.save(conn, g)
         return Response(status_code=204)
 

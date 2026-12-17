@@ -1,0 +1,232 @@
+{
+ "response": {
+  "store_items": [
+   {
+    "appid": 570,
+    "name": "Dota 2",
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      1,
+      9
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 113,
+      "weight": 3006
+     },
+     {
+      "tagid": 1718,
+      "weight": 1019
+     },
+     {
+      "tagid": 3859,
+      "weight": 778
+     },
+     {
+      "tagid": 9,
+      "weight": 723
+     },
+     {
+      "tagid": 5055,
+      "weight": 598
+     },
+     {
+      "tagid": 5711,
+      "weight": 554
+     },
+     {
+      "tagid": 3878,
+      "weight": 423
+     },
+     {
+      "tagid": 19,
+      "weight": 401
+     }
+    ]
+   },
+   {
+    "appid": 2001120,
+    "name": "Split Fiction",
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      1,
+      9,
+      38,
+      39,
+      24,
+      27
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 1685,
+      "weight": 1037
+     },
+     {
+      "tagid": 10816,
+      "weight": 899
+     },
+     {
+      "tagid": 3841,
+      "weight": 684
+     },
+     {
+      "tagid": 3843,
+      "weight": 631
+     },
+     {
+      "tagid": 7208,
+      "weight": 630
+     },
+     {
+      "tagid": 4106,
+      "weight": 585
+     },
+     {
+      "tagid": 5395,
+      "weight": 561
+     },
+     {
+      "tagid": 1684,
+      "weight": 535
+     }
+    ]
+   },
+   {
+    "appid": 753640,
+    "name": "Outer Wilds",
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      2
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 3834,
+      "weight": 924
+     },
+     {
+      "tagid": 1755,
+      "weight": 795
+     },
+     {
+      "tagid": 5716,
+      "weight": 720
+     },
+     {
+      "tagid": 1742,
+      "weight": 707
+     },
+     {
+      "tagid": 21,
+      "weight": 627
+     },
+     {
+      "tagid": 1756,
+      "weight": 625
+     },
+     {
+      "tagid": 4166,
+      "weight": 599
+     },
+     {
+      "tagid": 1664,
+      "weight": 590
+     }
+    ]
+   },
+   {
+    "appid": 431960,
+    "name": "Wallpaper Engine",
+    "type": 6,
+    "categories": {
+     "supported_player_categoryids": []
+    },
+    "tags": [
+     {
+      "tagid": 87,
+      "weight": 1478
+     },
+     {
+      "tagid": 4085,
+      "weight": 1206
+     },
+     {
+      "tagid": 8013,
+      "weight": 1164
+     },
+     {
+      "tagid": 84,
+      "weight": 888
+     },
+     {
+      "tagid": 872,
+      "weight": 704
+     },
+     {
+      "tagid": 3839,
+      "weight": 678
+     },
+     {
+      "tagid": 492,
+      "weight": 461
+     },
+     {
+      "tagid": 4726,
+      "weight": 439
+     }
+    ]
+   },
+   {
+    "appid": 553850,
+    "name": "HELLDIVERS™ 2",
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      1,
+      9,
+      38
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 3843,
+      "weight": 848
+     },
+     {
+      "tagid": 6730,
+      "weight": 762
+     },
+     {
+      "tagid": 3814,
+      "weight": 727
+     },
+     {
+      "tagid": 3859,
+      "weight": 720
+     },
+     {
+      "tagid": 1774,
+      "weight": 655
+     },
+     {
+      "tagid": 19,
+      "weight": 636
+     },
+     {
+      "tagid": 1685,
+      "weight": 584
+     },
+     {
+      "tagid": 3942,
+      "weight": 569
+     }
+    ]
+   }
+  ]
+ }
+}

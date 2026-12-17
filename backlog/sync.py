@@ -161,7 +161,7 @@ async def sync_library(conn: sqlite3.Connection, src: Sources) -> None:
     manual = {clean_title(g.title).casefold(): g for g in db.all_games(conn)
               if g.steam_appid is None and g.platform == "PC"}
     for o in await safe(src.owned) or []:
-        g = db.by_appid(conn, o.appid) or manual.pop(clean_title(o.name).casefold(), None) or Game(clean_title(o.name))
+        g = db.by_appid(conn, o.appid) or manual.pop(clean_title(o.name).casefold(), None) or Game(clean_title(o.name), auto_status=True)
         g.steam_appid, g.list, g.playtime_min = o.appid, "backlog", o.playtime_min
         db.save(conn, g)
     for appid in await safe(src.wishlist) or []:
@@ -225,7 +225,10 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
         return g
     linked = (["hours_auto", "hltb_name"] if now.hltb_url != g.hltb_url else []) + (
         ["score_auto", "score_source", "score_name", "cover_url"] if now.score_url != g.score_url else [])
-    return db.update_fields(conn, g, [f for f in AUTO_FIELDS if f not in linked])
+    g = db.update_fields(conn, g, [f for f in AUTO_FIELDS if f not in linked])
+    if g.hours is not None:
+        _guess_status(conn, g.id, "done" if g.looks_finished else "backlog")
+    return g
 
 
 def reset_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> None:
@@ -246,6 +249,14 @@ async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> Non
             db.update_fields(conn, g, ["price", "discount_pct", "released"])
 
 
+def _guess_status(conn: sqlite3.Connection, game_id: int | None, status: str) -> None:
+    """Only for a new game the user has not sorted yet, and only once."""
+    g = db.get(conn, game_id) if game_id is not None else None
+    if g and g.auto_status:
+        g.status, g.auto_status = status, False
+        db.update_fields(conn, g, ["status", "auto_status"])
+
+
 async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources) -> None:
     games = [g for g in games if g.steam_appid is not None and g.description is None]
     meta = await safe(src.meta, [g.steam_appid for g in games]) if games else None
@@ -255,6 +266,8 @@ async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources
         m = meta.get(g.steam_appid) or StoreMeta("", None)  # delisted games are not returned
         g.description, g.cover_url = m.description, m.cover_url
         db.update_fields(conn, g, ["description", "cover_url"])
+        if m.kind != "game":
+            _guess_status(conn, g.id, {"online": "online", "software": "ignored"}[m.kind])
 
 
 async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress) -> None:

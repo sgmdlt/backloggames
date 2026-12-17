@@ -31,6 +31,7 @@ Specs: `docs/superpowers/specs/`. Table design prototypes live on branch `protot
 
 - Manual overrides (`*_override`) always win over auto values; sync fills only missing data and never deletes games.
 - HLTB: undocumented `/api/search/site` (+ `/init` token); needs `wreq` Chrome emulation (plain clients get 403). It ignores `rangeYear`, so the year filter is client-side; Steam games are verified via `profile_steam` on the game page. Metacritic is an HTML regex. Both are fragile; a failing source is logged and skipped.
+- Status is guessed once for new library games (`auto_status`), never after the user has chosen one.
 - `hltb_url` / `score_url` are pages the user linked by hand: that source is then read only from there, never searched.
 - Covers: `cover_url` comes from Steam `GetItems` (new games have hashed paths, never guess the URL), else Metacritic/OpenCritic; NULL = not looked up, `""` = nothing found. Files are cached in `covers/` by URL hash.
 - OpenCritic needs a RapidAPI key and is skipped without one.

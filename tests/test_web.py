@@ -293,3 +293,10 @@ def test_toolbar_layout(setup):
     positions = order(html, 'id="q"', 'id="filter"', ">Sync<", ">Пересчитать<", "+ Добавить игру")
     assert positions == sorted(positions)
     assert "В Steam" not in html and "В Steam" in client.get("/wishlist").text
+
+
+def test_status_chosen_by_user_is_never_guessed(setup):
+    client, conn = setup
+    g = db.save(conn, Game("X", auto_status=True))
+    client.patch(f"/games/{g.id}", data={"status": "backlog"})
+    assert db.get(conn, g.id).auto_status is False

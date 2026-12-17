@@ -1,6 +1,7 @@
 import json
 import re
 from dataclasses import dataclass
+from typing import Literal
 from html import unescape
 from urllib.parse import unquote
 
@@ -39,6 +40,23 @@ class PriceInfo:
 class StoreMeta:
     description: str
     cover_url: str | None
+    kind: Literal["game", "online", "software"] = "game"
+
+
+SOFTWARE = 6  # item type
+SINGLE, MULTI, CO_OP, PVP = 2, 1, 9, {36, 49}  # player categories
+MULTIPLAYER_TAG = 3859
+ONLINE_TAGS = {  # store tags of competitive and endless games
+    1718: "MOBA", 1775: "PvP", 3878: "Competitive", 5055: "eSports", 176981: "Battle Royale",
+    128: "Massively Multiplayer", 1754: "MMORPG", 1743: "Fighting", 4736: "2D Fighter", 6506: "3D Fighter",
+    1100689: "Open World Survival Craft", 1770: "Board Game", 1670: "4X",
+}
+
+
+def _is_online(players: set[int], tags: list[int]) -> bool:
+    # Co-op without single-player is usually a story for two, e.g. Split Fiction.
+    only_online = bool(players) and SINGLE not in players and (bool(PVP & players) or CO_OP not in players)
+    return only_online or (MULTI in players and (not ONLINE_TAGS.keys().isdisjoint(tags) or tags[:1] == [MULTIPLAYER_TAG]))
 
 
 def parse_meta(data: dict) -> dict[int, StoreMeta]:
@@ -48,7 +66,10 @@ def parse_meta(data: dict) -> dict[int, StoreMeta]:
         # Newer games keep images under a hashed path, so the URL cannot be guessed from the appid.
         header, fmt = assets.get("header"), assets.get("asset_url_format")
         cover = f"{ASSETS}/{fmt.replace('${FILENAME}', header)}" if header and fmt else None
-        out[it["appid"]] = StoreMeta((it.get("basic_info") or {}).get("short_description") or "", cover)
+        players = set((it.get("categories") or {}).get("supported_player_categoryids", []))
+        online = _is_online(players, [t["tagid"] for t in it.get("tags", [])])
+        out[it["appid"]] = StoreMeta((it.get("basic_info") or {}).get("short_description") or "", cover,
+                                     "software" if it.get("type") == SOFTWARE else "online" if online else "game")
     return out
 
 
@@ -160,7 +181,8 @@ async def fetch_prices(appids: list[int]) -> dict[int, PriceInfo]:
 async def fetch_meta(appids: list[int]) -> dict[int, StoreMeta]:
     """Russian short description (Steam falls back to English) and cover for many apps."""
     out: dict[int, StoreMeta] = {}
-    for data in await _get_items(appids, "russian", {"include_assets": True, "include_basic_info": True}):
+    for data in await _get_items(appids, "russian", {
+            "include_assets": True, "include_basic_info": True, "include_categories": True, "include_tag_count": 8}):
         out |= parse_meta(data)
     return out
 

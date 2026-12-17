@@ -88,3 +88,14 @@ def test_parse_meta():
     url = meta[3373660].cover_url
     assert url.startswith("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3373660/7af754cc405af7db9396a0c1bedff8e7fd213198/header.jpg")
     assert meta[1] == steam.StoreMeta("", None)
+
+
+def test_parse_meta_tells_online_games_and_software_apart():
+    meta = steam.parse_meta(fx("steam_storeitems_kinds.json"))
+    assert {appid: m.kind for appid, m in meta.items()} == {
+        570: "online",  # Dota 2
+        2001120: "game",  # Split Fiction: no single-player, but a story for two
+        753640: "game",  # Outer Wilds
+        431960: "software",  # Wallpaper Engine
+        553850: "game",  # HELLDIVERS 2: known miss, looks like a co-op story
+    }

@@ -4,6 +4,7 @@ from typing import Literal
 
 ListName = Literal["backlog", "wishlist"]
 STARTED_MIN = 30
+DONE_SHARE = 0.8  # of the HLTB length: people finish faster than average
 
 
 def clean_title(t: str) -> str:
@@ -39,6 +40,7 @@ class Game:
     cover_url: str | None = None  # None: not looked up yet, "": nothing found
     hltb_url: str | None = None  # page the user linked by hand
     score_url: str | None = None
+    auto_status: bool | None = None  # True: just imported, the status is still to be guessed
 
     @property
     def hours(self) -> float | None:
@@ -53,3 +55,7 @@ class Game:
         if self.started_override is not None:
             return self.started_override
         return (self.playtime_min or 0) >= STARTED_MIN
+
+    @property
+    def looks_finished(self) -> bool:
+        return bool(self.hours) and (self.playtime_min or 0) / 60 >= DONE_SHARE * (self.hours or 0)

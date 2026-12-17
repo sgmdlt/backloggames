@@ -7,7 +7,7 @@ from typing import Any
 from backlog.models import Game, ListName
 
 _COLS = [f.name for f in fields(Game) if f.name != "id"]
-_BOOLS = {"started_override", "released", "gfn"}
+_BOOLS = {"started_override", "released", "gfn", "auto_status"}
 
 
 def connect(path: str | Path) -> sqlite3.Connection:
