@@ -52,8 +52,10 @@ def parse_linux(cpuinfo: str, meminfo: str, gpu: str, os_name: str) -> Machine:
     """`gpu` is a "name, MiB" line from nvidia-smi or a bare name."""
     cpu, ram = re.search(r"model name\s*: (.+)", cpuinfo), re.search(r"MemTotal:\s*(\d+) kB", meminfo)
     assert cpu and ram
-    name, _, mib = (gpu.strip().splitlines() or [""])[0].partition(", ")
-    return Machine(cpu[1], f"{name} {round(int(mib) / 1024)} GB" if mib else name, _ram_gb(int(ram[1]) * 1024), os_name)
+    gpu = (gpu.strip().splitlines() or [""])[0]
+    if m := re.fullmatch(r"(.+), (\d+)", gpu):
+        gpu = f"{m[1]} {round(int(m[2]) / 1024)} GB"
+    return Machine(cpu[1], gpu, _ram_gb(int(ram[1]) * 1024), os_name)
 
 
 def _run(*cmd: str) -> str:

@@ -1,3 +1,4 @@
+import asyncio
 import time
 
 import pytest
@@ -83,15 +84,24 @@ def test_first_or_same_machine_keeps_verdicts(setup):
     assert db.get(conn, g.id).hw_verdict == "no"
 
 
-def test_settings_not_saved_while_sync_is_running(setup, monkeypatch):
+def test_saving_settings_restarts_running_sync(setup, monkeypatch):
     client, conn = setup
+    runs = []
 
-    async def endless(conn, src, emulators, progress):
-        pass  # leaves progress.running set
-    monkeypatch.setattr(sync, "sync_all", endless)
+    async def slow(conn, src, emulators, progress):
+        runs.append("started")
+        try:
+            await asyncio.sleep(0.05 if len(runs) > 1 else 60)
+        except asyncio.CancelledError:
+            runs.append("cancelled")
+            raise
+        finally:
+            progress.running = False
+    monkeypatch.setattr(sync, "sync_all", slow)
     client.post("/sync")
-    assert "Дождись конца синхронизации" in client.post("/settings", data=FORM).text
-    assert db.get_setting(conn, "machine", None) is None
+    save(client, steam_api_key="fixed")
+    assert runs == ["started", "cancelled", "started"]
+    assert db.get_setting(conn, "keys", {})["steam_api_key"] == "fixed"
 
 
 def test_saved_keys_win_over_env():

@@ -22,3 +22,8 @@ def page_path(url: str, host: str) -> str | None:
 def similar_title(a: str, b: str) -> bool:
     x, y = (re.sub(r"\W", "", t).casefold() for t in (a, b))
     return bool(x and y) and (x in y or y in x)
+
+
+def error_text(e: Exception) -> str:
+    """wreq errors quote the whole URL, and its query may hold a key."""
+    return re.sub(r"\?[^\s,]*", "?…", str(e))

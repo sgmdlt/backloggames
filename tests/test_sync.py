@@ -332,3 +332,55 @@ async def test_fallback_cover_for_game_steam_no_longer_lists(conn):
     await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
     g = db.by_appid(conn, 4540)
     assert (g.description, g.cover_url) == ("", "https://mc/x.jpg")
+
+
+async def test_link_made_while_game_is_being_enriched_wins(conn):
+    g = db.save(conn, Game("GRIS"))
+    src = Stub(hltb_page=Match("GRIS", 3.5), mc_page=Match("GRIS", 84), fallback="https://mc/right.jpg").sources()
+
+    async def slow_hltb(title, appid=None):
+        await sync.link(conn, g.id, "https://howlongtobeat.com/game/1", src)
+        return Match("Wrong", 99)
+
+    async def slow_metacritic(title):
+        await sync.link(conn, g.id, "https://www.metacritic.com/game/gris/", src)
+        return Match("Wrong", 10)
+    src.hltb, src.metacritic = slow_hltb, slow_metacritic
+    await sync.enrich(conn, g, src, GfnIndex(set(), set()), EMULATORS)
+    after = db.get(conn, g.id)
+    assert (after.hltb_name, after.hours_auto, after.score_name, after.score_auto) == ("GRIS", 3.5, "GRIS", 84)
+    assert after.gfn is False  # the rest is still saved
+
+
+async def test_game_deleted_while_being_enriched_does_not_abort_sync(conn):
+    g = db.save(conn, Game("Gone"))
+    db.save(conn, Game("Stays"))
+    src = Stub().sources()
+
+    async def hltb(title, appid=None):
+        db.delete(conn, g.id)
+        return Match(title, 3)
+    src.hltb = hltb
+    progress = sync.Progress()
+    await sync.sync_all(conn, src, EMULATORS, progress)
+    assert [(x.title, x.hours_auto) for x in db.all_games(conn)] == [("Stays", 3)]
+    assert progress.done == 2
+
+
+async def test_without_hardware_check_verdict_is_kept_and_store_not_asked(conn):
+    g = db.save(conn, Game("X", steam_appid=1, score_auto=80, hours_auto=5, hw_verdict="no", hw_reason="weak"))
+    fresh = db.save(conn, Game("Y", steam_appid=2, score_auto=80, hours_auto=5))
+    stub = Stub(store=store(70))
+    src = stub.sources()
+    src.hardware = None
+    await sync.enrich(conn, fresh, src, GfnIndex(set(), set()), EMULATORS)
+    assert "appdetails" not in stub.calls
+    g = await sync.refresh(conn, g.id, src, EMULATORS)
+    assert (g.hw_verdict, g.hw_reason) == ("no", "weak")
+
+
+async def test_failure_log_hides_url_parameters(caplog):
+    async def fetch():
+        raise RuntimeError("connect error, uri: https://api.steampowered.com/x?key=SECRET&steamid=1, source: dns")
+    assert await sync.safe(fetch) is None
+    assert "SECRET" not in caplog.text and "api.steampowered.com/x" in caplog.text

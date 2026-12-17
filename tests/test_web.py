@@ -57,9 +57,9 @@ def test_patch_hype_reorders(setup):
 def test_patch_overrides(setup):
     client, conn = setup
     g = db.save(conn, Game("X", hours_auto=10))
-    client.patch(f"/games/{g.id}", data={"hours_override": "3", "started_override": "yes", "hw_override": ""})
+    client.patch(f"/games/{g.id}", data={"hours_override": "3,5", "started_override": "yes", "hw_override": ""})
     g = db.get(conn, g.id)
-    assert (g.hours_override, g.started_override, g.hw_override) == (3.0, True, None)
+    assert (g.hours_override, g.started_override, g.hw_override) == (3.5, True, None)
 
 
 def test_weights_persist(setup):

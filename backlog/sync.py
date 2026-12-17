@@ -14,7 +14,7 @@ from google.genai import types
 from backlog import db
 from backlog.config import Config
 from backlog.models import Game, clean_title
-from backlog.sources import Match, gfn, hardware, hltb, metacritic, opencritic, steam
+from backlog.sources import Match, error_text, gfn, hardware, hltb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
 from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo, StoreMeta
@@ -139,7 +139,7 @@ async def safe(fn: Callable[..., Awaitable[Any]], *args) -> Any:
     try:
         return await fn(*args)
     except Exception as e:  # one failing site must not abort the whole sync
-        log.warning("%s%r failed: %s", getattr(fn, "__name__", fn), args, e)
+        log.warning("%s%r failed: %s", getattr(fn, "__name__", fn), args, error_text(e))
         return None
 
 
@@ -183,7 +183,7 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
     title = clean_title(g.title)
     needs_store = g.steam_appid is not None and (
         g.score is None or g.title == str(g.steam_appid)
-        or (g.platform == "PC" and g.hw_verdict is None and g.hw_override is None))
+        or (src.hardware is not None and g.platform == "PC" and g.hw_verdict is None and g.hw_override is None))
     info = await safe(src.appdetails, g.steam_appid) if needs_store else None
     if info:
         _apply_store(g, info)
@@ -219,7 +219,13 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
         if v := await safe(src.hardware, emulators[g.platform]["requirements"]):
             db.set_setting(conn, f"emu:{g.platform}", v.verdict)
 
-    return db.update_fields(conn, g, AUTO_FIELDS)
+    # The searches above take a while. Meanwhile the user may have deleted the game or linked the right page.
+    now = db.get(conn, g.id) if g.id is not None else None
+    if now is None:
+        return g
+    linked = (["hours_auto", "hltb_name"] if now.hltb_url != g.hltb_url else []) + (
+        ["score_auto", "score_source", "score_name", "cover_url"] if now.score_url != g.score_url else [])
+    return db.update_fields(conn, g, [f for f in AUTO_FIELDS if f not in linked])
 
 
 def reset_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> None:
@@ -300,10 +306,12 @@ async def refresh(conn: sqlite3.Connection, game_id: int, src: Sources, emulator
     g = db.get(conn, game_id)
     assert g is not None
     g.hours_auto = g.hltb_name = g.score_auto = g.score_source = g.score_name = None
-    g.hw_verdict = g.hw_reason = g.gfn = None
+    g.gfn = None
+    if src.hardware is not None:
+        g.hw_verdict = g.hw_reason = None
     g.cover_url = g.cover_url or None
     g = db.update_fields(conn, g, AUTO_FIELDS)
     await _update_meta(conn, [g], src)
-    if g.platform in emulators:
+    if g.platform in emulators and src.hardware is not None:
         db.set_setting(conn, f"emu:{g.platform}", None)
     return await enrich(conn, g, src, await safe(src.gfn) or GfnIndex(set(), set()), emulators)

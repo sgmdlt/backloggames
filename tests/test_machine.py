@@ -23,3 +23,8 @@ def test_parse_windows_prefers_gpu_with_most_memory():
 def test_describe():
     assert describe(Machine("Ryzen 5", "RTX 3060 12 GB", 16, "Windows 11")) == (
         "CPU: Ryzen 5. GPU: RTX 3060 12 GB. RAM: 16 GB. OS: Windows 11.")
+
+
+def test_parse_linux_gpu_name_with_comma():
+    name = "Advanced Micro Devices, Inc. [AMD/ATI] Navi 23 [Radeon RX 6600] (rev c7)"
+    assert parse_linux(CPUINFO, MEMINFO, name, "Linux").gpu == name
