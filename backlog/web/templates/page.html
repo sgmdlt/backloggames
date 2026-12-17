@@ -21,9 +21,20 @@
 
   <div class="relative flex flex-col flex-1 min-h-0 bg-white rounded-lg shadow-md">
     <div class="flex flex-wrap items-center justify-between gap-4 p-4">
-      <input id="q" oninput="applyFilters()" class="field flex-1 w-auto min-w-40 max-w-md" placeholder="Найти игру" aria-label="Найти игру">
+      <div class="flex flex-1 max-w-lg gap-3">
+        <input id="q" oninput="applyFilters()" class="field flex-1 w-auto min-w-40" placeholder="Найти игру" aria-label="Найти игру">
+        <button data-dropdown-toggle="filter" class="btn">Фильтр ▾</button>
+        <div id="filter" class="dropdown">
+          <div class="mb-2 title">Доступность</div>
+          {% for k, l in avail.items() %}
+          <label class="flex items-center gap-2 py-1"><input type="checkbox" data-av-filter value="{{ k }}" onchange="applyFilters()" class="w-4 h-4">{{ l }}</label>
+          {% endfor %}
+          <a href="/{{ list }}?status={{ status }}&nohype={{ 0 if nohype else 1 }}" class="block pt-3 mt-3 border-t border-gray-200 text-primary-700">{{ '✓ ' if nohype }}Только без хайпа</a>
+        </div>
+      </div>
       <div class="flex flex-wrap gap-3">
         {% include "_sync.html" %}
+        <button class="btn" onclick="recalc()">Пересчитать</button>
         <button data-dropdown-toggle="add" class="btn-primary">+ Добавить игру</button>
         <form id="add" class="dropdown space-y-3" hx-post="/games" hx-target="#table" hx-include="#filters" hx-on::after-request="this.reset()">
           <input name="title" required class="field" placeholder="Название">
@@ -40,28 +51,15 @@
           {% endfor %}
         </form>
 
-        <button data-dropdown-toggle="actions" class="btn">Действия ▾</button>
-        <div id="actions" class="dropdown">
-          <button class="menu-item" onclick="recalc()">Пересчитать</button>
-          {% if list == 'wishlist' %}
-          <form class="pt-3 mt-2 space-y-2 border-t border-gray-200" hx-post="/wishlist/steam-top" hx-target="#push-result">
-            <div class="title">В Steam: top-20</div>
-            <input type="password" name="token" required class="field" placeholder="cookie steamLoginSecure">
-            <p class="text-xs text-gray-400">store.steampowered.com → F12 → Application (Storage) → Cookies → steamLoginSecure → Value</p>
-            <button class="btn w-full">Отправить</button>
-            <div id="push-result"></div>
-          </form>
-          {% endif %}
-        </div>
-
-        <button data-dropdown-toggle="filter" class="btn">Фильтр ▾</button>
-        <div id="filter" class="dropdown">
-          <div class="mb-2 title">Доступность</div>
-          {% for k, l in avail.items() %}
-          <label class="flex items-center gap-2 py-1"><input type="checkbox" data-av-filter value="{{ k }}" onchange="applyFilters()" class="w-4 h-4">{{ l }}</label>
-          {% endfor %}
-          <a href="/{{ list }}?status={{ status }}&nohype={{ 0 if nohype else 1 }}" class="block pt-3 mt-3 border-t border-gray-200 text-primary-700">{{ '✓ ' if nohype }}Только без хайпа</a>
-        </div>
+        {% if list == 'wishlist' %}
+        <button data-dropdown-toggle="steam" class="btn">В Steam: top-20 ▾</button>
+        <form id="steam" class="dropdown space-y-2" hx-post="/wishlist/steam-top" hx-target="#push-result">
+          <input type="password" name="token" required class="field" placeholder="cookie steamLoginSecure">
+          <p class="text-xs text-gray-400">store.steampowered.com → F12 → Application (Storage) → Cookies → steamLoginSecure → Value</p>
+          <button class="btn w-full">Отправить</button>
+          <div id="push-result"></div>
+        </form>
+        {% endif %}
       </div>
     </div>
     {% if list == 'backlog' %}

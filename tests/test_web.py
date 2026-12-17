@@ -263,3 +263,11 @@ def test_table_marks_started_games(setup):
     played, untouched = sorted(html.split("<tr id=")[1:], key=lambda row: "Untouched" in row)
     assert ">начата<" in played and ">начата<" not in untouched
     assert "Прогресс" not in html
+
+
+def test_toolbar_layout(setup):
+    client, _ = setup
+    html = client.get("/backlog").text
+    positions = order(html, 'id="q"', 'id="filter"', ">Sync<", ">Пересчитать<", "+ Добавить игру")
+    assert positions == sorted(positions)
+    assert "В Steam" not in html and "В Steam" in client.get("/wishlist").text
