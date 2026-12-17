@@ -20,7 +20,7 @@
 
   <div class="relative flex flex-col flex-1 min-h-0 bg-white rounded-lg shadow-md">
     <div class="flex flex-wrap items-center justify-between gap-4 p-4">
-      <input id="q" oninput="applyFilters()" class="field max-w-md" placeholder="Найти игру" aria-label="Найти игру">
+      <input id="q" oninput="applyFilters()" class="field flex-1 w-auto min-w-40 max-w-md" placeholder="Найти игру" aria-label="Найти игру">
       <div class="flex flex-wrap gap-3">
         {% include "_sync.html" %}
         <button data-dropdown-toggle="add" class="btn-primary">+ Добавить игру</button>
