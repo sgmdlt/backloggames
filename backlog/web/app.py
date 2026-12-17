@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 STATUSES = ["backlog", "online", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
+AVAIL = {"native": "ПК", "gfn": "GFN", "emulation": "Эмулятор", "impossible": "Не пойдёт", "unknown": "?"}
 
 
 def _bool(v: str) -> bool | None:
@@ -88,8 +89,8 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
-            "group_titles": GROUP_TITLES, "emu": emu, "emulators": cfg.emulators, "features": features, "missing": missing,
-            "statuses": STATUSES, "platforms": ["PC", *cfg.emulators],
+            "group_titles": GROUP_TITLES, "avail": AVAIL, "features": features, "missing": missing,
+            "statuses": STATUSES, "cover_key": cover_key,
         })
 
     def table_from_form(request: Request, form, fallback_list: str) -> HTMLResponse:
@@ -119,7 +120,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         inner = bytes(table(request, list_name, status, bool(nohype)).body).decode()
         return TEMPLATES.TemplateResponse(request, "page.html", {
             "list": list_name, "status": status, "nohype": nohype, "table": inner,
-            "weights": weights(list_name), "statuses": STATUSES, "progress": progress,
+            "weights": weights(list_name), "statuses": STATUSES, "progress": progress, "avail": AVAIL,
             "platforms": ["PC", *cfg.emulators],
         })
 

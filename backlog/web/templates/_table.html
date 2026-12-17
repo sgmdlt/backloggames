@@ -1,63 +1,48 @@
-{% set inc = 'hx-include="#filters" hx-target="#table"' %}
-{% set save = 'hx-swap="none"' %}
-{% for group, rows in groups.items() if rows %}
-{% if group != 'ranked' %}<h3>{{ group_titles[group] }}</h3>{% endif %}
-<table>
-  <thead><tr>
-    <th>#</th><th>Игра</th><th>Часы</th><th>Оценка</th>
-    {% if list == 'backlog' %}<th>Прогресс</th>{% endif %}
-    <th>Хайп</th><th>Железо</th><th>GFN</th>
-    {% if list == 'wishlist' %}<th>Цена</th>{% endif %}
-    <th>Балл</th><th>Статус</th><th></th>
+{% set av_color = {'native': 'bg-green-100 text-green-800', 'gfn': 'bg-blue-100 text-blue-800',
+                   'emulation': 'bg-purple-100 text-purple-800', 'impossible': 'bg-red-100 text-red-800'} %}
+{% macro pick(g, field, options) %}
+<select name="{{ field }}" aria-label="{{ field }}" class="bg-transparent cursor-pointer" hx-patch="/games/{{ g.id }}" hx-trigger="change" hx-swap="none">
+  {% for o in options %}<option value="{{ o }}" {{ 'selected' if (g[field] or '') == o }}>{{ o or '—' }}</option>{% endfor %}
+</select>
+{% endmacro %}
+<table class="w-full text-sm text-left text-gray-500">
+  <thead class="sticky top-0 z-10 text-xs text-gray-700 uppercase bg-gray-50 shadow-sm"><tr>
+    {% for h in ['#', 'Игра', 'Часы', 'Оценка', 'Прогресс' if list == 'backlog' else 'Цена', 'Хайп', 'Доступность', 'Балл', 'Статус'] %}
+    <th scope="col" class="px-4 py-3">{{ h }}</th>
+    {% endfor %}
   </tr></thead>
+  {% for group, rows in groups.items() if rows %}
   <tbody>
-  {% for r in rows %}{% set g = r.game %}{% set gaps = missing(r) if group != 'unreleased' else [] %}
-  <tr{% if gaps %} class="incomplete" title="Не хватает: {{ gaps | join(', ') }}"{% endif %}>
-    <td class="num">{{ loop.index if group == 'ranked' }}</td>
-    <td>{{ g.title }}{% if g.platform != 'PC' %} <span class="muted">[{{ g.platform }}]</span>{% endif %}
-      {% if g.hltb_name and g.hltb_name != g.title %}<div class="muted">HLTB: {{ g.hltb_name }}</div>{% endif %}
-      {% if g.score_name and g.score_name != g.title %}<div class="muted">{{ g.score_source }}: {{ g.score_name }}</div>{% endif %}
-    </td>
-    <td class="num">{{ g.hours if g.hours is not none else '—' }}{% if g.hours_override is not none %}*{% endif %}</td>
-    <td class="num">{{ g.score if g.score is not none else '—' }}{% if g.score_override is not none %}*{% endif %}
-      <div class="muted">{{ g.score_source or '' }}</div></td>
-    {% if list == 'backlog' %}<td class="num">{% set s = features(g).get('started') %}{{ '%d%%' % ((s - 0.5) * 200) if s else ('▶' if g.started else '') }}</td>{% endif %}
-    <td><select name="hype" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ save | safe }}>
-      {% for h in ['', 'Low', 'Medium', 'High'] %}<option value="{{ h }}" {{ 'selected' if (g.hype or '') == h }}>{{ h or '—' }}</option>{% endfor %}
-    </select></td>
-    {% set marks = {'runs': '✓', 'no': '✗'} %}
-    {% if g.platform == 'PC' %}
-    <td title="{{ g.hw_reason or '' }}">{{ marks.get(g.hw_override or g.hw_verdict, '?') }}{% if g.hw_override %}*{% endif %}</td>
-    {% else %}
-    <td>🎮 {{ emulators.get(g.platform, {}).get('name', 'нет эмулятора') }} {{ marks.get(g.hw_override or emu.get(g.platform), '?') }}</td>
-    {% endif %}
-    <td class="gfn">{{ {True: '☁', False: '—'}.get(g.gfn, '?') }}</td>
-    {% if list == 'wishlist' %}<td class="num">{{ g.price or '' }}{% if g.discount_pct %} <b>-{{ g.discount_pct }}%</b>{% endif %}</td>{% endif %}
-    <td class="num">{{ '%.2f' % r.total if r.total is not none else '' }}</td>
-    <td><select name="status" hx-patch="/games/{{ g.id }}" hx-trigger="change" {{ save | safe }}>
-      {% for s in statuses %}<option {{ 'selected' if g.status == s }}>{{ s }}</option>{% endfor %}
-    </select></td>
-    <td><details><summary class="muted">ещё</summary>
-      <form hx-patch="/games/{{ g.id }}" {{ save | safe }}>
-        <label class="muted">часы <input name="hours_override" value="{{ g.hours_override if g.hours_override is not none else '' }}"></label>
-        <label class="muted">оценка <input name="score_override" value="{{ g.score_override if g.score_override is not none else '' }}"></label>
-        <label class="muted">начата <select name="started_override">
-          {% for v, l in [('', 'авто'), ('yes', 'да'), ('no', 'нет')] %}<option value="{{ v }}" {{ 'selected' if {None: '', True: 'yes', False: 'no'}[g.started_override] == v }}>{{ l }}</option>{% endfor %}
-        </select></label>
-        <label class="muted">железо <select name="hw_override">
-          {% for v, l in [('', 'авто'), ('runs', 'тянет'), ('no', 'не тянет')] %}<option value="{{ v }}" {{ 'selected' if (g.hw_override or '') == v }}>{{ l }}</option>{% endfor %}
-        </select></label>
-        <label class="muted">платформа <select name="platform">
-          {% for p in platforms %}<option {{ 'selected' if g.platform == p }}>{{ p }}</option>{% endfor %}
-        </select></label>
-        <button>Сохранить</button>
-      </form>
-      <button hx-post="/games/{{ g.id }}/refresh" {{ inc | safe }}>Обновить данные</button>
-      {% if list == 'wishlist' %}<button hx-post="/games/{{ g.id }}/to-backlog" hx-target="#table">В бэклог</button>{% endif %}
-      <button hx-delete="/games/{{ g.id }}?f_list={{ list }}&f_status={{ status }}" hx-target="#table" hx-confirm="Удалить {{ g.title }}?">Удалить</button>
-    </details></td>
-  </tr>
-  {% endfor %}
+    {% if group != 'ranked' %}<tr data-group><td colspan="9" class="px-4 py-2 font-semibold text-gray-700 bg-gray-100">{{ group_titles[group] }}</td></tr>{% endif %}
+    {% for r in rows %}{% set g = r.game %}{% set gaps = missing(r) if group != 'unreleased' else [] %}
+    <tr id="g{{ g.id }}" data-title="{{ g.title | lower }}" data-av="{{ r.availability }}"
+        hx-get="/games/{{ g.id }}/panel" hx-trigger="click[!event.target.closest('select')]" hx-target="#panel"
+        class="border-b border-gray-200 cursor-pointer hover:bg-gray-100 data-edited:bg-amber-50 data-current:bg-blue-50">
+      <td class="px-4 py-2">{{ loop.index if group == 'ranked' }}</td>
+      <th scope="row" class="px-4 py-2 font-medium text-gray-900"><div class="flex items-center gap-3">
+        <span class="w-20 h-[37px] shrink-0 rounded bg-gray-200 overflow-hidden">
+          {% if g.cover_url %}<img loading="lazy" src="/covers/{{ g.id }}?v={{ cover_key(g.cover_url) }}" alt="" class="w-full h-full object-cover" onerror="this.remove()">{% endif %}
+        </span>
+        <span>{{ g.title }}
+          {% if g.platform != 'PC' %}<span class="badge bg-purple-100 text-purple-800">{{ g.platform }}</span>{% endif %}
+          {% if gaps %}<span class="badge bg-red-100 text-red-800">нет: {{ gaps | join(', ') }}</span>{% endif %}
+        </span>
+      </div></th>
+      <td class="px-4 py-2 tabular-nums">{{ g.hours if g.hours is not none else '—' }}{{ '*' if g.hours_override is not none }}</td>
+      <td class="px-4 py-2">
+        {% if g.score is not none %}<span class="badge text-sm {{ 'bg-green-100 text-green-800' if g.score >= 80 else 'bg-yellow-100 text-yellow-800' if g.score >= 65 else 'bg-red-100 text-red-800' }}">{{ g.score }}</span>{{ '*' if g.score_override is not none }}{% else %}—{% endif %}
+      </td>
+      <td class="px-4 py-2 whitespace-nowrap">
+        {% if list == 'wishlist' %}{{ g.price or '' }}{% if g.discount_pct %} <span class="badge bg-green-100 text-green-800">-{{ g.discount_pct }}%</span>{% endif %}
+        {% elif features(g).get('started') %}{% set pct = ((features(g)['started'] - 0.5) * 200) | round | int %}
+        <div class="w-20 h-1.5 bg-gray-200 rounded-full" title="{{ pct }}%"><div class="h-1.5 bg-primary-600 rounded-full" style="width: {{ pct }}%"></div></div>{% endif %}
+      </td>
+      <td class="px-4 py-2">{{ pick(g, 'hype', ['', 'Low', 'Medium', 'High']) }}</td>
+      <td class="px-4 py-2"><span class="badge {{ av_color.get(r.availability, 'bg-gray-100 text-gray-800') }}">{{ avail[r.availability] }}</span></td>
+      <td class="px-4 py-2 font-medium text-gray-900 tabular-nums">{{ '%.2f' % r.total if r.total is not none }}</td>
+      <td class="px-4 py-2">{{ pick(g, 'status', statuses) }}</td>
+    </tr>
+    {% endfor %}
   </tbody>
+  {% endfor %}
 </table>
-{% endfor %}

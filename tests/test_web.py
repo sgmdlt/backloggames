@@ -125,8 +125,8 @@ def test_incomplete_rows_highlighted(setup):
     db.save(conn, Game("Empty"))
     db.save(conn, Game("Full", hours_auto=5, score_auto=80, hw_verdict="runs"))
     html = client.get("/backlog").text
-    assert html.count('class="incomplete"') == 1
-    assert "Не хватает: часы, оценка, доступность" in html
+    assert html.count("нет: ") == 1
+    assert "нет: часы, оценка, доступность" in html
 
 
 def test_hardware_and_gfn_columns(setup):
@@ -134,10 +134,27 @@ def test_hardware_and_gfn_columns(setup):
     db.save(conn, Game("Heavy", hw_verdict="no", hw_reason="GPU below GTX 1060", gfn=True))
     db.save(conn, Game("Switchy", platform="Switch", gfn=False))
     db.set_setting(conn, "emu:Switch", "runs")
-    html = client.get("/backlog").text
-    assert 'title="GPU below GTX 1060">✗' in html
-    assert 'class="gfn">☁' in html
-    assert "Ryujinx ✓" in html
+    html = client.get("/backlog/table").text
+    heavy, switchy = html.split("<tr id=")[1:]
+    assert 'data-av="gfn"' in heavy and ">GFN<" in heavy
+    assert 'data-av="emulation"' in switchy and ">Эмулятор<" in switchy
+
+
+def test_table_shows_cached_cover(setup):
+    client, conn = setup
+    g = db.save(conn, Game("GRIS", cover_url="https://steam/header.jpg"))
+    db.save(conn, Game("Bare", cover_url=""))
+    html = client.get("/backlog/table").text
+    assert f'src="/covers/{g.id}?v=' in html and "https://steam" not in html
+    assert html.count("<img") == 1
+
+
+def test_row_opens_panel_and_table_can_recalculate(setup):
+    client, conn = setup
+    g = db.save(conn, Game("GRIS"))
+    html = client.get("/backlog?status=backlog&nohype=1").text
+    assert f'hx-get="/games/{g.id}/panel"' in html
+    assert 'hx-get="/backlog/table?status=backlog&amp;nohype=1" hx-trigger="recalc from:body"' in html
 
 
 def test_online_status_tab(setup):

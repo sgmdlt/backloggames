@@ -1,81 +1,109 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+{% include "_head.html" %}
 <title>Backlog — {{ list }}</title>
-<script src="https://unpkg.com/htmx.org@2.0.4"></script>
-<style>
-  :root { --accent: #4f46e5; --fg: #1f2328; --muted: #6b7280; --line: #e5e7eb; }
-  body { font: 14px/1.45 system-ui, sans-serif; color: var(--fg); max-width: 1280px; margin: 20px auto; padding: 0 16px; }
-  nav { display: flex; gap: 16px; align-items: center; margin-bottom: 12px; }
-  nav a { color: var(--muted); text-decoration: none; padding: 4px 0; }
-  nav a.on { color: var(--fg); font-weight: 600; border-bottom: 2px solid var(--accent); }
-  .bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px; }
-  .bar label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
-  button { padding: 5px 10px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  th, td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  th { color: var(--muted); font-weight: 500; }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .muted { color: var(--muted); font-size: 11px; }
-  h3 { margin: 18px 0 6px; font-size: 14px; color: var(--muted); }
-  tr.incomplete td { background: #fdecec; }
-  tr.edited td { background: #fffbe6; }
-  tr.edited td:first-child { box-shadow: inset 3px 0 #d97706; }
-  tr.incomplete td:first-child { box-shadow: inset 3px 0 #dc2626; }
-  details form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-  details input { width: 60px; }
-</style>
 </head>
-<body>
-<nav>
-  <a href="/backlog" class="{{ 'on' if list == 'backlog' }}">Бэклог</a>
-  <a href="/wishlist" class="{{ 'on' if list == 'wishlist' }}">Вишлист</a>
-  {% if list == 'backlog' %}<span class="muted">|</span>
-    {% for s in statuses %}<a href="/backlog?status={{ s }}" class="{{ 'on' if status == s }}">{{ s }}</a>{% endfor %}
-  {% endif %}
-  <a href="/{{ list }}?status={{ status }}&nohype={{ 0 if nohype else 1 }}" class="{{ 'on' if nohype }}">без хайпа</a>
-  <button style="margin-left:auto" hx-get="/{{ list }}/table?status={{ status }}&nohype={{ nohype }}" hx-target="#table">Пересчитать</button>
-  <span>{% include "_sync.html" %}</span>
-</nav>
-
-<form id="filters">
-  <input type="hidden" name="f_list" value="{{ list }}">
-  <input type="hidden" name="f_status" value="{{ status }}">
-  <input type="hidden" name="f_nohype" value="{{ nohype }}">
-</form>
-
-<div class="bar">
-  <form id="weights" hx-post="/weights/{{ list }}" hx-trigger="change" hx-target="#table" hx-include="#filters" style="display:flex;gap:16px">
-    {% for k, label in [('length','Длина'),('score','Оценка'),('started','Начата'),('hype','Хайп')] %}
-      {% if k != 'started' or list == 'backlog' %}
-      <label>{{ label }} <input type="range" name="{{ k }}" min="0" max="3" step="0.5" value="{{ weights.get(k, 1.0) }}"
-        oninput="this.nextElementSibling.textContent=this.value"><output>{{ weights.get(k, 1.0) }}</output></label>
-      {% endif %}
+<body class="h-screen flex bg-gray-50">
+<section class="flex-1 min-w-0 p-5"><div class="flex flex-col h-full mx-auto max-w-screen-2xl">
+  <nav class="flex gap-6 mb-4 text-sm font-medium text-gray-500 border-b border-gray-200">
+    {% for l, t in [('backlog', 'Бэклог'), ('wishlist', 'Вишлист')] %}
+    <a href="/{{ l }}" class="pb-3 px-1 border-b-2 {{ 'text-primary-600 border-primary-600' if l == list else 'border-transparent hover:text-gray-700' }}">{{ t }}</a>
     {% endfor %}
-  </form>
-  <form hx-post="/games" hx-target="#table" hx-include="#filters" style="display:flex;gap:6px;margin-left:auto" hx-on::after-request="this.reset()">
-    <input name="title" placeholder="Добавить игру" required>
-    <select name="platform">{% for p in platforms %}<option>{{ p }}</option>{% endfor %}</select>
-    <button class="primary">+</button>
-  </form>
-</div>
+  </nav>
 
-{% if list == 'wishlist' %}
-<form class="bar" hx-post="/wishlist/steam-top" hx-target="#push-result" style="gap:8px;align-items:center">
-  <input type="password" name="token" placeholder="cookie steamLoginSecure" required style="width:260px">
-  <button>В Steam: top-20</button>
-  <span class="muted" title="store.steampowered.com → F12 → Application (Storage) → Cookies → steamLoginSecure → Value">где взять?</span>
-  <span id="push-result"></span>
-</form>
-{% endif %}
-<div id="table">{{ table | safe }}</div>
+  <form id="filters">
+    <input type="hidden" name="f_list" value="{{ list }}">
+    <input type="hidden" name="f_status" value="{{ status }}">
+    <input type="hidden" name="f_nohype" value="{{ nohype }}">
+  </form>
+
+  <div class="relative flex flex-col flex-1 min-h-0 bg-white rounded-lg shadow-md">
+    <div class="flex flex-wrap items-center justify-between gap-4 p-4">
+      <input id="q" oninput="applyFilters()" class="field max-w-md" placeholder="Найти игру" aria-label="Найти игру">
+      <div class="flex flex-wrap gap-3">
+        {% include "_sync.html" %}
+        <button data-dropdown-toggle="add" class="btn-primary">+ Добавить игру</button>
+        <form id="add" class="dropdown space-y-3" hx-post="/games" hx-target="#table" hx-include="#filters" hx-on::after-request="this.reset()">
+          <input name="title" required class="field" placeholder="Название">
+          <select name="platform" class="field">{% for p in platforms %}<option>{{ p }}</option>{% endfor %}</select>
+          <button class="btn w-full">Добавить</button>
+        </form>
+
+        <button data-dropdown-toggle="weights" class="btn">Веса ▾</button>
+        <form id="weights" class="dropdown space-y-3" hx-post="/weights/{{ list }}" hx-trigger="change" hx-target="#table" hx-include="#filters">
+          {% for k, label in [('length', 'Длина'), ('score', 'Оценка'), ('started', 'Начата'), ('hype', 'Хайп')] if k != 'started' or list == 'backlog' %}
+          <label class="block"><span class="flex justify-between">{{ label }}<output>{{ weights.get(k, 1.0) }}</output></span>
+            <input type="range" name="{{ k }}" min="0" max="3" step="0.5" value="{{ weights.get(k, 1.0) }}" class="w-full accent-primary-600"
+              oninput="this.parentElement.querySelector('output').textContent = this.value"></label>
+          {% endfor %}
+        </form>
+
+        <button data-dropdown-toggle="actions" class="btn">Действия ▾</button>
+        <div id="actions" class="dropdown">
+          <button class="menu-item" onclick="recalc()">Пересчитать</button>
+          {% if list == 'wishlist' %}
+          <form class="pt-3 mt-2 space-y-2 border-t border-gray-200" hx-post="/wishlist/steam-top" hx-target="#push-result">
+            <div class="title">В Steam: top-20</div>
+            <input type="password" name="token" required class="field" placeholder="cookie steamLoginSecure">
+            <p class="text-xs text-gray-400">store.steampowered.com → F12 → Application (Storage) → Cookies → steamLoginSecure → Value</p>
+            <button class="btn w-full">Отправить</button>
+            <div id="push-result"></div>
+          </form>
+          {% endif %}
+        </div>
+
+        <button data-dropdown-toggle="filter" class="btn">Фильтр ▾</button>
+        <div id="filter" class="dropdown">
+          <div class="mb-2 title">Доступность</div>
+          {% for k, l in avail.items() %}
+          <label class="flex items-center gap-2 py-1"><input type="checkbox" data-av-filter value="{{ k }}" onchange="applyFilters()" class="w-4 h-4">{{ l }}</label>
+          {% endfor %}
+          <a href="/{{ list }}?status={{ status }}&nohype={{ 0 if nohype else 1 }}" class="block pt-3 mt-3 border-t border-gray-200 text-primary-700">{{ '✓ ' if nohype }}Только без хайпа</a>
+        </div>
+      </div>
+    </div>
+    {% if list == 'backlog' %}
+    <div class="flex gap-2 px-4 pb-4 text-sm">
+      {% for s in statuses %}<a href="/backlog?status={{ s }}" class="px-3 py-1 rounded-full {{ 'bg-primary-100 text-primary-800 font-medium' if s == status else 'text-gray-500 hover:bg-gray-100' }}">{{ s }}</a>{% endfor %}
+    </div>
+    {% endif %}
+    <div id="table" class="flex-1 overflow-auto rounded-b-lg" hx-get="{{ '/%s/table?status=%s&nohype=%s' % (list, status, nohype) }}" hx-trigger="recalc from:body">{{ table | safe }}</div>
+  </div>
+</div></section>
+<aside id="panel" class="w-96 h-screen p-5 overflow-y-auto text-sm bg-white border-l border-gray-200 shrink-0 empty:hidden"></aside>
+
+<script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
 <script>
-  // Mark rows saved since the last recalculation (edits no longer re-sort the table).
+  const panel = document.getElementById("panel");
+  const recalc = () => htmx.trigger(document.body, "recalc");
+
+  function applyFilters() {
+    const q = document.getElementById("q").value.trim().toLowerCase();
+    const av = [...document.querySelectorAll("[data-av-filter]:checked")].map(b => b.value);
+    for (const r of document.querySelectorAll("#table tr[data-title]"))
+      r.hidden = !r.dataset.title.includes(q) || (av.length > 0 && !av.includes(r.dataset.av));
+    for (const h of document.querySelectorAll("#table tr[data-group]"))
+      h.hidden = !h.parentElement.querySelector("tr[data-title]:not([hidden])");
+  }
+
+  function markCurrent() {
+    document.querySelectorAll("#table tr[data-current]").forEach(r => delete r.dataset.current);
+    const id = panel.querySelector("[data-game]")?.dataset.game;
+    const row = id && document.getElementById("g" + id);
+    if (row) row.dataset.current = "1";
+  }
+
+  function closePanel() { panel.replaceChildren(); markCurrent(); }
+
+  document.body.addEventListener("htmx:afterSwap", () => { applyFilters(); markCurrent(); });
+  document.addEventListener("keydown", e => e.key === "Escape" && closePanel());
+  // Inline edits are saved without re-sorting the table, so mark the rows whose place is out of date.
   document.body.addEventListener("htmx:afterRequest", e => {
-    if (e.detail.requestConfig.verb === "patch" && e.detail.successful) e.detail.elt.closest("tr")?.classList.add("edited");
+    if (e.detail.requestConfig.verb === "patch" && e.detail.successful) {
+      const row = e.detail.elt.closest("tr");
+      if (row) row.dataset.edited = "1";
+    }
   });
 </script>
 </body>
