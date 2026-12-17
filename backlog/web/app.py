@@ -93,6 +93,12 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             "statuses": STATUSES, "cover_key": cover_key,
         })
 
+    def panel(request: Request, g: Game, error: str | None = None, error_kind: str = "", recalc: bool = False) -> HTMLResponse:
+        return TEMPLATES.TemplateResponse(request, "_panel.html", {
+            "g": g, "error": error, "error_kind": error_kind, "cover_key": cover_key, "statuses": STATUSES,
+            "platforms": ["PC", *cfg.emulators], "emulators": cfg.emulators, "emu": sync.emu_verdicts(conn, cfg.emulators),
+        }, headers={"HX-Trigger": "recalc"} if recalc else None)
+
     def table_from_form(request: Request, form, fallback_list: str) -> HTMLResponse:
         # View filters are prefixed f_ so they never collide with the game fields being edited.
         return table(request, form.get("f_list") or fallback_list, form.get("f_status") or "backlog",
@@ -128,6 +134,19 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     def table_fragment(request: Request, list_name: ListName, status: str = "backlog", nohype: int = 0):
         return table(request, list_name, status, bool(nohype))
 
+    @app.get("/games/{game_id}/panel", response_class=HTMLResponse)
+    def game_panel(request: Request, game_id: int):
+        g = db.get(conn, game_id)
+        assert g is not None
+        return panel(request, g)
+
+    @app.post("/games/{game_id}/link", response_class=HTMLResponse)
+    async def link_game(request: Request, game_id: int, url: Annotated[str, Form()], kind: Annotated[str, Form()] = ""):
+        error = await sync.link(conn, game_id, url, src())
+        g = db.get(conn, game_id)
+        assert g is not None
+        return panel(request, g, error, kind if error else "", recalc=not error)
+
     @app.patch("/games/{game_id}")
     async def patch_game(request: Request, game_id: int):
         """Save silently: re-sorting on every edit moves the row away while you fill it in."""
@@ -158,12 +177,12 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         assert g is not None
         g.list = "backlog"
         db.save(conn, g)
-        return table(request, "wishlist")
+        return table_from_form(request, await request.form(), "wishlist")
 
     @app.post("/games/{game_id}/refresh", response_class=HTMLResponse)
     async def refresh(request: Request, game_id: int):
         g = await sync.refresh(conn, game_id, src(), cfg.emulators)
-        return table_from_form(request, await request.form(), g.list)
+        return panel(request, g, recalc=True)
 
     @app.post("/weights/{list_name}", response_class=HTMLResponse)
     async def set_weights(request: Request, list_name: str):

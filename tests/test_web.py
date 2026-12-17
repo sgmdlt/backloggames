@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from backlog import db
 from backlog.config import Config
 from backlog.models import Game
+from backlog.sources import Match
 from backlog.sources.steam import OwnedGame
 from backlog.web.app import create_app
 from tests.test_sync import Stub
@@ -194,3 +195,44 @@ def test_cover_downloaded_once_and_failures_not_cached(tmp_path, cover, status, 
     assert cover is None or {r.content for r in responses} == {cover}
     assert stub.calls["cover"] == calls
     assert len(list((tmp_path / "covers").glob("*"))) == (1 if cover else 0)
+
+
+@pytest.fixture
+def linked(tmp_path):
+    path = tmp_path / "t.db"
+    conn = db.connect(path)
+    g = db.save(conn, Game("GRIS", list="wishlist", hours_auto=99))
+    stub = Stub(hltb_page=Match("GRIS", 3.5))
+    with TestClient(create_app(path, CFG, stub.sources())) as client:
+        yield client, conn, g
+
+
+def test_panel_shows_description_sources_and_own_link(setup):
+    client, conn = setup
+    g = db.save(conn, Game("GRIS", description="О девочке", hltb_name="Gris", hltb_url="https://howlongtobeat.com/game/1",
+                           hw_reason="GPU is fine", gfn=True, hours_auto=3.5))
+    html = client.get(f"/games/{g.id}/panel").text
+    for part in ("О девочке", "Gris", "Не та игра?", "GPU is fine", "3.5", 'href="https://howlongtobeat.com/game/1"', f'data-game="{g.id}"'):
+        assert part in html
+    assert "В бэклог" not in html
+
+
+def test_link_from_panel_updates_game_and_table(linked):
+    client, conn, g = linked
+    r = client.post(f"/games/{g.id}/link", data={"url": "https://howlongtobeat.com/game/1", "kind": "hltb"})
+    assert r.headers["HX-Trigger"] == "recalc" and "3.5" in r.text
+    assert db.get(conn, g.id).hours == 3.5
+
+
+def test_bad_link_shows_error(linked):
+    client, conn, g = linked
+    r = client.post(f"/games/{g.id}/link", data={"url": "https://example.com", "kind": "hltb"})
+    assert "Нужна ссылка" in r.text and "HX-Trigger" not in r.headers
+    assert db.get(conn, g.id).hours == 99
+
+
+def test_refresh_returns_panel_and_recalculates(linked):
+    client, _, g = linked
+    r = client.post(f"/games/{g.id}/refresh")
+    assert f'data-game="{g.id}"' in r.text and r.headers["HX-Trigger"] == "recalc"
+    assert "В бэклог" in r.text

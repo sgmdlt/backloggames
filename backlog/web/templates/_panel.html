@@ -1,0 +1,63 @@
+{% set marks = {'runs': 'тянет', 'no': 'не тянет'} %}
+{% set score_sources = {'steam': 'Metacritic (через Steam)', 'steam_reviews': 'Отзывы Steam', 'opencritic': 'OpenCritic'} %}
+{% macro source(kind, title, site, name, value, url, search, example) %}
+<div class="p-3">
+  <div class="flex items-center gap-2">
+    <div class="flex-1 min-w-0">
+      <div class="text-xs text-gray-400">{{ title }}</div>
+      <div class="text-gray-900 truncate">{% if url %}<a href="{{ url }}" target="_blank" rel="noreferrer" class="underline">{{ name }}</a>{% else %}{{ name or 'не найдено' }}{% endif %}</div>
+    </div>
+    <b class="text-gray-900">{{ value }}</b>
+  </div>
+  <details class="mt-1" {{ 'open' if error_kind == kind or value == '—' }}>
+    <summary class="cursor-pointer text-primary-700">Не та игра?</summary>
+    <form class="mt-2 space-y-2" hx-post="/games/{{ g.id }}/link" hx-target="#panel" hx-disabled-elt="find button">
+      <a href="{{ search }}" target="_blank" rel="noreferrer" class="underline text-primary-700">Найти на {{ site }}</a>
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <div class="flex gap-2"><input name="url" type="url" required class="field" placeholder="{{ example }}" aria-label="Ссылка на {{ site }}"><button class="btn">Подвязать</button></div>
+      <p class="text-gray-400 htmx-indicator">Проверяю…</p>
+      {% if error_kind == kind %}<p class="text-red-600">{{ error }}</p>{% endif %}
+    </form>
+  </details>
+</div>
+{% endmacro %}
+<div data-game="{{ g.id }}" class="space-y-4">
+  <div class="flex justify-between gap-3">
+    <h2 class="text-lg font-semibold text-gray-900">{{ g.title }}</h2>
+    <button class="text-gray-400 cursor-pointer hover:text-gray-900" aria-label="Закрыть" onclick="closePanel()">✕</button>
+  </div>
+  {% if g.cover_url %}<img src="/covers/{{ g.id }}?v={{ cover_key(g.cover_url) }}" alt="" class="w-full rounded-lg" onerror="this.remove()">{% endif %}
+  <p class="text-gray-600">{{ g.description or 'Описания нет' }}</p>
+
+  <div>
+    <div class="mb-2 title">Источники</div>
+    <div class="border border-gray-200 divide-y divide-gray-200 rounded-lg">
+      {{ source('hltb', 'HowLongToBeat', 'HowLongToBeat', g.hltb_name, '%s ч' % g.hours if g.hours is not none else '—', g.hltb_url,
+                'https://howlongtobeat.com/?q=' ~ (g.title | urlencode), 'https://howlongtobeat.com/game/…') }}
+      {{ source('score', score_sources.get(g.score_source, 'Metacritic'), 'Metacritic', g.score_name or (g.title if g.score is not none), g.score if g.score is not none else '—', g.score_url,
+                'https://www.metacritic.com/search/' ~ (g.title | replace('/', ' ') | urlencode) ~ '/?category=13', 'https://www.metacritic.com/game/…') }}
+    </div>
+  </div>
+
+  <form id="edit-form" class="grid grid-cols-2 gap-3" hx-patch="/games/{{ g.id }}" hx-swap="none" hx-on::after-request="if (event.detail.successful) recalc()">
+    <label class="col-span-2 label">Статус<select name="status" class="mt-1 field">{% for s in statuses %}<option {{ 'selected' if g.status == s }}>{{ s }}</option>{% endfor %}</select></label>
+    <label class="label">Часы<input name="hours_override" inputmode="decimal" class="mt-1 field" placeholder="авто" value="{{ g.hours_override if g.hours_override is not none }}"></label>
+    <label class="label">Оценка<input name="score_override" inputmode="numeric" class="mt-1 field" placeholder="авто" value="{{ g.score_override if g.score_override is not none }}"></label>
+    <label class="label">Начата<select name="started_override" class="mt-1 field">
+      {% for v, l in [('', 'авто'), ('yes', 'да'), ('no', 'нет')] %}<option value="{{ v }}" {{ 'selected' if {None: '', True: 'yes', False: 'no'}[g.started_override] == v }}>{{ l }}</option>{% endfor %}</select></label>
+    <label class="label">Железо<select name="hw_override" class="mt-1 field">
+      {% for v, l in [('', 'авто'), ('runs', 'тянет'), ('no', 'не тянет')] %}<option value="{{ v }}" {{ 'selected' if (g.hw_override or '') == v }}>{{ l }}</option>{% endfor %}</select></label>
+    <label class="col-span-2 label">Платформа<select name="platform" class="mt-1 field">{% for p in platforms %}<option {{ 'selected' if g.platform == p }}>{{ p }}</option>{% endfor %}</select></label>
+    <p class="col-span-2 text-xs text-gray-400">
+      {% if g.platform == 'PC' %}Железо: {{ marks.get(g.hw_verdict, 'не проверено') }}{% if g.hw_reason %}. {{ g.hw_reason }}{% endif %}
+      {% else %}Эмулятор: {{ emulators.get(g.platform, {}).get('name', 'нет') }}, {{ marks.get(emu.get(g.platform), 'не проверено') }}{% endif %}<br>
+      GeForce Now: {{ {True: 'есть', False: 'нет'}.get(g.gfn, 'не проверено') }}
+    </p>
+    <button class="col-span-2 btn-primary">Сохранить</button>
+  </form>
+  <div class="flex gap-3">
+    <button class="flex-1 btn" hx-post="/games/{{ g.id }}/refresh" hx-target="#panel" hx-disabled-elt="this">Обновить данные</button>
+    {% if g.list == 'wishlist' %}<button class="flex-1 btn" hx-post="/games/{{ g.id }}/to-backlog" hx-target="#table" hx-include="#filters" hx-on::after-request="if (event.detail.successful) closePanel()">В бэклог</button>{% endif %}
+  </div>
+  <button class="w-full text-red-600 cursor-pointer" hx-delete="/games/{{ g.id }}" hx-target="#table" hx-include="#filters" hx-confirm="Удалить {{ g.title }}?" hx-on::after-request="if (event.detail.successful) closePanel()">Удалить</button>
+</div>
