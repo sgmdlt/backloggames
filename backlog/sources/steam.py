@@ -144,6 +144,11 @@ async def _get_items(appids: list[int], language: str, data_request: dict) -> li
     return pages
 
 
+async def fetch_cover(url: str) -> bytes | None:
+    resp = await wreq.get(url)
+    return bytes(await resp.bytes()) if resp.status.is_success() else None
+
+
 async def fetch_prices(appids: list[int]) -> dict[int, PriceInfo]:
     """Price, discount and release state for many apps."""
     out: dict[int, PriceInfo] = {}

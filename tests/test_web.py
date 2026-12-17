@@ -164,3 +164,16 @@ def test_push_wishlist_top_to_steam_category(tmp_path):
         html = client.post("/wishlist/steam-top", data={"token": "tok"}).text
     assert pushed == {"token": "tok", "name": "top-20", "appids": [100 + i for i in range(20)]}
     assert "20" in html
+
+
+@pytest.mark.parametrize("cover, status, calls", [(b"jpg", 200, 1), (None, 404, 2)])
+def test_cover_downloaded_once_and_failures_not_cached(tmp_path, cover, status, calls):
+    path = tmp_path / "t.db"
+    g = db.save(db.connect(path), Game("GRIS", cover_url="https://x/header.jpg"))
+    stub = Stub(cover=cover)
+    with TestClient(create_app(path, CFG, stub.sources())) as client:
+        responses = [client.get(f"/covers/{g.id}") for _ in range(2)]
+    assert [r.status_code for r in responses] == [status] * 2
+    assert cover is None or {r.content for r in responses} == {cover}
+    assert stub.calls["cover"] == calls
+    assert len(list((tmp_path / "covers").glob("*"))) == (1 if cover else 0)

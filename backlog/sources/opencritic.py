@@ -6,6 +6,7 @@ import wreq
 from backlog.sources import Match
 
 HOST = "opencritic-api.p.rapidapi.com"
+IMAGES = "https://img.opencritic.com"
 
 
 def parse_game(data: dict) -> Match | None:
@@ -15,11 +16,25 @@ def parse_game(data: dict) -> Match | None:
     return Match(data.get("name"), round(score))
 
 
-async def search(title: str, api_key: str) -> Match | None:
+def parse_cover(data: dict) -> str | None:
+    images = data.get("images") or {}
+    path = (images.get("banner") or {}).get("og") or (images.get("box") or {}).get("og")
+    return f"{IMAGES}/{path}" if path else None
+
+
+async def _find(title: str, api_key: str) -> dict:
     headers = {"X-RapidAPI-Key": api_key, "X-RapidAPI-Host": HOST}
     resp = await wreq.get(f"https://{HOST}/game/search?criteria={quote(title)}", headers=headers)
     hits = await resp.json() if resp.status.is_success() else []
     if not hits:
-        return None
+        return {}
     resp = await wreq.get(f"https://{HOST}/game/{hits[0]['id']}", headers=headers)
-    return parse_game(await resp.json()) if resp.status.is_success() else None
+    return await resp.json() if resp.status.is_success() else {}
+
+
+async def search(title: str, api_key: str) -> Match | None:
+    return parse_game(await _find(title, api_key))
+
+
+async def find_cover(title: str, api_key: str) -> str | None:
+    return parse_cover(await _find(title, api_key))

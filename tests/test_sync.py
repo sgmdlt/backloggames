@@ -14,11 +14,11 @@ class Stub:
     """Configurable fake sources; counts calls per source."""
 
     def __init__(self, owned=(), wishlist=(), store=None, review=None, hltb=None, meta=None,
-                 meta_items=None):
+                 meta_items=None, cover=None, fallback=""):
         self.calls: dict[str, int] = {}
         self._owned, self._wishlist = list(owned), list(wishlist)
         self._store, self._review, self._hltb, self._meta = store, review, hltb, meta
-        self._meta_items = meta_items or {}
+        self._meta_items, self._cover, self._fallback = meta_items or {}, cover, fallback
 
     def _hit(self, name, value):
         self.calls[name] = self.calls.get(name, 0) + 1
@@ -35,7 +35,10 @@ class Stub:
         async def hardware(req): return self._hit("hardware", Verdict(verdict="runs", reason="ok"))
         async def prices(appids): return self._hit("prices", {})
         async def meta(appids): return self._hit("meta", self._meta_items)
-        return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware, prices, meta)
+        async def cover(url): return self._hit("cover", self._cover)
+        async def fallback_cover(title, score_url): return self._hit("fallback_cover", self._fallback)
+        return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware, prices, meta,
+                            cover, fallback_cover)
 
 
 def store(metacritic=None, released=True):
@@ -231,3 +234,31 @@ async def test_sync_fetches_meta_once(conn):
     g = db.by_appid(conn, 1)
     assert (g.description, g.cover_url) == ("О девочке", "https://x/header.jpg")
     assert stub.calls["meta"] == 1
+
+
+async def test_fallback_cover_when_steam_has_none(conn):
+    db.save(conn, Game("Has", steam_appid=1))
+    db.save(conn, Game("Bare", steam_appid=2))
+    db.save(conn, Game("Zelda", platform="Switch"))
+    stub = Stub(meta_items={1: StoreMeta("", "https://steam/1.jpg"), 2: StoreMeta("", None)}, fallback="https://mc/x.jpg")
+    for _ in range(2):
+        await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    assert {g.title: g.cover_url for g in db.all_games(conn)} == {
+        "Has": "https://steam/1.jpg", "Bare": "https://mc/x.jpg", "Zelda": "https://mc/x.jpg"}
+    assert stub.calls["fallback_cover"] == 2
+
+
+async def test_missing_cover_is_searched_again_only_on_refresh(conn):
+    g = db.save(conn, Game("Zelda", platform="Switch"))
+    stub = Stub()
+    for _ in range(2):
+        await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    assert (db.get(conn, g.id).cover_url, stub.calls["fallback_cover"]) == ("", 1)
+    await sync.refresh(conn, g.id, stub.sources(), EMULATORS)
+    assert stub.calls["fallback_cover"] == 2
+
+
+async def test_refresh_fetches_description_of_new_game(conn):
+    g = db.save(conn, Game("GRIS", steam_appid=1))
+    g = await sync.refresh(conn, g.id, Stub(meta_items={1: StoreMeta("О девочке", "u")}).sources(), EMULATORS)
+    assert (g.description, g.cover_url) == ("О девочке", "u")

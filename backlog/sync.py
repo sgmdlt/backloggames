@@ -39,6 +39,8 @@ class Sources:
     hardware: Callable[[str], Awaitable[Verdict]]
     prices: Callable[[list[int]], Awaitable[dict[int, PriceInfo]]]
     meta: Callable[[list[int]], Awaitable[dict[int, StoreMeta]]]
+    cover: Callable[[str], Awaitable[bytes | None]]
+    fallback_cover: Callable[[str, str | None], Awaitable[str]]  # title, linked score page -> image URL or ""
 
 
 @dataclass
@@ -49,18 +51,28 @@ class Progress:
     running: bool = False
 
 
-def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S) -> Callable[..., Awaitable[Any]]:
-    """Space call starts to one host by `delay`, even when many games are enriched concurrently."""
+def _gate(delay: float = DELAY_S) -> Callable[[], Awaitable[None]]:
+    """Let callers through one at a time, `delay` apart. Functions hitting one host share a gate."""
     lock = asyncio.Lock()
     last = float("-inf")
 
-    async def wrapper(*args):
+    async def wait() -> None:
         nonlocal last
         async with lock:
-            wait = last + delay - time.monotonic()
-            if wait > 0:
-                await asyncio.sleep(wait)
+            pause = last + delay - time.monotonic()
+            if pause > 0:
+                await asyncio.sleep(pause)
             last = time.monotonic()
+    return wait
+
+
+def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S,
+               gate: Callable[[], Awaitable[None]] | None = None) -> Callable[..., Awaitable[Any]]:
+    """Space call starts to one host by `delay`, even when many games are enriched concurrently."""
+    wait = gate or _gate(delay)
+
+    async def wrapper(*args):
+        await wait()
         return await fn(*args)
     return wrapper
 
@@ -79,6 +91,20 @@ def real_sources(cfg: Config) -> Sources:
     async def oc(title: str):
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
+    mc_gate, oc_gate = _gate(), _gate()
+    mc_find, mc_cover = _throttled(metacritic.find_page, gate=mc_gate), _throttled(metacritic.fetch_cover, gate=mc_gate)
+
+    async def find_oc_cover(title: str):
+        return await opencritic.find_cover(title, cfg.opencritic_api_key or "")
+    oc_cover = _throttled(find_oc_cover, gate=oc_gate)
+
+    async def fallback_cover(title: str, score_url: str | None) -> str:
+        page = score_url or await safe(mc_find, title)
+        cover = await safe(mc_cover, page) if page else None
+        if not cover and cfg.opencritic_api_key:
+            cover = await safe(oc_cover, title)
+        return cover or ""
+
     hw: Callable[[str], Awaitable[Verdict]]
     if cfg.gemini_api_key:
         gemini = genai.Client(api_key=cfg.gemini_api_key, http_options=types.HttpOptions(api_version="v1beta"))
@@ -96,13 +122,14 @@ def real_sources(cfg: Config) -> Sources:
     return Sources(
         owned=owned, wishlist=wishlist,
         appdetails=_throttled(steam.fetch_appdetails), review_pct=_throttled(steam.fetch_review_pct),
-        hltb=_throttled(hltb_client.search), metacritic=_throttled(metacritic.search),
-        opencritic=_throttled(oc) if cfg.opencritic_api_key else None,
+        hltb=_throttled(hltb_client.search), metacritic=_throttled(metacritic.search, gate=mc_gate),
+        opencritic=_throttled(oc, gate=oc_gate) if cfg.opencritic_api_key else None,
         gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices, meta=steam.fetch_meta,
+        cover=steam.fetch_cover, fallback_cover=fallback_cover,
     )
 
 
-async def _safe(fn: Callable[..., Awaitable[Any]], *args) -> Any:
+async def safe(fn: Callable[..., Awaitable[Any]], *args) -> Any:
     try:
         return await fn(*args)
     except Exception as e:  # one failing site must not abort the whole sync
@@ -113,7 +140,7 @@ async def _safe(fn: Callable[..., Awaitable[Any]], *args) -> Any:
 # Columns enrich() owns. Everything else belongs to the user and is never written by enrich,
 # so UI edits made while a sync is running survive.
 AUTO_FIELDS = ["title", "hours_auto", "hltb_name", "score_auto", "score_source", "score_name",
-               "released", "price", "discount_pct", "gfn", "hw_verdict", "hw_reason"]
+               "released", "price", "discount_pct", "gfn", "hw_verdict", "hw_reason", "cover_url"]
 
 
 def _apply_store(g: Game, info: StoreInfo) -> None:
@@ -127,14 +154,14 @@ def _apply_store(g: Game, info: StoreInfo) -> None:
 async def sync_library(conn: sqlite3.Connection, src: Sources) -> None:
     manual = {clean_title(g.title).casefold(): g for g in db.all_games(conn)
               if g.steam_appid is None and g.platform == "PC"}
-    for o in await _safe(src.owned) or []:
+    for o in await safe(src.owned) or []:
         g = db.by_appid(conn, o.appid) or manual.pop(clean_title(o.name).casefold(), None) or Game(clean_title(o.name))
         g.steam_appid, g.list, g.playtime_min = o.appid, "backlog", o.playtime_min
         db.save(conn, g)
-    for appid in await _safe(src.wishlist) or []:
+    for appid in await safe(src.wishlist) or []:
         if db.by_appid(conn, appid):
             continue
-        info = await _safe(src.appdetails, appid)
+        info = await safe(src.appdetails, appid)
         g = Game(info.name if info else str(appid), list="wishlist", steam_appid=appid)
         if info:
             _apply_store(g, info)
@@ -151,29 +178,32 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
     needs_store = g.steam_appid is not None and (
         g.score is None or g.title == str(g.steam_appid)
         or (g.platform == "PC" and g.hw_verdict is None and g.hw_override is None))
-    info = await _safe(src.appdetails, g.steam_appid) if needs_store else None
+    info = await safe(src.appdetails, g.steam_appid) if needs_store else None
     if info:
         _apply_store(g, info)
 
-    if g.hours is None and g.status != "online" and (m := await _safe(src.hltb, title, g.steam_appid)):
+    if g.hours is None and g.status != "online" and (m := await safe(src.hltb, title, g.steam_appid)):
         g.hours_auto, g.hltb_name = m.value, m.name
 
     if g.score is None:
         for name, fn in (("metacritic", src.metacritic), ("opencritic", src.opencritic)):
-            if fn and (m := await _safe(fn, title)):
+            if fn and (m := await safe(fn, title)):
                 g.score_auto, g.score_source, g.score_name = int(m.value), name, m.name
                 break
-    if g.score is None and g.steam_appid and (pct := await _safe(src.review_pct, g.steam_appid)):
+    if g.score is None and g.steam_appid and (pct := await safe(src.review_pct, g.steam_appid)):
         g.score_auto, g.score_source = pct, "steam_reviews"
+
+    if g.cover_url is None and (g.steam_appid is None or g.description is not None):
+        g.cover_url = await safe(src.fallback_cover, title, g.score_url)
 
     g.gfn = gfn_index.has(g)
 
     if g.platform == "PC":
         if g.hw_verdict is None and info and info.requirements_min:
-            if v := await _safe(src.hardware, info.requirements_min):
+            if v := await safe(src.hardware, info.requirements_min):
                 g.hw_verdict, g.hw_reason = v.verdict, v.reason
     elif g.platform in emulators and db.get_setting(conn, f"emu:{g.platform}", None) is None:
-        if v := await _safe(src.hardware, emulators[g.platform]["requirements"]):
+        if v := await safe(src.hardware, emulators[g.platform]["requirements"]):
             db.set_setting(conn, f"emu:{g.platform}", v.verdict)
 
     return db.update_fields(conn, g, AUTO_FIELDS)
@@ -181,16 +211,16 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
 
 async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> None:
     wishlist = [g for g in db.all_games(conn, "wishlist") if g.steam_appid is not None]
-    prices = await _safe(src.prices, [g.steam_appid for g in wishlist]) or {}
+    prices = await safe(src.prices, [g.steam_appid for g in wishlist]) or {}
     for g in wishlist:
         if p := prices.get(g.steam_appid):  # type: ignore[arg-type]
             g.price, g.discount_pct, g.released = p.price, p.discount_pct, p.released
             db.update_fields(conn, g, ["price", "discount_pct", "released"])
 
 
-async def _update_meta(conn: sqlite3.Connection, src: Sources) -> None:
-    games = [g for g in db.all_games(conn) if g.steam_appid is not None and g.description is None]
-    meta = await _safe(src.meta, [g.steam_appid for g in games]) if games else None
+async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources) -> None:
+    games = [g for g in games if g.steam_appid is not None and g.description is None]
+    meta = await safe(src.meta, [g.steam_appid for g in games]) if games else None
     for g in games:
         if m := (meta or {}).get(g.steam_appid):
             g.description, g.cover_url = m.description, m.cover_url
@@ -201,9 +231,9 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
     progress.running, progress.done, progress.current = True, 0, "Steam library"
     try:
         await sync_library(conn, src)
-        gfn_index = await _safe(src.gfn) or GfnIndex(set(), set())
+        gfn_index = await safe(src.gfn) or GfnIndex(set(), set())
         await _update_wishlist_prices(conn, src)
-        await _update_meta(conn, src)
+        await _update_meta(conn, db.all_games(conn), src)
         games = db.all_games(conn)  # every status: dropped games are candidates to finish later
         progress.total = len(games)
         limit = asyncio.Semaphore(CONCURRENCY)
@@ -223,7 +253,9 @@ async def refresh(conn: sqlite3.Connection, game_id: int, src: Sources, emulator
     assert g is not None
     g.hours_auto = g.hltb_name = g.score_auto = g.score_source = g.score_name = None
     g.hw_verdict = g.hw_reason = g.gfn = None
+    g.cover_url = g.cover_url or None
     g = db.update_fields(conn, g, AUTO_FIELDS)
+    await _update_meta(conn, [g], src)
     if g.platform in emulators:
         db.set_setting(conn, f"emu:{g.platform}", None)
-    return await enrich(conn, g, src, await _safe(src.gfn) or GfnIndex(set(), set()), emulators)
+    return await enrich(conn, g, src, await safe(src.gfn) or GfnIndex(set(), set()), emulators)

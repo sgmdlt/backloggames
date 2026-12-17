@@ -1,5 +1,6 @@
 """Thin FastAPI + HTMX shell over db, scoring and sync."""
 import asyncio
+import hashlib
 import logging
 from pathlib import Path
 from collections.abc import Awaitable, Callable
@@ -7,7 +8,7 @@ from typing import Annotated
 
 import uvicorn
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from backlog import db, sync
@@ -43,6 +44,13 @@ PATCHABLE = {
 
 
 TOP_CATEGORY, TOP_N = "top-20", 20
+
+
+def cover_key(url: str) -> str:
+    """Names the cached file; also busts the browser cache when the cover changes."""
+    return hashlib.sha1(url.encode()).hexdigest()[:16]
+
+
 PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
 
 
@@ -51,6 +59,8 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     app = FastAPI()
     conn = db.connect(db_path)
     progress = sync.Progress()
+    covers = db_path.parent / "covers"
+    covers.mkdir(exist_ok=True)
     tasks: set[asyncio.Task] = set()
 
     shared: list[sync.Sources] = [sources] if sources else []
@@ -90,6 +100,19 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @app.get("/")
     def root():
         return RedirectResponse("/backlog")
+
+    @app.get("/covers/{game_id}")
+    async def cover(game_id: int):
+        g = db.get(conn, game_id)
+        if not g or not g.cover_url:
+            return Response(status_code=404)
+        path = covers / f"{cover_key(g.cover_url)}.jpg"
+        if not path.exists():
+            data = await sync.safe(src().cover, g.cover_url)
+            if not data:
+                return Response(status_code=404)
+            path.write_bytes(data)
+        return FileResponse(path, headers={"Cache-Control": "public, max-age=604800"})
 
     @app.get("/{list_name}", response_class=HTMLResponse)
     def page(request: Request, list_name: ListName, status: str = "backlog", nohype: int = 0):

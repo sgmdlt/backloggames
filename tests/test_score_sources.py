@@ -49,3 +49,16 @@ def test_hltb_parse_prefers_hit_from_requested_year():
                      {"game_name": "God of War", "release_world": 2005, "comp_main": 32400}]}
     assert hltb.parse_search(data, "2005") == Match("God of War", 9.0)
     assert hltb.parse_search(data) == Match("God of War", 20.0)
+
+
+def test_metacritic_cover_and_first_link():
+    assert metacritic.parse_first_link((FX / "metacritic_search.html").read_text()) == "https://www.metacritic.com/game/hades/"
+    assert metacritic.parse_first_link("<html></html>") is None
+    cover = metacritic.parse_cover((FX / "metacritic_game_page.html").read_text())
+    assert cover.startswith("https://www.metacritic.com/a/img/resize/") and cover.endswith("height=675&width=1200")
+
+
+def test_opencritic_cover():
+    assert opencritic.parse_cover({"images": {"banner": {"og": "game/1/b.jpg"}, "box": {"og": "game/1/a.jpg"}}}) == "https://img.opencritic.com/game/1/b.jpg"
+    assert opencritic.parse_cover({"images": {"box": {"og": "game/1/a.jpg"}}}) == "https://img.opencritic.com/game/1/a.jpg"
+    assert opencritic.parse_cover({}) is None
