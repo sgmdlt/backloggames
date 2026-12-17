@@ -5,7 +5,7 @@ from backlog.models import Game
 from backlog.sources import Match
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
-from backlog.sources.steam import OwnedGame, StoreInfo
+from backlog.sources.steam import OwnedGame, StoreInfo, StoreMeta
 
 EMULATORS = {"Switch": {"name": "Ryujinx", "requirements": "8 GB RAM"}}
 
@@ -13,10 +13,12 @@ EMULATORS = {"Switch": {"name": "Ryujinx", "requirements": "8 GB RAM"}}
 class Stub:
     """Configurable fake sources; counts calls per source."""
 
-    def __init__(self, owned=(), wishlist=(), store=None, review=None, hltb=None, meta=None):
+    def __init__(self, owned=(), wishlist=(), store=None, review=None, hltb=None, meta=None,
+                 meta_items=None):
         self.calls: dict[str, int] = {}
         self._owned, self._wishlist = list(owned), list(wishlist)
         self._store, self._review, self._hltb, self._meta = store, review, hltb, meta
+        self._meta_items = meta_items or {}
 
     def _hit(self, name, value):
         self.calls[name] = self.calls.get(name, 0) + 1
@@ -32,7 +34,8 @@ class Stub:
         async def gfn(): return self._hit("gfn", GfnIndex(set(), set()))
         async def hardware(req): return self._hit("hardware", Verdict(verdict="runs", reason="ok"))
         async def prices(appids): return self._hit("prices", {})
-        return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware, prices)
+        async def meta(appids): return self._hit("meta", self._meta_items)
+        return sync.Sources(owned, wishlist, appdetails, review_pct, hltb, metacritic, None, gfn, hardware, prices, meta)
 
 
 def store(metacritic=None, released=True):
@@ -218,3 +221,13 @@ async def test_online_games_not_searched_on_hltb(conn):
     g = db.save(conn, Game("Strive", status="online"))
     g = await sync.enrich(conn, g, stub.sources(), GfnIndex(set(), set()), EMULATORS)
     assert "hltb" not in stub.calls and g.hours_auto is None
+
+
+async def test_sync_fetches_meta_once(conn):
+    db.save(conn, Game("GRIS", steam_appid=1))
+    stub = Stub(meta_items={1: StoreMeta("О девочке", "https://x/header.jpg")})
+    for _ in range(2):
+        await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    g = db.by_appid(conn, 1)
+    assert (g.description, g.cover_url) == ("О девочке", "https://x/header.jpg")
+    assert stub.calls["meta"] == 1

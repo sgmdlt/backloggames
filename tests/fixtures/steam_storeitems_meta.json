@@ -1,0 +1,32 @@
+{
+ "response": {
+  "store_items": [
+   {
+    "appid": 683320,
+    "name": "GRIS",
+    "basic_info": {
+     "short_description": "Грис — наивная девочка, запершаяся в собственном мире из-за боли, окутавшей ее в реальности."
+    },
+    "assets": {
+     "asset_url_format": "steam/apps/683320/${FILENAME}?t=1759429603",
+     "header": "header.jpg"
+    }
+   },
+   {
+    "appid": 3373660,
+    "name": "Look Outside",
+    "basic_info": {
+     "short_description": "Look Outside — хоррор-РПГ с элементами выживания в многоквартирном доме. Таинственный феномен превращает любого, кто выглянет из окна, в гротескное чудовище. Мир погрузился в хаос. Обыскивайте здание в поисках еды, припасов и оружия, сталкиваясь со странными персонажами."
+    },
+    "assets": {
+     "asset_url_format": "steam/apps/3373660/${FILENAME}?t=1789016414",
+     "header": "7af754cc405af7db9396a0c1bedff8e7fd213198/header.jpg"
+    }
+   },
+   {
+    "appid": 1,
+    "name": "Bare"
+   }
+  ]
+ }
+}

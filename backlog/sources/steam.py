@@ -8,6 +8,7 @@ import wreq
 
 API = "https://api.steampowered.com"
 STORE = "https://store.steampowered.com"
+ASSETS = "https://shared.akamai.steamstatic.com/store_item_assets"
 
 
 @dataclass
@@ -32,6 +33,23 @@ class PriceInfo:
     price: str | None
     discount_pct: int | None
     released: bool
+
+
+@dataclass
+class StoreMeta:
+    description: str
+    cover_url: str | None
+
+
+def parse_meta(data: dict) -> dict[int, StoreMeta]:
+    out = {}
+    for it in data["response"].get("store_items", []):
+        assets = it.get("assets") or {}
+        # Newer games keep images under a hashed path, so the URL cannot be guessed from the appid.
+        header, fmt = assets.get("header"), assets.get("asset_url_format")
+        cover = f"{ASSETS}/{fmt.replace('${FILENAME}', header)}" if header and fmt else None
+        out[it["appid"]] = StoreMeta((it.get("basic_info") or {}).get("short_description") or "", cover)
+    return out
 
 
 def parse_prices(data: dict) -> dict[int, PriceInfo]:
@@ -113,17 +131,32 @@ async def fetch_review_pct(appid: int) -> int | None:
     return parse_reviews(data)
 
 
-PRICE_BATCH = 100
+BATCH = 100
+
+
+async def _get_items(appids: list[int], language: str, data_request: dict) -> list[dict]:
+    """One GetItems response per BATCH apps."""
+    pages = []
+    for i in range(0, len(appids), BATCH):
+        req = {"ids": [{"appid": a} for a in appids[i:i + BATCH]],
+               "context": {"language": language, "country_code": "US"}, "data_request": data_request}
+        pages.append(await _get_json(f"{API}/IStoreBrowseService/GetItems/v1/", {"input_json": json.dumps(req)}))
+    return pages
 
 
 async def fetch_prices(appids: list[int]) -> dict[int, PriceInfo]:
-    """Price, discount and release state for many apps in one request per PRICE_BATCH."""
+    """Price, discount and release state for many apps."""
     out: dict[int, PriceInfo] = {}
-    for i in range(0, len(appids), PRICE_BATCH):
-        req = {"ids": [{"appid": a} for a in appids[i:i + PRICE_BATCH]],
-               "context": {"language": "english", "country_code": "US"},
-               "data_request": {"include_release": True}}
-        out |= parse_prices(await _get_json(f"{API}/IStoreBrowseService/GetItems/v1/", {"input_json": json.dumps(req)}))
+    for data in await _get_items(appids, "english", {"include_release": True}):
+        out |= parse_prices(data)
+    return out
+
+
+async def fetch_meta(appids: list[int]) -> dict[int, StoreMeta]:
+    """Russian short description (Steam falls back to English) and cover for many apps."""
+    out: dict[int, StoreMeta] = {}
+    for data in await _get_items(appids, "russian", {"include_assets": True, "include_basic_info": True}):
+        out |= parse_meta(data)
     return out
 
 

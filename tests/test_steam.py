@@ -81,3 +81,11 @@ def test_token_from_cookie_or_raw():
     assert steam.access_token("76561198000000000%7C%7CeyJhbGciOi.x.y") == "eyJhbGciOi.x.y"
     assert steam.access_token("76561198000000000||eyJhbGciOi.x.y") == "eyJhbGciOi.x.y"
     assert steam.access_token("  eyJhbGciOi.x.y \n") == "eyJhbGciOi.x.y"
+
+
+def test_parse_meta():
+    meta = steam.parse_meta(fx("steam_storeitems_meta.json"))
+    assert meta[683320].description.startswith("Грис")
+    url = meta[3373660].cover_url
+    assert url.startswith("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3373660/7af754cc405af7db9396a0c1bedff8e7fd213198/header.jpg")
+    assert meta[1] == steam.StoreMeta("", None)

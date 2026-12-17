@@ -15,6 +15,10 @@ def connect(path: str | Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     cols = ", ".join(f"{c} UNIQUE" if c == "steam_appid" else c for c in _COLS)
     conn.execute(f"CREATE TABLE IF NOT EXISTS games (id INTEGER PRIMARY KEY, {cols})")
+    existing = {r["name"] for r in conn.execute("PRAGMA table_info(games)")}
+    for c in _COLS:
+        if c not in existing:
+            conn.execute(f"ALTER TABLE games ADD COLUMN {c}")
     conn.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)")
     return conn
 

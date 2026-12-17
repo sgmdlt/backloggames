@@ -35,6 +35,10 @@ class Game:
     hw_verdict: str | None = None
     hw_reason: str | None = None
     hw_override: str | None = None
+    description: str | None = None  # None: not fetched yet, "": the store has none
+    cover_url: str | None = None  # None: not looked up yet, "": nothing found
+    hltb_url: str | None = None  # page the user linked by hand
+    score_url: str | None = None
 
     @property
     def hours(self) -> float | None:

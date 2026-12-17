@@ -17,7 +17,7 @@ from backlog.models import Game, clean_title
 from backlog.sources import Match, gfn, hardware, hltb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
-from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo
+from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo, StoreMeta
 
 log = logging.getLogger(__name__)
 DELAY_S = 1.5
@@ -38,6 +38,7 @@ class Sources:
     gfn: Callable[[], Awaitable[GfnIndex]]
     hardware: Callable[[str], Awaitable[Verdict]]
     prices: Callable[[list[int]], Awaitable[dict[int, PriceInfo]]]
+    meta: Callable[[list[int]], Awaitable[dict[int, StoreMeta]]]
 
 
 @dataclass
@@ -97,7 +98,7 @@ def real_sources(cfg: Config) -> Sources:
         appdetails=_throttled(steam.fetch_appdetails), review_pct=_throttled(steam.fetch_review_pct),
         hltb=_throttled(hltb_client.search), metacritic=_throttled(metacritic.search),
         opencritic=_throttled(oc) if cfg.opencritic_api_key else None,
-        gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices,
+        gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices, meta=steam.fetch_meta,
     )
 
 
@@ -187,12 +188,22 @@ async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> Non
             db.update_fields(conn, g, ["price", "discount_pct", "released"])
 
 
+async def _update_meta(conn: sqlite3.Connection, src: Sources) -> None:
+    games = [g for g in db.all_games(conn) if g.steam_appid is not None and g.description is None]
+    meta = await _safe(src.meta, [g.steam_appid for g in games]) if games else None
+    for g in games:
+        if m := (meta or {}).get(g.steam_appid):
+            g.description, g.cover_url = m.description, m.cover_url
+            db.update_fields(conn, g, ["description", "cover_url"])
+
+
 async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress) -> None:
     progress.running, progress.done, progress.current = True, 0, "Steam library"
     try:
         await sync_library(conn, src)
         gfn_index = await _safe(src.gfn) or GfnIndex(set(), set())
         await _update_wishlist_prices(conn, src)
+        await _update_meta(conn, src)
         games = db.all_games(conn)  # every status: dropped games are candidates to finish later
         progress.total = len(games)
         limit = asyncio.Semaphore(CONCURRENCY)
