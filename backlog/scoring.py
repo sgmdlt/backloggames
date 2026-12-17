@@ -5,6 +5,7 @@ from backlog.models import Game
 
 Weights = dict[str, float]
 DEFAULT_WEIGHTS: Weights = {"length": 1.0, "score": 1.0, "started": 1.0, "hype": 1.0}
+WEIGHT_LEVELS = {0.0: "Не важно", 0.5: "Немного", 1.0: "Важно", 2.0: "Очень важно"}
 TAB_DEFAULTS: dict[str, Weights] = {"online": {"length": 0.0}}  # endless games have no length to finish
 CAP_HOURS = 100
 NEUTRAL = 0.5

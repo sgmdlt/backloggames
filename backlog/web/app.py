@@ -16,7 +16,7 @@ from backlog import db, sync
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
 from backlog.sources import error_text, machine, steam
-from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, missing, rank
+from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, missing, rank
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -94,7 +94,9 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     def weights(list_name: str, status: str = "backlog") -> dict[str, float]:
         # "weights:<list>" was shared by all tabs before each got its own.
         shared = db.get_setting(conn, f"weights:{list_name}", DEFAULT_WEIGHTS)
-        return db.get_setting(conn, f"weights:{list_name}:{status}", shared | TAB_DEFAULTS.get(status, {}))
+        saved = db.get_setting(conn, f"weights:{list_name}:{status}", shared | TAB_DEFAULTS.get(status, {}))
+        # Any number could be saved before there were levels.
+        return {k: min(WEIGHT_LEVELS, key=lambda level: abs(level - v)) for k, v in saved.items()}
 
     def table(request: Request, list_name: str, status: str = "backlog", nohype: bool = False) -> HTMLResponse:
         games = [g for g in db.all_games(conn, list_name) if g.status == status]  # type: ignore[arg-type]
@@ -176,7 +178,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         inner = bytes(table(request, list_name, status, bool(nohype)).body).decode()
         return TEMPLATES.TemplateResponse(request, "page.html", {
             "list": list_name, "status": status, "nohype": nohype, "table": inner,
-            "weights": weights(list_name, status), "statuses": STATUSES, "progress": progress, "avail": AVAIL,
+            "weights": weights(list_name, status), "levels": list(WEIGHT_LEVELS.items()), "statuses": STATUSES, "progress": progress, "avail": AVAIL,
             "platforms": ["PC", *cfg.emulators],
         })
 

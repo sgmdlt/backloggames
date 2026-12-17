@@ -1,3 +1,4 @@
+import re
 import time
 
 import pytest
@@ -62,26 +63,32 @@ def test_patch_overrides(setup):
     assert (g.hours_override, g.started_override, g.hw_override) == (3.5, True, None)
 
 
+def weight(client, url: str, name: str = "length") -> str:
+    """What the weights menu shows, e.g. "Важно [1.0]"."""
+    return re.search(rf'<output data-for="{name}">(.*?)</output>', client.get(url).text)[1]
+
+
 def test_each_tab_has_its_own_weights(setup):
-    client, conn = setup
-    client.post("/weights/backlog", data={"length": "2.5", "score": "1", "started": "1", "hype": "0", "f_status": "done"})
-    assert 'value="2.5"' in client.get("/backlog?status=done").text
+    client, _ = setup
+    client.post("/weights/backlog", data={"length": "2.0", "score": "1", "started": "1", "hype": "0", "f_status": "done"})
+    assert weight(client, "/backlog?status=done") == "Очень важно [2.0]"
+    assert weight(client, "/backlog?status=done", "hype") == "Не важно [0.0]"
     for other in ("/backlog", "/backlog?status=dropped", "/wishlist"):
-        assert 'value="2.5"' not in client.get(other).text
+        assert weight(client, other) == "Важно [1.0]"
 
 
 def test_length_is_off_by_default_only_in_online(setup):
     client, _ = setup
-    slider = 'name="length" min="0" max="3" step="0.5" value="%s"'
-    assert slider % "0.0" in client.get("/backlog?status=online").text
-    assert slider % "1.0" in client.get("/backlog").text
+    assert weight(client, "/backlog?status=online") == "Не важно [0.0]"
+    assert 'name="length" value="0.0"' in client.get("/backlog?status=online").text
 
 
-def test_weights_saved_before_tabs_had_their_own_still_apply(setup):
+def test_weights_saved_before_tabs_and_levels_still_apply(setup):
     client, conn = setup
-    db.set_setting(conn, "weights:backlog", {"length": 2.5, "score": 1.0, "started": 1.0, "hype": 1.0})
-    assert 'value="2.5"' in client.get("/backlog?status=done").text
-    assert 'value="2.5"' not in client.get("/backlog?status=online").text
+    db.set_setting(conn, "weights:backlog", {"length": 2.5, "score": 1.0, "started": 0.5, "hype": 1.0})
+    assert weight(client, "/backlog?status=done") == "Очень важно [2.0]"
+    assert weight(client, "/backlog?status=done", "started") == "Немного [0.5]"
+    assert weight(client, "/backlog?status=online") == "Не важно [0.0]"
 
 
 def test_impossible_group(setup):

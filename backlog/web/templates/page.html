@@ -46,9 +46,14 @@
         <form id="weights" class="dropdown space-y-3" hx-post="/weights/{{ list }}" hx-trigger="change" hx-target="#table" hx-include="#filters">
           {% if list == 'backlog' %}<p class="text-xs text-gray-500">Только для вкладки «{{ status }}»</p>{% endif %}
           {% for k, label in [('length', 'Длина'), ('score', 'Оценка'), ('started', 'Начата'), ('hype', 'Хайп')] if k != 'started' or list == 'backlog' %}
-          <label class="block"><span class="flex justify-between">{{ label }}<output>{{ weights.get(k, 1.0) }}</output></span>
-            <input type="range" name="{{ k }}" min="0" max="3" step="0.5" value="{{ weights.get(k, 1.0) }}" class="w-full accent-primary-600"
-              oninput="this.parentElement.querySelector('output').textContent = this.value"></label>
+          {% set weight = weights.get(k, 1.0) %}
+          <label class="block">
+            <span class="flex justify-between"><b class="font-medium">{{ label }}</b><output data-for="{{ k }}">{{ dict(levels)[weight] }} [{{ weight }}]</output></span>
+            <input type="hidden" name="{{ k }}" value="{{ weight }}">
+            <input type="range" min="0" max="{{ levels | length - 1 }}" value="{{ levels.index((weight, dict(levels)[weight])) }}" class="w-full accent-primary-600"
+              aria-valuetext="{{ dict(levels)[weight] }}" oninput="setWeight(this)">
+            <span class="flex justify-between text-xs text-gray-400">{% for value, _ in levels %}<span>{{ value }}</span>{% endfor %}</span>
+          </label>
           {% endfor %}
         </form>
 
@@ -77,6 +82,16 @@
 <script>
   const panel = document.getElementById("panel");
   const recalc = () => htmx.trigger(document.body, "recalc");
+
+  const LEVELS = {{ levels | tojson }};
+
+  // The slider holds the level's number, the hidden field next to it the weight to save.
+  function setWeight(slider) {
+    const [weight, name] = LEVELS[slider.value], label = slider.closest("label");
+    label.querySelector("[type=hidden]").value = weight;
+    label.querySelector("output").textContent = `${name} [${weight.toFixed(1)}]`;
+    slider.setAttribute("aria-valuetext", name);
+  }
 
   function applyFilters() {
     const q = document.getElementById("q").value.trim().toLowerCase();
