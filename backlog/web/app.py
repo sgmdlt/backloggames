@@ -1,6 +1,7 @@
 """Thin FastAPI + HTMX shell over db, scoring and sync."""
 import asyncio
 import hashlib
+from collections import Counter
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict
@@ -133,6 +134,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         return TEMPLATES.TemplateResponse(request, "settings.html", {
             "machine": saved_machine(), "steam_id": c.steam_id or "",
             "saved": [k for k in KEYS if getattr(c, k)],
+            "labelled": Counter(g.status for g in db.all_games(conn, "backlog") if g.steam_appid and g.status != "backlog"),
         })
 
     @app.get("/settings/detect", response_class=HTMLResponse)
@@ -261,6 +263,13 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         if poll and not progress.running:
             resp.headers["HX-Refresh"] = "true"
         return resp
+
+    @app.post("/relabel", response_class=HTMLResponse)
+    async def relabel():
+        counts = await sync.relabel(conn, src())
+        if counts is None:
+            return HTMLResponse("Steam не ответил, статусы не изменились. Попробуйте позже.")
+        return HTMLResponse("Готово. " + ", ".join(f"{s}: {counts[s]}" for s in STATUSES if s in counts))
 
     def run_sync() -> None:
         if not progress.running:

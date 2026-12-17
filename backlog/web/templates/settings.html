@@ -48,5 +48,14 @@
 
   <button class="w-full btn-primary">Сохранить и загрузить игры</button>
 </form>
+
+<section class="max-w-2xl p-6 mx-auto mt-5 space-y-3 bg-white rounded-lg shadow-md">
+  <h2 class="title">Разметка библиотеки</h2>
+  <p class="text-gray-500">Определяет статусы игр Steam заново: сетевые в online, пройденные в done, программы в ignored, остальные в backlog.</p>
+  {% set now = labelled.items() | map('join', ': ') | join(', ') %}
+  <button class="btn" hx-post="/relabel" hx-target="#relabelled" hx-disabled-elt="this"
+    hx-confirm="Разметить библиотеку заново?&#10;&#10;Ваши статусы игр Steam сбросятся{% if now %} ({{ now }}){% endif %}. Вернуть их будет нельзя, dropped приложение само не ставит.&#10;&#10;Хайп, часы, оценки и вишлист не изменятся.">Разметить заново</button>
+  <p id="relabelled" class="text-gray-900"></p>
+</section>
 </body>
 </html>

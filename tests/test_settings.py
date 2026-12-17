@@ -115,3 +115,12 @@ def test_hardware_check_needs_machine_and_key():
     assert sync.real_sources(keyed, None).hardware is None
     assert sync.real_sources(Config(None, None, None, None, {}), "CPU").hardware is None
     assert sync.real_sources(keyed, "CPU").hardware is not None
+
+
+def test_relabel_warns_and_reports_result(setup):
+    client, conn = setup
+    db.save(conn, Game("X", steam_appid=1, status="dropped"))
+    db.save(conn, Game("Y", steam_appid=2))
+    html = client.get("/settings").text
+    assert 'hx-post="/relabel"' in html and "hx-confirm=" in html and "dropped: 1" in html
+    assert "Steam не ответил" in client.post("/relabel").text  # the stub returns no metadata

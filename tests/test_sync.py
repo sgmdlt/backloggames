@@ -401,3 +401,26 @@ async def test_games_already_in_library_keep_status(conn):
     stub = Stub(owned=[OwnedGame(1, "X", 6000)], meta_items={1: StoreMeta("", "u", "online")})
     await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
     assert db.by_appid(conn, 1).status == "backlog"
+
+
+async def test_relabel_replaces_statuses_of_steam_library_games_only(conn):
+    def add(title, **kw):
+        return db.save(conn, Game(title, **{"status": "dropped", "hype": "High", **kw})).id
+    finished = add("Finished", steam_appid=1, playtime_min=600, hours_auto=10)
+    online = add("Online", steam_appid=2, playtime_min=600, hours_auto=10)
+    fresh = add("Fresh", steam_appid=3, hours_auto=10)
+    unknown = add("No length yet", steam_appid=4)
+    manual = add("Manual", platform="Switch")
+    wish = add("Wish", steam_appid=5, list="wishlist")
+    stub = Stub(meta_items={i: StoreMeta("", "u", "online" if i == 2 else "game") for i in range(1, 6)})
+    assert await sync.relabel(conn, stub.sources()) == {"done": 1, "online": 1, "backlog": 2}
+    status = {g.id: g.status for g in db.all_games(conn)}
+    assert status == {finished: "done", online: "online", fresh: "backlog", unknown: "backlog", manual: "dropped", wish: "dropped"}
+    assert db.get(conn, unknown).auto_status is True  # decided by the next sync
+    assert db.get(conn, finished).hype == "High"
+
+
+async def test_relabel_changes_nothing_when_steam_is_unavailable(conn):
+    g = db.save(conn, Game("X", steam_appid=1, status="dropped"))
+    assert await sync.relabel(conn, Stub().sources()) is None
+    assert db.get(conn, g.id) == g

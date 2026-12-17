@@ -3,6 +3,7 @@ import asyncio
 import logging
 import sqlite3
 import time
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -249,6 +250,9 @@ async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> Non
             db.update_fields(conn, g, ["price", "discount_pct", "released"])
 
 
+KIND_STATUS = {"online": "online", "software": "ignored"}
+
+
 def _guess_status(conn: sqlite3.Connection, game_id: int | None, status: str) -> None:
     """Only for a new game the user has not sorted yet, and only once."""
     g = db.get(conn, game_id) if game_id is not None else None
@@ -267,7 +271,7 @@ async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources
         g.description, g.cover_url = m.description, m.cover_url
         db.update_fields(conn, g, ["description", "cover_url"])
         if m.kind != "game":
-            _guess_status(conn, g.id, {"online": "online", "software": "ignored"}[m.kind])
+            _guess_status(conn, g.id, KIND_STATUS[m.kind])
 
 
 async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress) -> None:
@@ -291,6 +295,20 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
         await asyncio.gather(*(one(g) for g in games))
     finally:
         progress.running, progress.current = False, ""
+
+
+async def relabel(conn: sqlite3.Connection, src: Sources) -> dict[str, int] | None:
+    """Guess the status of every Steam library game again, dropping the user's choices. None: Steam is unavailable."""
+    games = [g for g in db.all_games(conn, "backlog") if g.steam_appid is not None]
+    meta = await safe(src.meta, [g.steam_appid for g in games])
+    if not meta:
+        return None
+    for g in games:
+        m = meta.get(g.steam_appid)
+        g.status = KIND_STATUS.get(m.kind if m else "game") or ("done" if g.looks_finished else "backlog")
+        g.auto_status = g.hours is None and g.status == "backlog"  # the next sync may find the length
+        db.update_fields(conn, g, ["status", "auto_status"])
+    return dict(Counter(g.status for g in games))
 
 
 async def link(conn: sqlite3.Connection, game_id: int, url: str, src: Sources) -> str | None:
