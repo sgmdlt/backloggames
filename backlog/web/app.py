@@ -4,7 +4,7 @@ import hashlib
 from collections import Counter
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Annotated
 
@@ -59,13 +59,20 @@ def cover_key(url: str) -> str:
 
 KEYS = ["steam_api_key", "gemini_api_key", "anthropic_api_key", "opencritic_api_key"]
 PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
+FindFriend = Callable[[str, str | None], Awaitable[steam.Profile | str]]
+ME = "me"
 
 
 def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
                push_category: PushCategory = steam.push_category,
-               detect: Callable[[], machine.Machine | None] = machine.detect) -> FastAPI:
+               detect: Callable[[], machine.Machine | None] = machine.detect,
+               find_friend: FindFriend = steam.find_friend) -> FastAPI:
     app = FastAPI()
-    conn = db.connect(db_path)
+    mine = db.connect(db_path)  # also holds the keys and the choice of profile
+    friends = db_path.parent / "profiles"  # one database per friend, named by Steam ID
+    friends.mkdir(exist_ok=True)
+    profile: str = db.get_setting(mine, "profile", ME)
+    conn = mine if profile == ME else db.connect(friends / f"{profile}.db")
     progress = sync.Progress()
     covers = db_path.parent / "covers"
     covers.mkdir(exist_ok=True)
@@ -74,7 +81,46 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     shared: list[sync.Sources] = [sources] if sources else []
 
     def conf() -> Config:
-        return with_saved(cfg, db.get_setting(conn, "keys", {}))
+        own = with_saved(cfg, db.get_setting(mine, "keys", {}))
+        return own if profile == ME else replace(own, steam_id=profile)
+
+    def people() -> dict[str, str]:
+        """Profile -> name, for the switch."""
+        return {ME: "Моя библиотека"} | {f.stem: friend_name(f) for f in sorted(friends.glob("*.db"))}
+
+    def friend_name(path: Path) -> str:
+        c = db.connect(path)
+        try:
+            return db.get_setting(c, "name", path.stem)
+        finally:
+            c.close()
+
+    async def stop_sync() -> None:
+        running = list(tasks)
+        for task in running:
+            task.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
+        progress.running = False
+
+    def forget_sources() -> None:
+        if sources is None:
+            shared.clear()
+
+    async def switch(to: str) -> None:
+        nonlocal conn, profile
+        await stop_sync()
+        if conn is not mine:
+            conn.close()
+        conn, profile = mine if to == ME else db.connect(friends / f"{to}.db"), to
+        db.set_setting(mine, "profile", to)
+        forget_sources()
+
+    @app.middleware("http")
+    async def refuse_stale_tab(request: Request, call_next):
+        # Game ids repeat between profiles, so a tab opened before the switch would edit someone else's game.
+        if request.headers.get("X-Profile", profile) != profile:
+            return Response(status_code=409, headers={"HX-Refresh": "true"})
+        return await call_next(request)
 
     def saved_machine() -> machine.Machine | None:
         m = db.get_setting(conn, "machine", None)
@@ -126,13 +172,14 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
 
     @app.get("/")
     def root():
-        return RedirectResponse("/backlog" if conf().steam_id and saved_machine() else "/settings")
+        return RedirectResponse("/backlog" if profile != ME or (conf().steam_id and saved_machine()) else "/settings")
 
     @app.get("/settings", response_class=HTMLResponse)
-    def settings(request: Request):
+    def settings(request: Request, friend_error: str = ""):
         c = conf()
         return TEMPLATES.TemplateResponse(request, "settings.html", {
             "machine": saved_machine(), "steam_id": c.steam_id or "",
+            "profile": profile, "people": people(), "me": ME, "friend_error": friend_error,
             "saved": [k for k in KEYS if getattr(c, k)],
             "labelled": Counter(g.status for g in db.all_games(conn, "backlog") if g.steam_appid and g.status != "backlog"),
         })
@@ -145,22 +192,51 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @app.post("/settings", response_class=HTMLResponse)
     async def save_settings(request: Request, cpu: Annotated[str, Form()], gpu: Annotated[str, Form()],
                             ram_gb: Annotated[int, Form()], os: Annotated[str, Form()]):
-        running = list(tasks)  # it uses the old keys and machine, so start over
-        for task in running:
-            task.cancel()
-        await asyncio.gather(*running, return_exceptions=True)
-        progress.running = False
         form = await request.form()
-        entered = {k: str(form.get(k, "")).strip() for k in ["steam_id", *KEYS]}
-        db.set_setting(conn, "keys", db.get_setting(conn, "keys", {}) | {k: v for k, v in entered.items() if v})
+        if form.get("profile", profile) != profile:  # the tab was opened before the switch
+            return RedirectResponse("/settings", status_code=303)
+        await stop_sync()  # it uses the old keys and machine, so start over
+        if profile == ME:
+            entered = {k: str(form.get(k, "")).strip() for k in ["steam_id", *KEYS]}
+            db.set_setting(mine, "keys", db.get_setting(mine, "keys", {}) | {k: v for k, v in entered.items() if v})
         old, new = saved_machine(), machine.Machine(cpu.strip(), gpu.strip(), ram_gb, os.strip())
         db.set_setting(conn, "machine", asdict(new))
         if old and old != new:
             sync.reset_verdicts(conn, cfg.emulators)
-        if sources is None:
-            shared.clear()
+        forget_sources()
         run_sync()
         return RedirectResponse("/backlog", status_code=303)
+
+    @app.post("/profile")
+    async def choose_profile(chosen: Annotated[str, Form(alias="profile")] = ME):
+        if chosen in people():
+            await switch(chosen)
+        return RedirectResponse("/backlog", status_code=303)
+
+    @app.post("/friends", response_class=HTMLResponse)
+    async def add_friend(request: Request, friend: Annotated[str, Form()]):
+        own = with_saved(cfg, db.get_setting(mine, "keys", {}))
+        try:
+            found = await find_friend(friend, own.steam_api_key)
+        except Exception as e:
+            log.warning("friend lookup failed: %s", error_text(e))
+            found = "Steam не ответил, попробуйте позже"
+        if isinstance(found, steam.Profile) and found.steam_id == own.steam_id:
+            found = "Это ваш собственный профиль"
+        if isinstance(found, str):
+            return settings(request, friend_error=found)
+        await switch(found.steam_id)
+        db.set_setting(conn, "name", found.name)
+        run_sync()
+        return RedirectResponse("/backlog", status_code=303)
+
+    @app.post("/friends/{steam_id}/delete")
+    async def delete_friend(steam_id: str):
+        if steam_id != ME and steam_id in people():
+            if steam_id == profile:
+                await switch(ME)
+            (friends / f"{steam_id}.db").unlink()
+        return RedirectResponse("/settings", status_code=303)
 
     @app.get("/covers/{game_id}")
     async def cover(game_id: int):
@@ -181,6 +257,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         return TEMPLATES.TemplateResponse(request, "page.html", {
             "list": list_name, "status": status, "nohype": nohype, "table": inner,
             "weights": weights(list_name, status), "levels": list(WEIGHT_LEVELS.items()), "statuses": STATUSES, "progress": progress, "avail": AVAIL,
+            "profile": profile, "people": people(), "me": ME,
             "platforms": ["PC", *cfg.emulators],
         })
 

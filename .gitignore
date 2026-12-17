@@ -12,4 +12,5 @@ wheels/
 .env
 backlog.db
 covers/
+profiles/
 .claude/settings.local.json

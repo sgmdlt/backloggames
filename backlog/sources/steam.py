@@ -7,7 +7,10 @@ from urllib.parse import unquote
 
 import wreq
 
+from backlog.sources import page_path
+
 API = "https://api.steampowered.com"
+COMMUNITY = "https://steamcommunity.com"
 STORE = "https://store.steampowered.com"
 ASSETS = "https://shared.akamai.steamstatic.com/store_item_assets"
 
@@ -136,6 +139,46 @@ async def fetch_owned(key: str, steam_id: str) -> list[OwnedGame]:
     data = await _get_json(f"{API}/IPlayerService/GetOwnedGames/v1/",
                            {"key": key, "steamid": steam_id, "include_appinfo": "1"})
     return parse_owned(data)
+
+
+@dataclass
+class Profile:
+    steam_id: str
+    name: str
+
+
+def profile_url(text: str) -> str | None:
+    """Public data of a profile given by Steam ID, custom name or link."""
+    text = text.strip()
+    if re.fullmatch(r"[\w-]+", text):
+        path = f"/profiles/{text}" if re.fullmatch(r"\d{17}", text) else f"/id/{text}"
+    else:
+        path = page_path(text if "://" in text else f"https://{text}", "steamcommunity.com") or ""
+    m = re.match(r"/(profiles/\d{17}|id/[\w-]+)", path)
+    return f"{COMMUNITY}/{m[1]}/?xml=1" if m else None
+
+
+def parse_profile(xml: str) -> Profile | None:
+    steam_id = re.search(r"<steamID64>(\d{17})</steamID64>", xml)
+    name = re.search(r"<steamID><!\[CDATA\[(.*?)\]\]></steamID>", xml)
+    return Profile(steam_id[1], name[1] if name else steam_id[1]) if steam_id else None
+
+
+async def find_friend(text: str, key: str | None) -> Profile | str:
+    """The profile if its library can be read, else an explanation for the user."""
+    if not key:
+        return "Сначала сохраните свой ключ Steam: без него чужую библиотеку не загрузить"
+    url = profile_url(text)
+    if not url:
+        return "Нужен Steam ID из 17 цифр или ссылка вида steamcommunity.com/id/…"
+    resp = await wreq.get(url, redirect=wreq.redirect.Policy.limited(3))
+    profile = parse_profile(await resp.text()) if resp.status.is_success() else None
+    if not profile:
+        return "Профиль не найден"
+    if not await fetch_owned(key, profile.steam_id):
+        return (f"Игры {profile.name} скрыты. Друг может открыть их в Steam: "
+                "Редактировать профиль → Приватность → Доступ к игровой информации → Открытый")
+    return profile
 
 
 async def fetch_wishlist(steam_id: str) -> list[int]:
