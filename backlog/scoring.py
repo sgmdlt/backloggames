@@ -47,7 +47,7 @@ def total(g: Game, weights: Weights) -> float:
     return sum(weights.get(k, 1.0) * (NEUTRAL if v is None else v) for k, v in features(g).items())
 
 
-def rank(games: list[Game], weights: Weights, emu: dict[str, str]) -> list[Ranked]:
+def sort_by_priority(games: list[Game], weights: Weights, emu: dict[str, str]) -> list[Ranked]:
     out = []
     for g in games:
         av = availability(g, emu)

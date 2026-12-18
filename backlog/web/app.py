@@ -17,7 +17,7 @@ from backlog import db, sync
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
 from backlog.sources import error_text, machine, steam
-from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, missing, rank
+from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, missing, sort_by_priority
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -151,7 +151,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             games = [g for g in games if g.hype is None]
         emu = sync.emu_verdicts(conn, cfg.emulators)
         w = weights(list_name, status)
-        ranked = rank(games, w, emu)
+        ranked = sort_by_priority(games, w, emu)
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
@@ -327,7 +327,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @app.post("/wishlist/steam-top", response_class=HTMLResponse)
     async def push_top(token: Annotated[str, Form()]):
         games = [g for g in db.all_games(conn, "wishlist") if g.status == "backlog"]
-        ranked = rank(games, weights("wishlist"), sync.emu_verdicts(conn, cfg.emulators))
+        ranked = sort_by_priority(games, weights("wishlist"), sync.emu_verdicts(conn, cfg.emulators))
         top = [r.game.steam_appid for r in ranked if r.group == "ranked" and r.game.steam_appid][:TOP_N]
         try:
             await push_category(token.strip(), conf().steam_id or "", TOP_CATEGORY, top)  # type: ignore[arg-type]

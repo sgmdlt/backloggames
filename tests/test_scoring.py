@@ -1,7 +1,7 @@
 import pytest
 
 from backlog.models import Game, clean_title
-from backlog.scoring import DEFAULT_WEIGHTS, availability, features, rank
+from backlog.scoring import DEFAULT_WEIGHTS, availability, features, sort_by_priority
 
 
 def test_length_log_scale():
@@ -31,7 +31,7 @@ def test_wishlist_has_no_started():
 
 
 def test_missing_data_ranks_neutral():
-    r = rank([Game("a")], DEFAULT_WEIGHTS, {})
+    r = sort_by_priority([Game("a")], DEFAULT_WEIGHTS, {})
     assert r[0].group == "ranked"
     assert r[0].total == pytest.approx(0.5 + 0.5 + 0 + 0.5)
 
@@ -45,7 +45,7 @@ def test_availability_rules():
 
 
 def test_unchecked_is_unknown_and_ranked():
-    r = rank([Game("a"), Game("b", hw_verdict="no")], DEFAULT_WEIGHTS, {})
+    r = sort_by_priority([Game("a"), Game("b", hw_verdict="no")], DEFAULT_WEIGHTS, {})
     assert all(x.availability == "unknown" and x.group == "ranked" for x in r)
 
 
@@ -55,12 +55,12 @@ def test_groups_order():
         Game("soon", list="wishlist", released=False),
         Game("ok"),
     ]
-    assert [r.game.title for r in rank(games, DEFAULT_WEIGHTS, {})] == ["ok", "soon", "imp"]
+    assert [r.game.title for r in sort_by_priority(games, DEFAULT_WEIGHTS, {})] == ["ok", "soon", "imp"]
 
 
 def test_higher_total_first():
     games = [Game("long", hours_auto=60), Game("short", hours_auto=2)]
-    assert [r.game.title for r in rank(games, DEFAULT_WEIGHTS, {})] == ["short", "long"]
+    assert [r.game.title for r in sort_by_priority(games, DEFAULT_WEIGHTS, {})] == ["short", "long"]
 
 
 def test_clean_title():
@@ -69,18 +69,18 @@ def test_clean_title():
 
 def test_missing_fields():
     from backlog.scoring import missing
-    full = rank([Game("a", hours_auto=5, score_auto=80, hw_verdict="runs")], DEFAULT_WEIGHTS, {})[0]
+    full = sort_by_priority([Game("a", hours_auto=5, score_auto=80, hw_verdict="runs")], DEFAULT_WEIGHTS, {})[0]
     assert missing(full, DEFAULT_WEIGHTS) == []
-    empty = rank([Game("b")], DEFAULT_WEIGHTS, {})[0]
+    empty = sort_by_priority([Game("b")], DEFAULT_WEIGHTS, {})[0]
     assert missing(empty, DEFAULT_WEIGHTS) == ["часы", "оценка", "доступность"]
-    overridden = rank([Game("c", hours_override=3, score_override=70, hw_override="no", gfn=True)], DEFAULT_WEIGHTS, {})[0]
+    overridden = sort_by_priority([Game("c", hours_override=3, score_override=70, hw_override="no", gfn=True)], DEFAULT_WEIGHTS, {})[0]
     assert missing(overridden, DEFAULT_WEIGHTS) == []
 
 
 def test_zero_weight_ignores_feature_and_its_gap():
     from backlog.scoring import missing
     no_length = DEFAULT_WEIGHTS | {"length": 0.0}
-    short, unknown = (rank([Game("a", score_auto=88, hours_auto=h, hw_verdict="runs")], no_length, {})[0] for h in (1, None))
+    short, unknown = (sort_by_priority([Game("a", score_auto=88, hours_auto=h, hw_verdict="runs")], no_length, {})[0] for h in (1, None))
     assert short.total == unknown.total
     assert missing(unknown, no_length) == []
     assert missing(unknown, DEFAULT_WEIGHTS) == ["часы"]
