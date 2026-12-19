@@ -12,6 +12,7 @@ class Config:
     opencritic_api_key: str | None
     emulators: dict[str, dict]
     gemini_api_key: str | None = None
+    hardware_catalog: Path | None = None
 
 
 def _read_env(path: Path) -> dict[str, str]:
@@ -35,6 +36,7 @@ def load_config(root: Path = Path(".")) -> Config:
         opencritic_api_key=env.get("OPENCRITIC_API_KEY") or None,
         emulators=toml.get("emulators", {}),
         gemini_api_key=env.get("GEMINI_API_KEY") or None,
+        hardware_catalog=(root / env["HARDWARE_CATALOG"]) if env.get("HARDWARE_CATALOG") else None,
     )
 
 

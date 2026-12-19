@@ -1,5 +1,16 @@
 {% if failed %}<p class="col-span-2 text-red-600">Не получилось определить, заполните вручную</p>{% endif %}
-<label class="col-span-2 label">Процессор<input name="cpu" required class="mt-1 field" placeholder="AMD Ryzen 5 5600" value="{{ machine.cpu }}"></label>
-<label class="col-span-2 label">Видеокарта и её память<input name="gpu" required class="mt-1 field" placeholder="NVIDIA GeForce RTX 3060 12 GB" value="{{ machine.gpu }}"></label>
-<label class="label">Оперативная память, ГБ<input name="ram_gb" type="number" min="1" required class="mt-1 field" value="{{ machine.ram_gb }}"></label>
-<label class="label">Система<input name="os" required class="mt-1 field" placeholder="Windows 11" value="{{ machine.os }}"></label>
+<div class="col-span-2">
+  <label class="label" for="machine-cpu">Процессор</label>
+  <input id="machine-cpu" name="cpu" class="mt-1 field" placeholder="AMD Ryzen 5 5600" value="{{ machine.cpu }}"
+         autocomplete="off" aria-controls="cpu-models" hx-get="/settings/models/cpu" hx-trigger="input changed delay:200ms" hx-target="#cpu-models" hx-params="cpu">
+  <div id="cpu-models" aria-live="polite"></div>
+</div>
+<div class="col-span-2">
+  <label class="label" for="machine-gpu">Видеокарта</label>
+  <input id="machine-gpu" name="gpu" class="mt-1 field" placeholder="NVIDIA GeForce RTX 3060" value="{{ machine.gpu }}"
+         autocomplete="off" aria-controls="gpu-models" hx-get="/settings/models/gpu" hx-trigger="input changed delay:200ms" hx-target="#gpu-models" hx-params="gpu">
+  <div id="gpu-models" aria-live="polite"></div>
+</div>
+<label class="label">Оперативная память, ГБ<input name="ram_gb" type="number" min="1" class="mt-1 field" value="{{ machine.ram_gb or '' }}"></label>
+<label class="label">Видеопамять, ГБ<input name="vram_gb" type="number" min="0.125" step="any" class="mt-1 field" value="{{ machine.vram_gb or '' }}"></label>
+<label class="col-span-2 label">Система<input name="os" class="mt-1 field" placeholder="Windows 11" value="{{ machine.os }}"></label>

@@ -11,13 +11,12 @@
   <span class="text-xs font-normal text-gray-500">{{ hint }}{% if url %} <a href="{{ url }}" target="_blank" rel="noreferrer" class="underline text-primary-700">Получить</a>{% endif %}</span>
 </label>
 {% endmacro %}
-<form method="post" action="{{ '/settings' if needs_machine else '/import' }}" class="max-w-2xl p-6 mx-auto space-y-6 bg-white rounded-lg shadow-md">
+<form method="post" action="/settings" class="max-w-2xl p-6 mx-auto space-y-6 bg-white rounded-lg shadow-md">
   <div class="flex items-center justify-between">
     <h1 class="text-lg font-semibold text-gray-900">Настройки{% if profile != me %}: {{ people[profile] }}{% endif %}</h1>
     <a href="/backlog" class="text-primary-700">К списку игр</a>
   </div>
 
-  {% if needs_machine %}
   <section class="space-y-3">
     <div class="flex items-center justify-between">
       <h2 class="title">{{ 'Мой компьютер' if hosted or profile == me else 'Компьютер друга' }}</h2>
@@ -27,12 +26,14 @@
     {% elif profile != me %}<p class="text-gray-500">Впишите компьютер друга, чтобы узнать, какие игры на нём пойдут. Ключи используются ваши.</p>
     {% else %}<p class="text-gray-500">«Определить» читает компьютер, на котором запущено приложение. Если играете на другом, заполните вручную.</p>{% endif %}
     <div id="machine" class="grid grid-cols-2 gap-3">{% include "_machine.html" %}</div>
-    <p class="text-xs text-gray-500">Если поменять компьютер, приложение заново проверит, какие игры на нём пойдут. На большую библиотеку уходит около 20 минут.</p>
+    <p class="text-xs text-gray-500">Характеристики можно заполнить частично. Сравнение использует сохранённые требования Steam.</p>
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" name="llm_fallback" value="true" {{ 'checked' if machine.llm_fallback }}>
+      Разрешить проверку через Gemini или Claude, если локальных данных не хватает
+    </label>
+    {% if not has_llm_key and hosted %}<p class="text-xs text-gray-500">На сервере пока нет ключа для дополнительной проверки.</p>{% endif %}
   </section>
 
-  {% else %}
-  <p class="text-gray-500">Загрузите библиотеку и вишлист своего аккаунта. Убедитесь, что в настройках приватности Steam открыта игровая информация.</p>
-  {% endif %}
   {% if not hosted and profile == me %}
   <section class="space-y-3">
     <h2 class="title">Steam</h2>
@@ -43,7 +44,7 @@
 
   <section class="space-y-3">
     <h2 class="title">Проверка железа</h2>
-    <p class="text-gray-500">Хватит одного ключа. Без него приложение не узнает, пойдёт ли игра.</p>
+    <p class="text-gray-500">Ключ нужен только для дополнительной проверки с вашего разрешения.</p>
     {{ key('gemini_api_key', 'Ключ Gemini', 'Есть бесплатный тариф.', 'https://aistudio.google.com/apikey') }}
     {{ key('anthropic_api_key', 'Ключ Anthropic', 'Используется, если нет ключа Gemini.') }}
   </section>
@@ -55,7 +56,11 @@
   {% endif %}
 
   <input type="hidden" name="profile" value="{{ profile }}">
-  <button class="w-full btn-primary">{{ 'Сохранить и загрузить игры' if needs_machine else 'Загрузить игры' }}</button>
+  <div class="flex flex-wrap gap-2">
+    <button class="btn-primary" name="sync" value="0">Сохранить настройки</button>
+    <button class="btn" name="sync" value="1">Сохранить и загрузить игры</button>
+  </div>
+  {% if hosted %}<button class="w-full btn" formaction="/import">Загрузить игры без настройки компьютера</button>{% endif %}
 </form>
 
 {% if hosted %}
@@ -85,5 +90,6 @@
     hx-confirm="Разметить библиотеку заново?&#10;&#10;Ваши статусы игр Steam сбросятся{% if now %} ({{ now }}){% endif %}. Вернуть их будет нельзя, dropped приложение само не ставит.&#10;&#10;Хайп, часы, оценки и вишлист не изменятся.">Разметить заново</button>
   <p id="relabelled" class="text-gray-900"></p>
 </section>
+<script defer src="/static/hardware-settings.js"></script>
 </body>
 </html>

@@ -37,7 +37,7 @@
         {% elif g.started %}<span class="badge bg-primary-100 text-primary-800">начата</span>{% endif %}
       </td>
       <td class="px-4 py-2">{{ pick(g, 'hype', ['', 'Low', 'Medium', 'High']) }}</td>
-      <td class="px-4 py-2"><span class="badge {{ av_color.get(r.availability, 'bg-gray-100 text-gray-800') }}">{{ avail[r.availability] }}</span></td>
+      <td class="px-4 py-2"><span class="badge {{ av_color.get(r.availability, 'bg-gray-100 text-gray-800') }}">{{ hardware_labels.get(g.id, avail[r.availability]) if r.availability in ['native', 'unknown', 'impossible'] else avail[r.availability] }}</span></td>
       <td class="px-4 py-2 font-medium text-gray-900 tabular-nums">{{ '%.2f' % r.total if r.total is not none }}</td>
       <td class="px-4 py-2">{{ pick(g, 'status', statuses) }}</td>
     </tr>

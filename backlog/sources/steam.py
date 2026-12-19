@@ -30,6 +30,8 @@ class StoreInfo:
     discount_pct: int | None
     released: bool
     requirements_min: str | None
+    requirements_recommended: str | None = None
+    requirements_complete: bool = True
 
 
 @dataclass
@@ -97,9 +99,9 @@ def parse_wishlist(data: dict) -> list[int]:
 
 
 def _strip_html(html: str) -> str:
-    text = re.sub(r"<br\s*/?>|</li>", "\n", html)
+    text = re.sub(r"<br\s*/?>|</?(?:li|p|div)\b[^>]*>", "\n", html, flags=re.IGNORECASE)
     text = unescape(re.sub(r"<[^>]+>", "", text))
-    return re.sub(r"\n+", "\n", text).strip()
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
 
 
 def parse_appdetails(data: dict, appid: int) -> StoreInfo | None:
@@ -109,14 +111,21 @@ def parse_appdetails(data: dict, appid: int) -> StoreInfo | None:
     d = entry["data"]
     price = d.get("price_overview") or {}
     req = d.get("pc_requirements")
-    req_min = req.get("minimum") if isinstance(req, dict) else None
+    def requirements(level: str) -> str | None:
+        text = req.get(level) if isinstance(req, dict) else None
+        return (_strip_html(text) or None) if isinstance(text, str) else None
+
     return StoreInfo(
         name=d["name"],
         metacritic=(d.get("metacritic") or {}).get("score"),
         price=price.get("final_formatted") or ("Free" if d.get("is_free") else None),
         discount_pct=price.get("discount_percent"),
         released=not d.get("release_date", {}).get("coming_soon", False),
-        requirements_min=_strip_html(req_min) if req_min else None,
+        requirements_min=requirements("minimum"),
+        requirements_recommended=requirements("recommended"),
+        requirements_complete=(isinstance(req, dict) and all(
+            req.get(level) is None or isinstance(req[level], str) for level in ("minimum", "recommended")
+        )) or req == [],
     )
 
 

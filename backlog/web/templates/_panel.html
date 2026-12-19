@@ -38,7 +38,9 @@
     </div>
   </div>
 
-  <form id="edit-form" class="grid grid-cols-2 gap-3" hx-patch="/games/{{ g.id }}" hx-swap="none" hx-on::after-request="if (event.detail.successful) recalc()">
+  {% include "_compatibility.html" %}
+
+  <form id="edit-form" class="grid grid-cols-2 gap-3" hx-patch="/games/{{ g.id }}?show_panel=1" hx-target="#panel">
     <label class="col-span-2 label">Статус<select name="status" class="mt-1 field">{% for s in statuses %}<option {{ 'selected' if g.status == s }}>{{ s }}</option>{% endfor %}</select></label>
     <label class="label">Часы<input name="hours_override" inputmode="decimal" class="mt-1 field" placeholder="авто" value="{{ g.hours_override if g.hours_override is not none }}"></label>
     <label class="label">Оценка<input name="score_override" inputmode="numeric" class="mt-1 field" placeholder="авто" value="{{ g.score_override if g.score_override is not none }}"></label>

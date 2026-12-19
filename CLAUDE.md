@@ -37,5 +37,5 @@ Specs: `docs/superpowers/specs/`. Table design prototypes live on branch `protot
 - `hltb_url` / `score_url` are pages the user linked by hand: that source is then read only from there, never searched.
 - Covers: `cover_url` comes from Steam `GetItems` (new games have hashed paths, never guess the URL), else Metacritic/OpenCritic; NULL = not looked up, `""` = nothing found. Originals and versioned 160×75 WebP thumbnails are cached in `covers/` by URL hash.
 - OpenCritic needs a RapidAPI key and is skipped without one.
-- Hardware check: `gemini-2.5-flash-lite` if `GEMINI_API_KEY` is set, else Claude `claude-haiku-5-5`, against MINIMUM requirements; skipped without a key or a saved machine; results are cached per game / per emulator platform.
+- Steam PC requirements live in the shared catalogue. Local compatibility combines RAM, CPU and GPU from the profile using a versioned Blender Open Data catalogue. Its explanations appear in the game panel. Gemini or Claude is an opt-in fallback for unknown results. Cached fallback verdicts are personal and tied to the machine, catalogue and minimum requirements.
 - Strip `™ ® ©` (`clean_title`) before any search.

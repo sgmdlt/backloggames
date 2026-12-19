@@ -1,0 +1,24 @@
+{
+  "retrieved": "2026-12-19",
+  "machines": {
+    "Office": {"cpu":"Intel Core i5-8400","gpu":"AMD Radeon RX 6600","ram_gb":8,"os":"Windows"},
+    "Gaming": {"cpu":"AMD Ryzen 5 5600","gpu":"NVIDIA GeForce RTX 3060 Ti","ram_gb":16,"os":"Windows"},
+    "Low VRAM": {"cpu":"AMD Ryzen 5 5600","gpu":"NVIDIA GeForce RTX 3060 Ti","ram_gb":16,"vram_gb":0.5,"os":"Windows"}
+  },
+  "games": [
+    {"id":1145360,"name":"Hades","min":"Processor: Dual Core 2.4 GHz\nMemory: 4 GB RAM\nGraphics: 1GB VRAM / DirectX 10+ support","rec":"Processor: Dual Core 3.0 GHz+\nMemory: 8 GB RAM\nGraphics: 2GB VRAM / DirectX 10+ support",
+     "expected":["runs","excellent","no"],"why":"Compare confirmed base clocks, RAM and both VRAM and DirectX. The low-VRAM machine has half the minimum video memory."},
+    {"id":1091500,"name":"Cyberpunk 2077","min":"Processor: Core i7-6700 or Ryzen 5 1600\nMemory: 12 GB RAM\nGraphics: GTX 1060 6GB or RX 580 8GB or Arc A380\nDirectX: 12","rec":"Processor: Core i7-12700 or Ryzen 7 7800X3D\nMemory: 16 GB RAM\nGraphics: RTX 2060 SUPER or RX 5700 XT or Arc A770\nDirectX: 12",
+     "expected":["no","runs","unknown"],"why":"Office is short on RAM. Gaming exceeds the GTX 1060 6 GB in the same Blender OPTIX metric, but does not meet the recommended CPU metric. Low VRAM fails two explicit capacities and leaves the Arc alternative unknown."},
+    {"id":548430,"name":"Deep Rock Galactic","min":"Processor: Intel i5, 3rd gen or equivalent\nMemory: 6 GB\nGraphics: GTX 660 or Radeon HD 7870\nDirectX: 11","rec":"Processor: Intel i5, 7th gen or equivalent\nMemory: 8 GB\nGraphics: NVIDIA 970 / Radeon 290\nDirectX: 11",
+     "expected":["unknown","unknown","unknown"],"why":"Generational CPU descriptions cannot be mapped to a single benchmark entry."},
+    {"id":620,"name":"Portal 2","min":"Processor: 3.0 GHz P4 or Dual Core 2.0 or AMD64X2\nMemory: 2 GB\nGraphics: 128 MB, Pixel Shader 2.0b (Radeon X800 or GeForce 7600 or Intel HD Graphics 2000)\nDirectX: 9.0c","rec":null,
+     "expected":["unknown","unknown","unknown"],"why":"All satisfy RAM and the numeric DirectX minimum. The catalogue cannot confirm Pixel Shader 2.0b and the historic graphics models."},
+    {"id":1794680,"name":"Vampire Survivors","min":"Processor: x64 architecture with SSE2\nMemory: 1 GB\nGraphics: DX11, DX12 capable","rec":null,
+     "expected":["unknown","unknown","unknown"],"why":"No benchmark model or sourced SSE2 check for this CPU requirement."},
+    {"id":367520,"name":"Hollow Knight","min":"Processor: Core i3-3240, AMD FX-4300\nMemory: 4 GB\nGraphics: GTX 560 Ti (1GB), Radeon HD 7750 (1GB)\nDirectX: 10","rec":"Processor: Core i5-3470\nMemory: 8 GB\nGraphics: GTX 1050 (2GB), Radeon R9 380 (2GB)\nDirectX: 10",
+     "expected":["unknown","unknown","no"],"why":"Historical GPU models have no comparable result for the ordinary test PCs. Both minimum GPU alternatives require 1 GB, which excludes the low-VRAM machine."},
+    {"id":440,"name":"Team Fortress 2","min":"Processor: 1.7 GHz Processor or better\nMemory: 512 MB RAM\nDirectX: 8.1","rec":"Processor: Pentium 4 3.0GHz\nMemory: 1 GB RAM\nDirectX: 9.0c",
+     "expected":["runs","runs","runs"],"why":"The minimum specifies a clock, RAM and DirectX. The named recommended CPU has no comparable record."}
+  ]
+}

@@ -1,0 +1,5408 @@
+{
+  "version": "Blender 4.3.0, 2026-12-19",
+  "source": "https://opendata.blender.org/benchmarks/query/",
+  "license": "CC0-1.0",
+  "components": [
+    {
+      "id": "cpu:2x-epyc-7643",
+      "kind": "cpu",
+      "name": "2X AMD EPYC 7643 48-Core Processor",
+      "score": 1460.894,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:2x-epyc-9224",
+      "kind": "cpu",
+      "name": "2X AMD EPYC 9224 24-Core Processor",
+      "score": 1090.389,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2650-v3",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2650 v3 @ 2.30GHz",
+      "score": 226.386,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2667-v2",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2667 v2 @ 3.30GHz",
+      "score": 171.489,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2670-v3",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2670 v3 @ 2.30GHz",
+      "score": 319.559,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2680-v3",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2680 v3 @ 2.50GHz",
+      "score": 294.75,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2680-v4",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2680 v4 @ 2.40GHz",
+      "score": 370.802,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2687w-0",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2687W 0 @ 3.10GHz",
+      "score": 139.564,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2696-v3",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2696 v3 @ 2.30GHz",
+      "score": 417.908,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2696-v4",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2696 v4 @ 2.20GHz",
+      "score": 677.244,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2697-v4",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2697 v4 @ 2.30GHz",
+      "score": 571.369,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2698-v3",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2698 v3 @ 2.30GHz",
+      "score": 305.808,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:2x-xeon-e5-2699-v3",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU E5-2699 v3 @ 2.30GHz",
+      "score": 397.372,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:2x-xeon-gold-6154",
+      "kind": "cpu",
+      "name": "2X Intel Xeon Gold 6154 CPU @ 3.00GHz",
+      "score": 573.572,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:2x-xeon-x5675",
+      "kind": "cpu",
+      "name": "2X Intel Xeon CPU           X5675  @ 3.07GHz",
+      "score": 126.829,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:a8-6410-apu-with-r5",
+      "kind": "cpu",
+      "name": "AMD A8-6410 APU with AMD Radeon R5 Graphics",
+      "score": 10.053,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:apple-a18-pro",
+      "kind": "cpu",
+      "name": "Apple A18 Pro",
+      "score": 69.745,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:apple-m1",
+      "kind": "cpu",
+      "name": "Apple M1",
+      "score": 92.327,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 107
+    },
+    {
+      "id": "cpu:apple-m1-max",
+      "kind": "cpu",
+      "name": "Apple M1 Max",
+      "score": 205.938,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 56
+    },
+    {
+      "id": "cpu:apple-m1-pro",
+      "kind": "cpu",
+      "name": "Apple M1 Pro",
+      "score": 170.966,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 71
+    },
+    {
+      "id": "cpu:apple-m1-ultra",
+      "kind": "cpu",
+      "name": "Apple M1 Ultra",
+      "score": 422.402,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:apple-m2",
+      "kind": "cpu",
+      "name": "Apple M2",
+      "score": 107.227,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 55
+    },
+    {
+      "id": "cpu:apple-m2-max",
+      "kind": "cpu",
+      "name": "Apple M2 Max",
+      "score": 251.736,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 35
+    },
+    {
+      "id": "cpu:apple-m2-pro",
+      "kind": "cpu",
+      "name": "Apple M2 Pro",
+      "score": 202.698,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 30
+    },
+    {
+      "id": "cpu:apple-m2-ultra",
+      "kind": "cpu",
+      "name": "Apple M2 Ultra",
+      "score": 507.35,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:apple-m3",
+      "kind": "cpu",
+      "name": "Apple M3",
+      "score": 158.861,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 55
+    },
+    {
+      "id": "cpu:apple-m3-max",
+      "kind": "cpu",
+      "name": "Apple M3 Max",
+      "score": 353.7,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 45
+    },
+    {
+      "id": "cpu:apple-m3-pro",
+      "kind": "cpu",
+      "name": "Apple M3 Pro",
+      "score": 222.792,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 51
+    },
+    {
+      "id": "cpu:apple-m3-ultra",
+      "kind": "cpu",
+      "name": "Apple M3 Ultra",
+      "score": 695.335,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:apple-m4",
+      "kind": "cpu",
+      "name": "Apple M4",
+      "score": 233.437,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 141
+    },
+    {
+      "id": "cpu:apple-m4-max",
+      "kind": "cpu",
+      "name": "Apple M4 Max",
+      "score": 478.965,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 117
+    },
+    {
+      "id": "cpu:apple-m4-pro",
+      "kind": "cpu",
+      "name": "Apple M4 Pro",
+      "score": 341.638,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 206
+    },
+    {
+      "id": "cpu:apple-m5",
+      "kind": "cpu",
+      "name": "Apple M5",
+      "score": 248.189,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:apple-m5-pro",
+      "kind": "cpu",
+      "name": "Apple M5 Pro",
+      "score": 492.621,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:athlon-3000g-with-vega",
+      "kind": "cpu",
+      "name": "AMD Athlon 3000G with Radeon Vega Graphics",
+      "score": 29.6,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:bc-250",
+      "kind": "cpu",
+      "name": "AMD BC-250",
+      "score": 108.609,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:cc150",
+      "kind": "cpu",
+      "name": "Intel CC150 CPU @ 3.50GHz",
+      "score": 134.083,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-5-120u",
+      "kind": "cpu",
+      "name": "Intel Core 5 120U",
+      "score": 86.841,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:core-5-210h",
+      "kind": "cpu",
+      "name": "Intel Core 5 210H",
+      "score": 118.29,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-7-150u",
+      "kind": "cpu",
+      "name": "Intel Core 7 150U",
+      "score": 71.73,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i3-1005g1",
+      "kind": "cpu",
+      "name": "Intel Core i3-1005G1 CPU @ 1.20GHz",
+      "score": 13.883,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i3-10100",
+      "kind": "cpu",
+      "name": "Intel Core i3-10100 CPU @ 3.60GHz",
+      "score": 68.386,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i3-10100f",
+      "kind": "cpu",
+      "name": "Intel Core i3-10100F CPU @ 3.60GHz",
+      "score": 72.153,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:core-i3-1115g4",
+      "kind": "cpu",
+      "name": "Intel Core i3-1115G4 @ 3.00GHz",
+      "score": 26.404,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i3-12100f",
+      "kind": "cpu",
+      "name": "Intel Core i3-12100F",
+      "score": 103.238,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i3-1215u",
+      "kind": "cpu",
+      "name": "Intel Core i3-1215U",
+      "score": 58.439,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i3-6100",
+      "kind": "cpu",
+      "name": "Intel Core i3-6100 CPU @ 3.70GHz",
+      "score": 22.861,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i3-6100u",
+      "kind": "cpu",
+      "name": "Intel Core i3-6100U CPU @ 2.30GHz",
+      "score": 16.528,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i3-8100",
+      "kind": "cpu",
+      "name": "Intel Core i3-8100 CPU @ 3.60GHz",
+      "score": 39.029,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i3-9100f",
+      "kind": "cpu",
+      "name": "Intel Core i3-9100F CPU @ 3.60GHz",
+      "score": 48.224,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i3-n305",
+      "kind": "cpu",
+      "name": "Intel Core i3-N305",
+      "score": 30.99,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-10210u",
+      "kind": "cpu",
+      "name": "Intel Core i5-10210U CPU @ 1.60GHz",
+      "score": 29.05,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 16
+    },
+    {
+      "id": "cpu:core-i5-10300h",
+      "kind": "cpu",
+      "name": "Intel Core i5-10300H CPU @ 2.50GHz",
+      "score": 62.506,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:core-i5-1030ng7",
+      "kind": "cpu",
+      "name": "Intel Core i5-1030NG7 CPU @ 1.10GHz",
+      "score": 37.036,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-1035g1",
+      "kind": "cpu",
+      "name": "Intel Core i5-1035G1 CPU @ 1.00GHz",
+      "score": 31.599,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:core-i5-1038ng7",
+      "kind": "cpu",
+      "name": "Intel Core i5-1038NG7 CPU @ 2.00GHz",
+      "score": 55.552,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:core-i5-10400",
+      "kind": "cpu",
+      "name": "Intel Core i5-10400 CPU @ 2.90GHz",
+      "score": 106.254,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i5-10400f",
+      "kind": "cpu",
+      "name": "Intel Core i5-10400F CPU @ 2.90GHz",
+      "score": 104.853,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 23
+    },
+    {
+      "id": "cpu:core-i5-10500",
+      "kind": "cpu",
+      "name": "Intel Core i5-10500 CPU @ 3.10GHz",
+      "score": 134.101,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-10600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-10600K CPU @ 4.10GHz",
+      "score": 123.666,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i5-10600kf",
+      "kind": "cpu",
+      "name": "Intel Core i5-10600KF CPU @ 4.10GHz",
+      "score": 109.163,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i5-11300h",
+      "kind": "cpu",
+      "name": "Intel Core i5-11300H @ 3.10GHz",
+      "score": 48.259,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-1135g7",
+      "kind": "cpu",
+      "name": "Intel Core i5-1135G7 @ 2.40GHz",
+      "score": 45.794,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 28
+    },
+    {
+      "id": "cpu:core-i5-11400",
+      "kind": "cpu",
+      "name": "Intel Core i5-11400 @ 2.60GHz",
+      "score": 111.798,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:core-i5-11400f",
+      "kind": "cpu",
+      "name": "Intel Core i5-11400F @ 2.60GHz",
+      "score": 125.585,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 26
+    },
+    {
+      "id": "cpu:core-i5-11400h",
+      "kind": "cpu",
+      "name": "Intel Core i5-11400H @ 2.70GHz",
+      "score": 93.688,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 30
+    },
+    {
+      "id": "cpu:core-i5-1145g7",
+      "kind": "cpu",
+      "name": "Intel Core i5-1145G7 @ 2.60GHz",
+      "score": 47.176,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i5-11600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-11600K @ 3.90GHz",
+      "score": 141.056,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-11600kf",
+      "kind": "cpu",
+      "name": "Intel Core i5-11600KF @ 3.90GHz",
+      "score": 131.283,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-1235u",
+      "kind": "cpu",
+      "name": "Intel Core i5-1235U",
+      "score": 69.67,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 33
+    },
+    {
+      "id": "cpu:core-i5-12400",
+      "kind": "cpu",
+      "name": "Intel Core i5-12400",
+      "score": 150.06,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 22
+    },
+    {
+      "id": "cpu:core-i5-12400f",
+      "kind": "cpu",
+      "name": "Intel Core i5-12400F",
+      "score": 149.991,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 81,
+      "cores": 6,
+      "ghz": 2.5
+    },
+    {
+      "id": "cpu:core-i5-1240p",
+      "kind": "cpu",
+      "name": "Intel Core i5-1240P",
+      "score": 95.407,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i5-12450h",
+      "kind": "cpu",
+      "name": "Intel Core i5-12450H",
+      "score": 107.042,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 38
+    },
+    {
+      "id": "cpu:core-i5-12450hx",
+      "kind": "cpu",
+      "name": "Intel Core i5-12450HX",
+      "score": 122.416,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 21
+    },
+    {
+      "id": "cpu:core-i5-1245u",
+      "kind": "cpu",
+      "name": "Intel Core i5-1245U",
+      "score": 105.929,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-12500h",
+      "kind": "cpu",
+      "name": "Intel Core i5-12500H",
+      "score": 148.126,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 24
+    },
+    {
+      "id": "cpu:core-i5-12600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-12600K",
+      "score": 213.023,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 40
+    },
+    {
+      "id": "cpu:core-i5-12600kf",
+      "kind": "cpu",
+      "name": "Intel Core i5-12600KF",
+      "score": 208.214,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i5-1335u",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-1335U",
+      "score": 53.362,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i5-13400",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13400",
+      "score": 178.151,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i5-13400f",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13400F",
+      "score": 185.752,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 23
+    },
+    {
+      "id": "cpu:core-i5-13420h",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13420H",
+      "score": 119.863,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 65
+    },
+    {
+      "id": "cpu:core-i5-13450hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13450HX",
+      "score": 187.499,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 23
+    },
+    {
+      "id": "cpu:core-i5-13500",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13500",
+      "score": 219.045,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:core-i5-13500h",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13500H",
+      "score": 136.31,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:core-i5-13500hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13500HX",
+      "score": 139.907,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-13600k",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13600K",
+      "score": 289.125,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 28
+    },
+    {
+      "id": "cpu:core-i5-13600kf",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i5-13600KF",
+      "score": 280.355,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 38
+    },
+    {
+      "id": "cpu:core-i5-14400",
+      "kind": "cpu",
+      "name": "Intel Core i5-14400",
+      "score": 202.27,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i5-14400f",
+      "kind": "cpu",
+      "name": "Intel Core i5-14400F",
+      "score": 184.436,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:core-i5-14500",
+      "kind": "cpu",
+      "name": "Intel Core i5-14500",
+      "score": 207.902,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-14600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-14600K",
+      "score": 300.56,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 35
+    },
+    {
+      "id": "cpu:core-i5-14600kf",
+      "kind": "cpu",
+      "name": "Intel Core i5-14600KF",
+      "score": 294.048,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 43
+    },
+    {
+      "id": "cpu:core-i5-2410m",
+      "kind": "cpu",
+      "name": "Intel Core i5-2410M CPU @ 2.30GHz",
+      "score": 12.134,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-3210m",
+      "kind": "cpu",
+      "name": "Intel Core i5-3210M CPU @ 2.50GHz",
+      "score": 17.244,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-3330",
+      "kind": "cpu",
+      "name": "Intel Core i5-3330 CPU @ 3.00GHz",
+      "score": 28.425,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i5-3337u",
+      "kind": "cpu",
+      "name": "Intel Core i5-3337U CPU @ 1.80GHz",
+      "score": 9.96,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-3470",
+      "kind": "cpu",
+      "name": "Intel Core i5-3470 CPU @ 3.20GHz",
+      "score": 31.873,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-3570",
+      "kind": "cpu",
+      "name": "Intel Core i5-3570 CPU @ 3.40GHz",
+      "score": 40.068,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:core-i5-3570k",
+      "kind": "cpu",
+      "name": "Intel Core i5-3570K CPU @ 3.40GHz",
+      "score": 38.255,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i5-4210u",
+      "kind": "cpu",
+      "name": "Intel Core i5-4210U CPU @ 1.70GHz",
+      "score": 21.894,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-4300m",
+      "kind": "cpu",
+      "name": "Intel Core i5-4300M CPU @ 2.60GHz",
+      "score": 16.6,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-4460",
+      "kind": "cpu",
+      "name": "Intel Core i5-4460  CPU @ 3.20GHz",
+      "score": 36.582,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i5-4570",
+      "kind": "cpu",
+      "name": "Intel Core i5-4570 CPU @ 3.20GHz",
+      "score": 38.143,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i5-4590",
+      "kind": "cpu",
+      "name": "Intel Core i5-4590 CPU @ 3.30GHz",
+      "score": 36.652,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-4670",
+      "kind": "cpu",
+      "name": "Intel Core i5-4670 CPU @ 3.40GHz",
+      "score": 38.88,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-4690k",
+      "kind": "cpu",
+      "name": "Intel Core i5-4690K CPU @ 3.50GHz",
+      "score": 53.058,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-5350u",
+      "kind": "cpu",
+      "name": "Intel Core i5-5350U CPU @ 1.80GHz",
+      "score": 20.491,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-6200u",
+      "kind": "cpu",
+      "name": "Intel Core i5-6200U CPU @ 2.30GHz",
+      "score": 21.478,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i5-6300u",
+      "kind": "cpu",
+      "name": "Intel Core i5-6300U CPU @ 2.40GHz",
+      "score": 21.132,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i5-6400",
+      "kind": "cpu",
+      "name": "Intel Core i5-6400 CPU @ 2.70GHz",
+      "score": 38.156,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i5-6440hq",
+      "kind": "cpu",
+      "name": "Intel Core i5-6440HQ CPU @ 2.60GHz",
+      "score": 43.323,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-6500",
+      "kind": "cpu",
+      "name": "Intel Core i5-6500 CPU @ 3.20GHz",
+      "score": 40.959,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-6600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-6600K CPU @ 3.50GHz",
+      "score": 53.246,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-7200u",
+      "kind": "cpu",
+      "name": "Intel Core i5-7200U CPU @ 2.50GHz",
+      "score": 23.651,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:core-i5-7300u",
+      "kind": "cpu",
+      "name": "Intel Core i5-7300U CPU @ 2.60GHz",
+      "score": 21.039,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-7360u",
+      "kind": "cpu",
+      "name": "Intel Core i5-7360U CPU @ 2.30GHz",
+      "score": 30.667,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i5-7400",
+      "kind": "cpu",
+      "name": "Intel Core i5-7400 CPU @ 3.00GHz",
+      "score": 43.52,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i5-7500",
+      "kind": "cpu",
+      "name": "Intel Core i5-7500 CPU @ 3.40GHz",
+      "score": 46.31,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-7600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-7600K CPU @ 3.80GHz",
+      "score": 61.334,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i5-8250u",
+      "kind": "cpu",
+      "name": "Intel Core i5-8250U CPU @ 1.60GHz",
+      "score": 29.933,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 23
+    },
+    {
+      "id": "cpu:core-i5-8257u",
+      "kind": "cpu",
+      "name": "Intel Core i5-8257U CPU @ 1.40GHz",
+      "score": 51.955,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i5-8259u",
+      "kind": "cpu",
+      "name": "Intel Core i5-8259U CPU @ 2.30GHz",
+      "score": 49.265,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-8265u",
+      "kind": "cpu",
+      "name": "Intel Core i5-8265U CPU @ 1.60GHz",
+      "score": 36.657,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i5-8279u",
+      "kind": "cpu",
+      "name": "Intel Core i5-8279U CPU @ 2.40GHz",
+      "score": 43.318,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-8300h",
+      "kind": "cpu",
+      "name": "Intel Core i5-8300H CPU @ 2.30GHz",
+      "score": 57.016,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i5-8350u",
+      "kind": "cpu",
+      "name": "Intel Core i5-8350U CPU @ 1.70GHz",
+      "score": 41.512,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:core-i5-8365u",
+      "kind": "cpu",
+      "name": "Intel Core i5-8365U CPU @ 1.60GHz",
+      "score": 39.82,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-8400",
+      "kind": "cpu",
+      "name": "Intel Core i5-8400",
+      "score": 71.651,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11,
+      "cores": 6,
+      "ghz": 2.8
+    },
+    {
+      "id": "cpu:core-i5-8500",
+      "kind": "cpu",
+      "name": "Intel Core i5-8500 CPU @ 3.00GHz",
+      "score": 84.099,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i5-8500b",
+      "kind": "cpu",
+      "name": "Intel Core i5-8500B CPU @ 3.00GHz",
+      "score": 79.759,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i5-8600",
+      "kind": "cpu",
+      "name": "Intel Core i5-8600 CPU @ 3.10GHz",
+      "score": 79.861,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i5-8600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-8600K CPU @ 3.60GHz",
+      "score": 85.404,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:core-i5-9300h",
+      "kind": "cpu",
+      "name": "Intel Core i5-9300H CPU @ 2.40GHz",
+      "score": 60.247,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i5-9400",
+      "kind": "cpu",
+      "name": "Intel Core i5-9400 CPU @ 2.90GHz",
+      "score": 72.15,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i5-9400f",
+      "kind": "cpu",
+      "name": "Intel Core i5-9400F CPU @ 2.90GHz",
+      "score": 66.036,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:core-i5-9600k",
+      "kind": "cpu",
+      "name": "Intel Core i5-9600K CPU @ 3.70GHz",
+      "score": 87.207,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 21
+    },
+    {
+      "id": "cpu:core-i5-9600kf",
+      "kind": "cpu",
+      "name": "Intel Core i5-9600KF CPU @ 3.70GHz",
+      "score": 90.898,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 19
+    },
+    {
+      "id": "cpu:core-i7-10510u",
+      "kind": "cpu",
+      "name": "Intel Core i7-10510U CPU @ 1.80GHz",
+      "score": 39.067,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:core-i7-10610u",
+      "kind": "cpu",
+      "name": "Intel Core i7-10610U CPU @ 1.80GHz",
+      "score": 37.464,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-1065g7",
+      "kind": "cpu",
+      "name": "Intel Core i7-1065G7 CPU @ 1.30GHz",
+      "score": 38.188,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:core-i7-1068ng7",
+      "kind": "cpu",
+      "name": "Intel Core i7-1068NG7 CPU @ 2.30GHz",
+      "score": 66.171,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i7-10700",
+      "kind": "cpu",
+      "name": "Intel Core i7-10700 CPU @ 2.90GHz",
+      "score": 127.655,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i7-10700f",
+      "kind": "cpu",
+      "name": "Intel Core i7-10700F CPU @ 2.90GHz",
+      "score": 131.933,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i7-10700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-10700K CPU @ 3.80GHz",
+      "score": 164.834,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 33
+    },
+    {
+      "id": "cpu:core-i7-10700kf",
+      "kind": "cpu",
+      "name": "Intel Core i7-10700KF CPU @ 3.80GHz",
+      "score": 165.62,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i7-10700t",
+      "kind": "cpu",
+      "name": "Intel Core i7-10700T CPU @ 2.00GHz",
+      "score": 92.594,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-10750h",
+      "kind": "cpu",
+      "name": "Intel Core i7-10750H CPU @ 2.60GHz",
+      "score": 88.813,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 28
+    },
+    {
+      "id": "cpu:core-i7-10850h",
+      "kind": "cpu",
+      "name": "Intel Core i7-10850H CPU @ 2.70GHz",
+      "score": 92.731,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i7-10870h",
+      "kind": "cpu",
+      "name": "Intel Core i7-10870H CPU @ 2.20GHz",
+      "score": 114.152,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i7-10875h",
+      "kind": "cpu",
+      "name": "Intel Core i7-10875H CPU @ 2.30GHz",
+      "score": 110.387,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:core-i7-11370h",
+      "kind": "cpu",
+      "name": "Intel Core i7-11370H @ 3.30GHz",
+      "score": 66.448,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i7-1165g7",
+      "kind": "cpu",
+      "name": "Intel Core i7-1165G7 @ 2.80GHz",
+      "score": 52.363,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 40
+    },
+    {
+      "id": "cpu:core-i7-11700",
+      "kind": "cpu",
+      "name": "Intel Core i7-11700 @ 2.50GHz",
+      "score": 179.331,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-11700f",
+      "kind": "cpu",
+      "name": "Intel Core i7-11700F @ 2.50GHz",
+      "score": 164.819,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:core-i7-11700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-11700K @ 3.60GHz",
+      "score": 185.731,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 19
+    },
+    {
+      "id": "cpu:core-i7-11700kf",
+      "kind": "cpu",
+      "name": "Intel Core i7-11700KF @ 3.60GHz",
+      "score": 180.508,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-11800h",
+      "kind": "cpu",
+      "name": "Intel Core i7-11800H @ 2.30GHz",
+      "score": 137.523,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 51
+    },
+    {
+      "id": "cpu:core-i7-11850h",
+      "kind": "cpu",
+      "name": "Intel Core i7-11850H @ 2.50GHz",
+      "score": 138.5,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i7-1185g7",
+      "kind": "cpu",
+      "name": "Intel Core i7-1185G7 @ 3.00GHz",
+      "score": 53.864,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:core-i7-1255u",
+      "kind": "cpu",
+      "name": "Intel Core i7-1255U",
+      "score": 72.097,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 25
+    },
+    {
+      "id": "cpu:core-i7-1260p",
+      "kind": "cpu",
+      "name": "Intel Core i7-1260P",
+      "score": 76.346,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:core-i7-12650h",
+      "kind": "cpu",
+      "name": "Intel Core i7-12650H",
+      "score": 141.005,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 19
+    },
+    {
+      "id": "cpu:core-i7-12700",
+      "kind": "cpu",
+      "name": "Intel Core i7-12700",
+      "score": 214.262,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 12
+    },
+    {
+      "id": "cpu:core-i7-12700f",
+      "kind": "cpu",
+      "name": "Intel Core i7-12700F",
+      "score": 234.358,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:core-i7-12700h",
+      "kind": "cpu",
+      "name": "Intel Core i7-12700H",
+      "score": 178.304,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 48
+    },
+    {
+      "id": "cpu:core-i7-12700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-12700K",
+      "score": 273.894,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 71
+    },
+    {
+      "id": "cpu:core-i7-12700kf",
+      "kind": "cpu",
+      "name": "Intel Core i7-12700KF",
+      "score": 276.469,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 56
+    },
+    {
+      "id": "cpu:core-i7-12800h",
+      "kind": "cpu",
+      "name": "Intel Core i7-12800H",
+      "score": 160.57,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-1355u",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-1355U",
+      "score": 85.339,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 16
+    },
+    {
+      "id": "cpu:core-i7-1360p",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-1360P",
+      "score": 94.798,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i7-13620h",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13620H",
+      "score": 143.972,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 59
+    },
+    {
+      "id": "cpu:core-i7-13650hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13650HX",
+      "score": 215.781,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 38
+    },
+    {
+      "id": "cpu:core-i7-13700",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13700",
+      "score": 346.274,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i7-13700f",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13700F",
+      "score": 274.197,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:core-i7-13700h",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13700H",
+      "score": 162.305,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 27
+    },
+    {
+      "id": "cpu:core-i7-13700hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13700HX",
+      "score": 210.855,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 26
+    },
+    {
+      "id": "cpu:core-i7-13700k",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13700K",
+      "score": 357.149,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 87
+    },
+    {
+      "id": "cpu:core-i7-13700kf",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13700KF",
+      "score": 368.061,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 32
+    },
+    {
+      "id": "cpu:core-i7-13800h",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13800H",
+      "score": 191.739,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-13850hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i7-13850HX",
+      "score": 265.001,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i7-14650hx",
+      "kind": "cpu",
+      "name": "Intel Core i7-14650HX",
+      "score": 202.499,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i7-14700",
+      "kind": "cpu",
+      "name": "Intel Core i7-14700",
+      "score": 261.584,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 20
+    },
+    {
+      "id": "cpu:core-i7-14700f",
+      "kind": "cpu",
+      "name": "Intel Core i7-14700F",
+      "score": 278.984,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 39
+    },
+    {
+      "id": "cpu:core-i7-14700hx",
+      "kind": "cpu",
+      "name": "Intel Core i7-14700HX",
+      "score": 274.202,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 16
+    },
+    {
+      "id": "cpu:core-i7-14700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-14700K",
+      "score": 428.836,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 87
+    },
+    {
+      "id": "cpu:core-i7-14700kf",
+      "kind": "cpu",
+      "name": "Intel Core i7-14700KF",
+      "score": 433.598,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 126
+    },
+    {
+      "id": "cpu:core-i7-2600",
+      "kind": "cpu",
+      "name": "Intel Core i7-2600 CPU @ 3.40GHz",
+      "score": 40.583,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i7-2600k",
+      "kind": "cpu",
+      "name": "Intel Core i7-2600K CPU @ 3.40GHz",
+      "score": 44.76,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i7-3615qm",
+      "kind": "cpu",
+      "name": "Intel Core i7-3615QM CPU @ 2.30GHz",
+      "score": 36.838,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i7-3630qm",
+      "kind": "cpu",
+      "name": "Intel Core i7-3630QM CPU @ 2.40GHz",
+      "score": 35.862,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i7-3770",
+      "kind": "cpu",
+      "name": "Intel Core i7-3770 CPU @ 3.40GHz",
+      "score": 47.024,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 29
+    },
+    {
+      "id": "cpu:core-i7-3770k",
+      "kind": "cpu",
+      "name": "Intel Core i7-3770K CPU @ 3.50GHz",
+      "score": 52.13,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-4710mq",
+      "kind": "cpu",
+      "name": "Intel Core i7-4710MQ CPU @ 2.50GHz",
+      "score": 43.318,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:core-i7-4720hq",
+      "kind": "cpu",
+      "name": "Intel Core i7-4720HQ CPU @ 2.60GHz",
+      "score": 41.459,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-4770",
+      "kind": "cpu",
+      "name": "Intel Core i7-4770 CPU @ 3.40GHz",
+      "score": 54.84,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i7-4770k",
+      "kind": "cpu",
+      "name": "Intel Core i7-4770K CPU @ 3.50GHz",
+      "score": 58.075,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i7-4790",
+      "kind": "cpu",
+      "name": "Intel Core i7-4790 CPU @ 3.60GHz",
+      "score": 60.245,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 16
+    },
+    {
+      "id": "cpu:core-i7-4790k",
+      "kind": "cpu",
+      "name": "Intel Core i7-4790K CPU @ 4.00GHz",
+      "score": 69.7,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 33
+    },
+    {
+      "id": "cpu:core-i7-4870hq",
+      "kind": "cpu",
+      "name": "Intel Core i7-4870HQ CPU @ 2.50GHz",
+      "score": 55.155,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-4980hq",
+      "kind": "cpu",
+      "name": "Intel Core i7-4980HQ CPU @ 2.80GHz",
+      "score": 61.473,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-5820k",
+      "kind": "cpu",
+      "name": "Intel Core i7-5820K CPU @ 3.30GHz",
+      "score": 96.438,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:core-i7-6500u",
+      "kind": "cpu",
+      "name": "Intel Core i7-6500U CPU @ 2.50GHz",
+      "score": 26.16,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-6600u",
+      "kind": "cpu",
+      "name": "Intel Core i7-6600U CPU @ 2.60GHz",
+      "score": 18.361,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:core-i7-6700",
+      "kind": "cpu",
+      "name": "Intel Core i7-6700 CPU @ 3.40GHz",
+      "score": 66.136,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:core-i7-6700hq",
+      "kind": "cpu",
+      "name": "Intel Core i7-6700HQ CPU @ 2.60GHz",
+      "score": 55.545,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:core-i7-6700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-6700K CPU @ 4.00GHz",
+      "score": 77.679,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i7-6800k",
+      "kind": "cpu",
+      "name": "Intel Core i7-6800K CPU @ 3.40GHz",
+      "score": 90.242,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i7-6820hq",
+      "kind": "cpu",
+      "name": "Intel Core i7-6820HQ CPU @ 2.70GHz",
+      "score": 60.229,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i7-6850k",
+      "kind": "cpu",
+      "name": "Intel Core i7-6850K CPU @ 3.60GHz",
+      "score": 103.257,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i7-7500u",
+      "kind": "cpu",
+      "name": "Intel Core i7-7500U CPU @ 2.70GHz",
+      "score": 22.242,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-7600u",
+      "kind": "cpu",
+      "name": "Intel Core i7-7600U CPU @ 2.80GHz",
+      "score": 23.301,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-7700",
+      "kind": "cpu",
+      "name": "Intel Core i7-7700 CPU @ 3.60GHz",
+      "score": 68.916,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i7-7700hq",
+      "kind": "cpu",
+      "name": "Intel Core i7-7700HQ CPU @ 2.80GHz",
+      "score": 55.426,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 28
+    },
+    {
+      "id": "cpu:core-i7-7700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-7700K CPU @ 4.20GHz",
+      "score": 80.731,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 26
+    },
+    {
+      "id": "cpu:core-i7-7820x",
+      "kind": "cpu",
+      "name": "Intel Core i7-7820X CPU @ 3.60GHz",
+      "score": 170.628,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 19
+    },
+    {
+      "id": "cpu:core-i7-8086k",
+      "kind": "cpu",
+      "name": "Intel Core i7-8086K CPU @ 4.00GHz",
+      "score": 109.254,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i7-8550u",
+      "kind": "cpu",
+      "name": "Intel Core i7-8550U CPU @ 1.80GHz",
+      "score": 39.343,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i7-8565u",
+      "kind": "cpu",
+      "name": "Intel Core i7-8565U CPU @ 1.80GHz",
+      "score": 35.05,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i7-8650u",
+      "kind": "cpu",
+      "name": "Intel Core i7-8650U CPU @ 1.90GHz",
+      "score": 45.695,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i7-8665u",
+      "kind": "cpu",
+      "name": "Intel Core i7-8665U CPU @ 1.90GHz",
+      "score": 41.704,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-8700",
+      "kind": "cpu",
+      "name": "Intel Core i7-8700 CPU @ 3.20GHz",
+      "score": 102.597,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 36
+    },
+    {
+      "id": "cpu:core-i7-8700b",
+      "kind": "cpu",
+      "name": "Intel Core i7-8700B CPU @ 3.20GHz",
+      "score": 99.474,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-8700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-8700K CPU @ 3.70GHz",
+      "score": 117.58,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 39
+    },
+    {
+      "id": "cpu:core-i7-8705g",
+      "kind": "cpu",
+      "name": "Intel Core i7-8705G CPU @ 3.10GHz",
+      "score": 56.608,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i7-8750h",
+      "kind": "cpu",
+      "name": "Intel Core i7-8750H CPU @ 2.20GHz",
+      "score": 77.066,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 26
+    },
+    {
+      "id": "cpu:core-i7-8850h",
+      "kind": "cpu",
+      "name": "Intel Core i7-8850H CPU @ 2.60GHz",
+      "score": 73.897,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 21
+    },
+    {
+      "id": "cpu:core-i7-9700",
+      "kind": "cpu",
+      "name": "Intel Core i7-9700 CPU @ 3.00GHz",
+      "score": 106.64,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:core-i7-9700f",
+      "kind": "cpu",
+      "name": "Intel Core i7-9700F CPU @ 3.00GHz",
+      "score": 105.132,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i7-9700k",
+      "kind": "cpu",
+      "name": "Intel Core i7-9700K CPU @ 3.60GHz",
+      "score": 132.515,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 69
+    },
+    {
+      "id": "cpu:core-i7-9700kf",
+      "kind": "cpu",
+      "name": "Intel Core i7-9700KF CPU @ 3.60GHz",
+      "score": 115.573,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i7-9750h",
+      "kind": "cpu",
+      "name": "Intel Core i7-9750H CPU @ 2.60GHz",
+      "score": 99.963,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 145
+    },
+    {
+      "id": "cpu:core-i7-9850h",
+      "kind": "cpu",
+      "name": "Intel Core i7-9850H CPU @ 2.60GHz",
+      "score": 69.448,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-i9-10850k",
+      "kind": "cpu",
+      "name": "Intel Core i9-10850K CPU @ 3.60GHz",
+      "score": 218.858,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 40
+    },
+    {
+      "id": "cpu:core-i9-10885h",
+      "kind": "cpu",
+      "name": "Intel Core i9-10885H CPU @ 2.40GHz",
+      "score": 91.622,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:core-i9-10900",
+      "kind": "cpu",
+      "name": "Intel Core i9-10900 CPU @ 2.80GHz",
+      "score": 146.885,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-10900f",
+      "kind": "cpu",
+      "name": "Intel Core i9-10900F CPU @ 2.80GHz",
+      "score": 160.758,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i9-10900k",
+      "kind": "cpu",
+      "name": "Intel Core i9-10900K CPU @ 3.70GHz",
+      "score": 207.221,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 34
+    },
+    {
+      "id": "cpu:core-i9-10900kf",
+      "kind": "cpu",
+      "name": "Intel Core i9-10900KF CPU @ 3.70GHz",
+      "score": 197.494,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:core-i9-10900x",
+      "kind": "cpu",
+      "name": "Intel Core i9-10900X CPU @ 3.70GHz",
+      "score": 171.64,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-10910",
+      "kind": "cpu",
+      "name": "Intel Core i9-10910 CPU @ 3.60GHz",
+      "score": 213.583,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i9-10980hk",
+      "kind": "cpu",
+      "name": "Intel Core i9-10980HK CPU @ 2.40GHz",
+      "score": 94.68,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-i9-10980xe",
+      "kind": "cpu",
+      "name": "Intel Core i9-10980XE CPU @ 3.00GHz",
+      "score": 336.41,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i9-11900h",
+      "kind": "cpu",
+      "name": "Intel Core i9-11900H @ 2.50GHz",
+      "score": 126.879,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-11900k",
+      "kind": "cpu",
+      "name": "Intel Core i9-11900K @ 3.50GHz",
+      "score": 218.944,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 20
+    },
+    {
+      "id": "cpu:core-i9-11900kf",
+      "kind": "cpu",
+      "name": "Intel Core i9-11900KF @ 3.50GHz",
+      "score": 193.631,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 16
+    },
+    {
+      "id": "cpu:core-i9-11950h",
+      "kind": "cpu",
+      "name": "Intel Core i9-11950H @ 2.60GHz",
+      "score": 134.441,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i9-12900",
+      "kind": "cpu",
+      "name": "Intel Core i9-12900",
+      "score": 220.862,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-12900f",
+      "kind": "cpu",
+      "name": "Intel Core i9-12900F",
+      "score": 309.98,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-12900h",
+      "kind": "cpu",
+      "name": "Intel Core i9-12900H",
+      "score": 207.208,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:core-i9-12900hx",
+      "kind": "cpu",
+      "name": "Intel Core i9-12900HX",
+      "score": 218.081,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-i9-12900k",
+      "kind": "cpu",
+      "name": "Intel Core i9-12900K",
+      "score": 331.453,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 53
+    },
+    {
+      "id": "cpu:core-i9-12900kf",
+      "kind": "cpu",
+      "name": "Intel Core i9-12900KF",
+      "score": 329.541,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:core-i9-12900ks",
+      "kind": "cpu",
+      "name": "Intel Core i9-12900KS",
+      "score": 344.857,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-12950hx",
+      "kind": "cpu",
+      "name": "Intel Core i9-12950HX",
+      "score": 215.269,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i9-13900",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13900",
+      "score": 289.84,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-13900f",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13900F",
+      "score": 423.011,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-13900h",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13900H",
+      "score": 206.529,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 50
+    },
+    {
+      "id": "cpu:core-i9-13900hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13900HX",
+      "score": 294.249,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 63
+    },
+    {
+      "id": "cpu:core-i9-13900k",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13900K",
+      "score": 468.628,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 129
+    },
+    {
+      "id": "cpu:core-i9-13900kf",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13900KF",
+      "score": 476.794,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 24
+    },
+    {
+      "id": "cpu:core-i9-13900ks",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13900KS",
+      "score": 475.469,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:core-i9-13950hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13950HX",
+      "score": 304.08,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:core-i9-13980hx",
+      "kind": "cpu",
+      "name": "13th Gen Intel Core i9-13980HX",
+      "score": 321.02,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 45
+    },
+    {
+      "id": "cpu:core-i9-14900f",
+      "kind": "cpu",
+      "name": "Intel Core i9-14900F",
+      "score": 292.569,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:core-i9-14900hx",
+      "kind": "cpu",
+      "name": "Intel Core i9-14900HX",
+      "score": 335.138,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 127
+    },
+    {
+      "id": "cpu:core-i9-14900k",
+      "kind": "cpu",
+      "name": "Intel Core i9-14900K",
+      "score": 497.787,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 440
+    },
+    {
+      "id": "cpu:core-i9-14900kf",
+      "kind": "cpu",
+      "name": "Intel Core i9-14900KF",
+      "score": 468.193,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 98
+    },
+    {
+      "id": "cpu:core-i9-14900ks",
+      "kind": "cpu",
+      "name": "Intel Core i9-14900KS",
+      "score": 518.346,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 84
+    },
+    {
+      "id": "cpu:core-i9-7900x",
+      "kind": "cpu",
+      "name": "Intel Core i9-7900X CPU @ 3.30GHz",
+      "score": 178.606,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-i9-7980xe",
+      "kind": "cpu",
+      "name": "Intel Core i9-7980XE CPU @ 2.60GHz",
+      "score": 411.033,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:core-i9-9880h",
+      "kind": "cpu",
+      "name": "Intel Core i9-9880H CPU @ 2.30GHz",
+      "score": 125.133,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:core-i9-9900k",
+      "kind": "cpu",
+      "name": "Intel Core i9-9900K CPU @ 3.60GHz",
+      "score": 166.086,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 91
+    },
+    {
+      "id": "cpu:core-i9-9900kf",
+      "kind": "cpu",
+      "name": "Intel Core i9-9900KF CPU @ 3.60GHz",
+      "score": 143.476,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-i9-9980hk",
+      "kind": "cpu",
+      "name": "Intel Core i9-9980HK CPU @ 2.40GHz",
+      "score": 142.245,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 23
+    },
+    {
+      "id": "cpu:core-ultra-5-125h",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 5 125H",
+      "score": 138.916,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:core-ultra-5-125u",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 5 125U",
+      "score": 86.967,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:core-ultra-5-245k",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 5 245K",
+      "score": 313.448,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:core-ultra-5-245kf",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 5 245KF",
+      "score": 315.309,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-ultra-5-250k-plus",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 5 250K Plus",
+      "score": 370.186,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:core-ultra-7-155h",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 7 155H",
+      "score": 148.116,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 71
+    },
+    {
+      "id": "cpu:core-ultra-7-155u",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 7 155U",
+      "score": 89.256,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-ultra-7-165h",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 7 165H",
+      "score": 203.124,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:core-ultra-7-256v",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 7 256V",
+      "score": 115.618,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:core-ultra-7-258v",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 7 258V",
+      "score": 130.82,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 21
+    },
+    {
+      "id": "cpu:core-ultra-7-265k",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 7 265K",
+      "score": 459.875,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 111
+    },
+    {
+      "id": "cpu:core-ultra-7-265kf",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 7 265KF",
+      "score": 457.946,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:core-ultra-9-185h",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 9 185H",
+      "score": 204.873,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 52
+    },
+    {
+      "id": "cpu:core-ultra-9-285h",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 9 285H",
+      "score": 224.789,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:core-ultra-9-285k",
+      "kind": "cpu",
+      "name": "Intel Core Ultra 9 285K",
+      "score": 543.273,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 88
+    },
+    {
+      "id": "cpu:custom-apu-0405",
+      "kind": "cpu",
+      "name": "AMD Custom APU 0405",
+      "score": 64.183,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:epyc-7763",
+      "kind": "cpu",
+      "name": "AMD EPYC 7763 64-Core Processor",
+      "score": 1284.109,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:epyc-7b13",
+      "kind": "cpu",
+      "name": "AMD EPYC 7B13 64-Core Processor",
+      "score": 1279.341,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:epyc-9354p",
+      "kind": "cpu",
+      "name": "AMD EPYC 9354P 32-Core Processor",
+      "score": 835.652,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:epyc-9684x",
+      "kind": "cpu",
+      "name": "AMD EPYC 9684X 96-Core Processor",
+      "score": 2701.09,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:fx-6300",
+      "kind": "cpu",
+      "name": "AMD FX(tm)-6300 Six-Core Processor",
+      "score": 28.147,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:fx-6350",
+      "kind": "cpu",
+      "name": "AMD FX(tm)-6350 Six-Core Processor",
+      "score": 28.142,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:fx-8350",
+      "kind": "cpu",
+      "name": "AMD FX(tm)-8350 Eight-Core Processor",
+      "score": 52.729,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:fx-9590",
+      "kind": "cpu",
+      "name": "AMD FX(tm)-9590 Eight-Core Processor",
+      "score": 13.963,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:genuine-0000",
+      "kind": "cpu",
+      "name": "Genuine Intel 0000",
+      "score": 365.378,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:n100",
+      "kind": "cpu",
+      "name": "Intel N100",
+      "score": 31.114,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:n150",
+      "kind": "cpu",
+      "name": "Intel N150",
+      "score": 30.422,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:n95",
+      "kind": "cpu",
+      "name": "Intel N95",
+      "score": 26.069,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:pentium-b960",
+      "kind": "cpu",
+      "name": "Intel Pentium CPU B960 @ 2.20GHz",
+      "score": 8.444,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-3-3100",
+      "kind": "cpu",
+      "name": "AMD Ryzen 3 3100 4-Core Processor",
+      "score": 91.633,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-3-3200g-with-vega",
+      "kind": "cpu",
+      "name": "AMD Ryzen 3 3200G with Radeon Vega Graphics",
+      "score": 44.94,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:ryzen-3-3200u-with-vega-laptop-gfx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx",
+      "score": 13.654,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-3-3250u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 3 3250U with Radeon Graphics",
+      "score": 15.613,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-3-5300u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 3 5300U with Radeon Graphics",
+      "score": 60.03,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-5-1500x-quad-core",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 1500X Quad-Core Processor",
+      "score": 61.6,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-5-1600",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 1600 Six-Core Processor",
+      "score": 87.38,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:ryzen-5-1600x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 1600X Six-Core Processor",
+      "score": 96.905,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:ryzen-5-2400g-with-vega",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 2400G with Radeon Vega Graphics",
+      "score": 61.176,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:ryzen-5-2500u-with-vega-laptop-gfx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 2500U with Radeon Vega Mobile Gfx",
+      "score": 38.643,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-5-2600",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 2600",
+      "score": 96.648,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 37,
+      "cores": 6,
+      "ghz": 3.4
+    },
+    {
+      "id": "cpu:ryzen-5-2600x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 2600X Six-Core Processor",
+      "score": 103.776,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:ryzen-5-3400g-with-vega",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 3400G with Radeon Vega Graphics",
+      "score": 64.99,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:ryzen-5-3400ge-with-vega",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 3400GE with Radeon Vega Graphics",
+      "score": 68.47,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-5-3500",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 3500 6-Core Processor",
+      "score": 77.341,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-5-3500u-with-vega-laptop-gfx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+      "score": 35.718,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-5-3550h-with-vega-laptop-gfx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 3550H with Radeon Vega Mobile Gfx",
+      "score": 53.402,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:ryzen-5-3600",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 3600 6-Core Processor",
+      "score": 124.082,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 120
+    },
+    {
+      "id": "cpu:ryzen-5-3600x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 3600X 6-Core Processor",
+      "score": 127.057,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 24
+    },
+    {
+      "id": "cpu:ryzen-5-4500",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 4500 6-Core Processor",
+      "score": 111.091,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:ryzen-5-4500u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 4500U with Radeon Graphics",
+      "score": 74.746,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-5-4600g",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 4600G with Radeon Graphics",
+      "score": 112.016,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:ryzen-5-4600h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 4600H with Radeon Graphics",
+      "score": 102.248,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:ryzen-5-5500",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5500",
+      "score": 125.58,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 58
+    },
+    {
+      "id": "cpu:ryzen-5-5500u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5500U with Radeon Graphics",
+      "score": 77.135,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:ryzen-5-5560u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5560U with Radeon Graphics",
+      "score": 117.633,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-5-5600",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5600",
+      "score": 142.417,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 83,
+      "cores": 6,
+      "ghz": 3.5
+    },
+    {
+      "id": "cpu:ryzen-5-5600g",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5600G with Radeon Graphics",
+      "score": 135.157,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 72
+    },
+    {
+      "id": "cpu:ryzen-5-5600gt",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5600GT with Radeon Graphics",
+      "score": 134.291,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:ryzen-5-5600h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5600H with Radeon Graphics",
+      "score": 107.43,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 30
+    },
+    {
+      "id": "cpu:ryzen-5-5600u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5600U with Radeon Graphics",
+      "score": 92.482,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-5-5600x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5600X 6-Core Processor",
+      "score": 141.451,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 214
+    },
+    {
+      "id": "cpu:ryzen-5-5600x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5600X3D 6-Core Processor",
+      "score": 151.755,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-5-5625u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 5625U with Radeon Graphics",
+      "score": 95.315,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:ryzen-5-6600h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 6600H with Radeon Graphics",
+      "score": 143.158,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-5-7500f",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7500F 6-Core Processor",
+      "score": 189.61,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 61
+    },
+    {
+      "id": "cpu:ryzen-5-7520u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7520U with Radeon Graphics",
+      "score": 58.622,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:ryzen-5-7530u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7530U with Radeon Graphics",
+      "score": 100.599,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-5-7535hs",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7535HS with Radeon Graphics",
+      "score": 95.136,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:ryzen-5-7600",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7600 6-Core Processor",
+      "score": 193.74,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 68
+    },
+    {
+      "id": "cpu:ryzen-5-7600x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7600X 6-Core Processor",
+      "score": 194.668,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 173
+    },
+    {
+      "id": "cpu:ryzen-5-7600x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7600X3D 6-Core Processor",
+      "score": 191.047,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:ryzen-5-7640hs-w-760m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 7640HS w/ Radeon 760M Graphics",
+      "score": 166.545,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-5-8400f",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 8400F 6-Core Processor",
+      "score": 173.644,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:ryzen-5-8500g-w-740m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 8500G w/ Radeon 740M Graphics",
+      "score": 189.779,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:ryzen-5-8600g-w-760m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+      "score": 173.007,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:ryzen-5-8645hs-w-760m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics",
+      "score": 159.125,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-5-9600x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 9600X 6-Core Processor",
+      "score": 219.199,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 46
+    },
+    {
+      "id": "cpu:ryzen-5-pro-2400ge-w-vega",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 PRO 2400GE w/ Radeon Vega Graphics",
+      "score": 61.355,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-5-pro-3500u-w-vega-laptop-gfx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 PRO 3500U w/ Radeon Vega Mobile Gfx",
+      "score": 48.259,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-5-pro-4650g",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 PRO 4650G with Radeon Graphics",
+      "score": 120.081,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-5-pro-4650u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 PRO 4650U with Radeon Graphics",
+      "score": 68.917,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-5-pro-6650u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 PRO 6650U with Radeon Graphics",
+      "score": 108.465,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-5-pro-7530u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 5 PRO 7530U with Radeon Graphics",
+      "score": 86.818,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-7-1700",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 1700 Eight-Core Processor",
+      "score": 113.922,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-7-1700x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 1700X Eight-Core Processor",
+      "score": 124.362,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:ryzen-7-1800x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 1800X Eight-Core Processor",
+      "score": 125.481,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-7-2700",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 2700 Eight-Core Processor",
+      "score": 121.142,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:ryzen-7-2700x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 2700X Eight-Core Processor",
+      "score": 141.249,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 40
+    },
+    {
+      "id": "cpu:ryzen-7-3700x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 3700X 8-Core Processor",
+      "score": 166.602,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 84
+    },
+    {
+      "id": "cpu:ryzen-7-3800x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 3800X 8-Core Processor",
+      "score": 175.65,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 36
+    },
+    {
+      "id": "cpu:ryzen-7-3800xt",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 3800XT 8-Core Processor",
+      "score": 180.52,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-7-4700u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 4700U with Radeon Graphics",
+      "score": 71.406,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-7-4800h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "score": 135.089,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 20
+    },
+    {
+      "id": "cpu:ryzen-7-5700",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5700",
+      "score": 177.715,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-7-5700g",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5700G with Radeon Graphics",
+      "score": 179.151,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 68
+    },
+    {
+      "id": "cpu:ryzen-7-5700u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5700U with Radeon Graphics",
+      "score": 115.527,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:ryzen-7-5700x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5700X 8-Core Processor",
+      "score": 200.701,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 347
+    },
+    {
+      "id": "cpu:ryzen-7-5700x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5700X3D 8-Core Processor",
+      "score": 186.545,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 196
+    },
+    {
+      "id": "cpu:ryzen-7-5800h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5800H with Radeon Graphics",
+      "score": 140.923,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 61
+    },
+    {
+      "id": "cpu:ryzen-7-5800hs",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5800HS with Radeon Graphics",
+      "score": 138.432,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-7-5800u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5800U with Radeon Graphics",
+      "score": 124.367,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-7-5800x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5800X 8-Core Processor",
+      "score": 199.829,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 237
+    },
+    {
+      "id": "cpu:ryzen-7-5800x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5800X3D 8-Core Processor",
+      "score": 197.349,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 88
+    },
+    {
+      "id": "cpu:ryzen-7-5800xt",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5800XT 8-Core Processor",
+      "score": 205.837,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 28
+    },
+    {
+      "id": "cpu:ryzen-7-5825u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 5825U with Radeon Graphics",
+      "score": 134.67,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 17
+    },
+    {
+      "id": "cpu:ryzen-7-6800h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 6800H with Radeon Graphics",
+      "score": 163.863,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-7-7435hs",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7435HS",
+      "score": 164.304,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 40
+    },
+    {
+      "id": "cpu:ryzen-7-7700",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7700 8-Core Processor",
+      "score": 255.233,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 79
+    },
+    {
+      "id": "cpu:ryzen-7-7700x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7700X 8-Core Processor",
+      "score": 269.483,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 155
+    },
+    {
+      "id": "cpu:ryzen-7-7730u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7730U with Radeon Graphics",
+      "score": 140.34,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:ryzen-7-7735hs",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "score": 159.681,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 31
+    },
+    {
+      "id": "cpu:ryzen-7-7745hx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7745HX with Radeon Graphics",
+      "score": 239.488,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:ryzen-7-7800x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7800X3D 8-Core Processor",
+      "score": 253.628,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 362
+    },
+    {
+      "id": "cpu:ryzen-7-7840hs-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+      "score": 206.01,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:ryzen-7-7840hs-with-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7840HS with Radeon 780M Graphics",
+      "score": 204.486,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-7-7840u-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 7840U w/ Radeon  780M Graphics",
+      "score": 148.506,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-7-8700f",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 8700F 8-Core Processor",
+      "score": 222.122,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 20
+    },
+    {
+      "id": "cpu:ryzen-7-8700g-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 8700G w/ Radeon 780M Graphics",
+      "score": 246.262,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:ryzen-7-8745hs-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 8745HS w/ Radeon 780M Graphics",
+      "score": 269.45,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-7-8840hs-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 8840HS w/ Radeon 780M Graphics",
+      "score": 168.777,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:ryzen-7-8840u-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 8840U w/ Radeon 780M Graphics",
+      "score": 171.11,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-7-8845hs-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+      "score": 203.811,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 49
+    },
+    {
+      "id": "cpu:ryzen-7-9700x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 9700X 8-Core Processor",
+      "score": 285.566,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 177
+    },
+    {
+      "id": "cpu:ryzen-7-9800x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 9800X3D 8-Core Processor",
+      "score": 321.279,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 630
+    },
+    {
+      "id": "cpu:ryzen-7-pro-3700u-w-vega-laptop-gfx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 PRO 3700U w/ Radeon Vega Mobile Gfx",
+      "score": 53.583,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-7-pro-4750u",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 PRO 4750U with Radeon Graphics",
+      "score": 110.561,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-7-pro-6850h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 PRO 6850H with Radeon Graphics",
+      "score": 165.963,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-7-pro-7840u-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 PRO 7840U w/ Radeon 780M Graphics",
+      "score": 162.855,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-7-pro-8840hs-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 7 PRO 8840HS w/ Radeon 780M Graphics",
+      "score": 181.683,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-9-3900x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 3900X 12-Core Processor",
+      "score": 255.915,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 67
+    },
+    {
+      "id": "cpu:ryzen-9-3900xt",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 3900XT 12-Core Processor",
+      "score": 258.005,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-9-3950x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 3950X 16-Core Processor",
+      "score": 328.8,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 26
+    },
+    {
+      "id": "cpu:ryzen-9-4900h",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 4900H with Radeon Graphics",
+      "score": 142.417,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-9-5900hs",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 5900HS with Radeon Graphics",
+      "score": 134.472,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-9-5900hx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 5900HX with Radeon Graphics",
+      "score": 155.731,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:ryzen-9-5900x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 5900X 12-Core Processor",
+      "score": 284.642,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 294
+    },
+    {
+      "id": "cpu:ryzen-9-5900xt",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 5900XT 16-Core Processor",
+      "score": 355.994,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 24
+    },
+    {
+      "id": "cpu:ryzen-9-5950x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 5950X 16-Core Processor",
+      "score": 377.343,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 374
+    },
+    {
+      "id": "cpu:ryzen-9-6900hs",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 6900HS with Radeon Graphics",
+      "score": 155.61,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 10
+    },
+    {
+      "id": "cpu:ryzen-9-6900hx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 6900HX with Radeon Graphics",
+      "score": 175.89,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-9-7845hx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7845HX with Radeon Graphics",
+      "score": 314.055,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:ryzen-9-7900",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7900 12-Core Processor",
+      "score": 393.215,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 70
+    },
+    {
+      "id": "cpu:ryzen-9-7900x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7900X 12-Core Processor",
+      "score": 392.241,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 154
+    },
+    {
+      "id": "cpu:ryzen-9-7900x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7900X3D 12-Core Processor",
+      "score": 383.337,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 49
+    },
+    {
+      "id": "cpu:ryzen-9-7940hs-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+      "score": 223.934,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 27
+    },
+    {
+      "id": "cpu:ryzen-9-7940hx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7940HX with Radeon Graphics",
+      "score": 465.776,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:ryzen-9-7945hx",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7945HX with Radeon Graphics",
+      "score": 468.346,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 33
+    },
+    {
+      "id": "cpu:ryzen-9-7945hx3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7945HX3D with Radeon Graphics",
+      "score": 463.947,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:ryzen-9-7950x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7950X 16-Core Processor",
+      "score": 524.634,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 580
+    },
+    {
+      "id": "cpu:ryzen-9-7950x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 7950X3D 16-Core Processor",
+      "score": 519.553,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 250
+    },
+    {
+      "id": "cpu:ryzen-9-8945hs-w-780m",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 8945HS w/ Radeon 780M Graphics",
+      "score": 210.796,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 21
+    },
+    {
+      "id": "cpu:ryzen-9-9900x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 9900X 12-Core Processor",
+      "score": 449.973,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 236
+    },
+    {
+      "id": "cpu:ryzen-9-9950x",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 9950X 16-Core Processor",
+      "score": 604.25,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 346
+    },
+    {
+      "id": "cpu:ryzen-9-9950x3d",
+      "kind": "cpu",
+      "name": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "score": 602.166,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 136
+    },
+    {
+      "id": "cpu:ryzen-ai-9-365-w-880m",
+      "kind": "cpu",
+      "name": "AMD Ryzen AI 9 365 w/ Radeon 880M",
+      "score": 217.274,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:ryzen-ai-9-hx-370-w-890m",
+      "kind": "cpu",
+      "name": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+      "score": 286.232,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 49
+    },
+    {
+      "id": "cpu:ryzen-ai-max-395-w-8060s",
+      "kind": "cpu",
+      "name": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "score": 417.043,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-threadripper-1950x",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 1950X 16-Core Processor",
+      "score": 239.965,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:ryzen-threadripper-2970wx",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 2970WX 24-Core Processor",
+      "score": 416.738,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-threadripper-2990wx",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 2990WX 32-Core Processor",
+      "score": 440.602,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:ryzen-threadripper-3960x",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 3960X 24-Core Processor",
+      "score": 509.391,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 14
+    },
+    {
+      "id": "cpu:ryzen-threadripper-3970x",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+      "score": 648.915,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:ryzen-threadripper-3990x",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 3990X 64-Core Processor",
+      "score": 1177.311,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-threadripper-7960x-24-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 7960X 24-Cores",
+      "score": 710.284,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-threadripper-7970x-32-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 7970X 32-Cores",
+      "score": 976.852,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 15
+    },
+    {
+      "id": "cpu:ryzen-threadripper-7980x-64-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper 7980X 64-Cores",
+      "score": 1884.217,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:ryzen-threadripper-pro-3945wx-12-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper PRO 3945WX 12-Cores",
+      "score": 176.202,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:ryzen-threadripper-pro-3975wx-32-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper PRO 3975WX 32-Cores",
+      "score": 644.228,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:ryzen-threadripper-pro-3995wx-64-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper PRO 3995WX 64-Cores",
+      "score": 986.029,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:ryzen-threadripper-pro-5975wx-32-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper PRO 5975WX 32-Cores",
+      "score": 709.412,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:ryzen-threadripper-pro-7995wx-96-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper PRO 7995WX 96-Cores",
+      "score": 2076.857,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:ryzen-threadripper-pro-9965wx-24-cores",
+      "kind": "cpu",
+      "name": "AMD Ryzen Threadripper PRO 9965WX 24-Cores",
+      "score": 1050.288,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:ryzen-z1-extreme",
+      "kind": "cpu",
+      "name": "AMD Ryzen Z1 Extreme",
+      "score": 170.541,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:virtual",
+      "kind": "cpu",
+      "name": "Virtual CPU @ 3.41GHz",
+      "score": 124.618,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 20
+    },
+    {
+      "id": "cpu:xeon-e-2176m",
+      "kind": "cpu",
+      "name": "Intel Xeon E-2176M  CPU @ 2.70GHz",
+      "score": 84.341,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-e3-1231-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E3-1231 v3 @ 3.40GHz",
+      "score": 45.956,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e3-1505m-v5",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E3-1505M v5 @ 2.80GHz",
+      "score": 60.832,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e3-1505m-v6",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E3-1505M v6 @ 3.00GHz",
+      "score": 52.075,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e5-1650-v2",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-1650 v2 @ 3.50GHz",
+      "score": 67.59,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:xeon-e5-1660-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-1660 v3 @ 3.00GHz",
+      "score": 147.811,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-e5-2630-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2630 v4 @ 2.20GHz",
+      "score": 106.952,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e5-2650-v2",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2650 v2 @ 2.60GHz",
+      "score": 71.993,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e5-2650-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2650 v4 @ 2.20GHz",
+      "score": 141.076,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:xeon-e5-2666-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2666 v3 @ 2.90GHz",
+      "score": 139.907,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:xeon-e5-2667-v2",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2667 v2 @ 3.30GHz",
+      "score": 83.993,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e5-2667-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2667 v4 @ 3.20GHz",
+      "score": 123.736,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e5-2670-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2670 v3 @ 2.30GHz",
+      "score": 148.745,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-e5-2678-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2678 v3 @ 2.50GHz",
+      "score": 114.262,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-e5-2680-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2680 v4 @ 2.40GHz",
+      "score": 185.905,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 13
+    },
+    {
+      "id": "cpu:xeon-e5-2689-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2689 v4 @ 3.10GHz",
+      "score": 147.619,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 18
+    },
+    {
+      "id": "cpu:xeon-e5-2690-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2690 v4 @ 2.60GHz",
+      "score": 205.057,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 9
+    },
+    {
+      "id": "cpu:xeon-e5-2696-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2696 v3 @ 2.30GHz",
+      "score": 205.42,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 3
+    },
+    {
+      "id": "cpu:xeon-e5-2697-v2",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2697 v2 @ 2.70GHz",
+      "score": 109.345,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 20
+    },
+    {
+      "id": "cpu:xeon-e5-2697-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2697 v3 @ 2.60GHz",
+      "score": 195.261,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:xeon-e5-2697-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2697 v4 @ 2.30GHz",
+      "score": 234.677,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:xeon-e5-2699-v3",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2699 v3 @ 2.30GHz",
+      "score": 199.475,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-e5-2699-v4",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU E5-2699 v4 @ 2.20GHz",
+      "score": 272.242,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-icelake",
+      "kind": "cpu",
+      "name": "Intel Xeon Processor (Icelake)",
+      "score": 264.166,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 6
+    },
+    {
+      "id": "cpu:xeon-platinum-8358",
+      "kind": "cpu",
+      "name": "Intel Xeon Platinum 8358 CPU @ 2.60GHz",
+      "score": 329.853,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:xeon-w-11955m",
+      "kind": "cpu",
+      "name": "Intel Xeon W-11955M CPU @ 2.60GHz",
+      "score": 160.402,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 7
+    },
+    {
+      "id": "cpu:xeon-w-2135",
+      "kind": "cpu",
+      "name": "Intel Xeon W-2135 CPU @ 3.70GHz",
+      "score": 106.175,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-w-2140b",
+      "kind": "cpu",
+      "name": "Intel Xeon W-2140B CPU @ 3.20GHz",
+      "score": 161.192,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-w-2145",
+      "kind": "cpu",
+      "name": "Intel Xeon W-2145 CPU @ 3.70GHz",
+      "score": 151.522,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-w-2255",
+      "kind": "cpu",
+      "name": "Intel Xeon W-2255 CPU @ 3.70GHz",
+      "score": 188.133,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 5
+    },
+    {
+      "id": "cpu:xeon-w-3235",
+      "kind": "cpu",
+      "name": "Intel Xeon W-3235 CPU @ 3.30GHz",
+      "score": 212.841,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 8
+    },
+    {
+      "id": "cpu:xeon-w-3245",
+      "kind": "cpu",
+      "name": "Intel Xeon W-3245 CPU @ 3.20GHz",
+      "score": 306.013,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "cpu:xeon-w3690",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU           W3690  @ 3.47GHz",
+      "score": 62.86,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 11
+    },
+    {
+      "id": "cpu:xeon-x5690",
+      "kind": "cpu",
+      "name": "Intel Xeon CPU           X5690  @ 3.47GHz",
+      "score": 44.046,
+      "metric": "blender-4.3.0-CPU",
+      "samples": 4
+    },
+    {
+      "id": "gpu:",
+      "kind": "gpu",
+      "name": "AMD Radeon Graphics",
+      "score": 68.843,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 142
+    },
+    {
+      "id": "gpu:0xe20b",
+      "kind": "gpu",
+      "name": "Intel Graphics [0xe20b]",
+      "score": 1883.554,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 8
+    },
+    {
+      "id": "gpu:610m",
+      "kind": "gpu",
+      "name": "AMD Radeon 610M",
+      "score": 53.117,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 4
+    },
+    {
+      "id": "gpu:680m",
+      "kind": "gpu",
+      "name": "AMD Radeon 680M",
+      "score": 245.893,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 5
+    },
+    {
+      "id": "gpu:7",
+      "kind": "gpu",
+      "name": "AMD Radeon 7",
+      "score": 333.456,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 4
+    },
+    {
+      "id": "gpu:780m",
+      "kind": "gpu",
+      "name": "AMD Radeon 780M Graphics",
+      "score": 259.985,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 23
+    },
+    {
+      "id": "gpu:8060s",
+      "kind": "gpu",
+      "name": "AMD Radeon 8060S Graphics",
+      "score": 1266.839,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 8
+    },
+    {
+      "id": "gpu:880m",
+      "kind": "gpu",
+      "name": "AMD Radeon 880M Graphics",
+      "score": 294.743,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 4
+    },
+    {
+      "id": "gpu:890m",
+      "kind": "gpu",
+      "name": "AMD Radeon 890M Graphics",
+      "score": 359.174,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 8
+    },
+    {
+      "id": "gpu:a10",
+      "kind": "gpu",
+      "name": "NVIDIA A10",
+      "score": 1606.917,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 13
+    },
+    {
+      "id": "gpu:a10-12q",
+      "kind": "gpu",
+      "name": "NVIDIA A10-12Q",
+      "score": 2782.503,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 7
+    },
+    {
+      "id": "gpu:a10-24q",
+      "kind": "gpu",
+      "name": "NVIDIA A10-24Q",
+      "score": 2709.881,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 10
+    },
+    {
+      "id": "gpu:a40",
+      "kind": "gpu",
+      "name": "NVIDIA A40",
+      "score": 4044.911,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5
+    },
+    {
+      "id": "gpu:arc",
+      "kind": "gpu",
+      "name": "Intel Arc Graphics",
+      "score": 409.214,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 43
+    },
+    {
+      "id": "gpu:arc-130t-8gb",
+      "kind": "gpu",
+      "name": "Intel Arc 130T GPU (8GB)",
+      "score": 554.089,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 3,
+      "vram_gb": 8.0
+    },
+    {
+      "id": "gpu:arc-140t-16gb",
+      "kind": "gpu",
+      "name": "Intel Arc 140T GPU (16GB)",
+      "score": 671.266,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 4,
+      "vram_gb": 16.0
+    },
+    {
+      "id": "gpu:arc-140v-16gb",
+      "kind": "gpu",
+      "name": "Intel Arc 140V GPU (16GB)",
+      "score": 533.459,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 18,
+      "vram_gb": 16.0
+    },
+    {
+      "id": "gpu:arc-140v-8gb",
+      "kind": "gpu",
+      "name": "Intel Arc 140V GPU (8GB)",
+      "score": 449.413,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 9,
+      "vram_gb": 8.0
+    },
+    {
+      "id": "gpu:arc-a370m",
+      "kind": "gpu",
+      "name": "Intel Arc A370M Graphics",
+      "score": 377.002,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 3
+    },
+    {
+      "id": "gpu:arc-a380",
+      "kind": "gpu",
+      "name": "Intel Arc A380 Graphics",
+      "score": 427.345,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 12
+    },
+    {
+      "id": "gpu:arc-a580",
+      "kind": "gpu",
+      "name": "Intel Arc A580 Graphics",
+      "score": 1854.426,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 9
+    },
+    {
+      "id": "gpu:arc-a730m",
+      "kind": "gpu",
+      "name": "Intel Arc A730M Graphics",
+      "score": 1517.088,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 5
+    },
+    {
+      "id": "gpu:arc-a750",
+      "kind": "gpu",
+      "name": "Intel Arc A750 Graphics",
+      "score": 2085.392,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 123
+    },
+    {
+      "id": "gpu:arc-a770",
+      "kind": "gpu",
+      "name": "Intel Arc A770 Graphics",
+      "score": 2152.479,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 58
+    },
+    {
+      "id": "gpu:arc-a770m",
+      "kind": "gpu",
+      "name": "Intel Arc A770M Graphics",
+      "score": 1783.604,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 3
+    },
+    {
+      "id": "gpu:arc-b570",
+      "kind": "gpu",
+      "name": "Intel Arc B570 Graphics",
+      "score": 1427.013,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 5
+    },
+    {
+      "id": "gpu:arc-b580",
+      "kind": "gpu",
+      "name": "Intel Arc B580 Graphics",
+      "score": 1819.079,
+      "metric": "blender-4.3.0-ONEAPI",
+      "samples": 91
+    },
+    {
+      "id": "gpu:device",
+      "kind": "gpu",
+      "name": "NVIDIA Graphics Device",
+      "score": 1910.165,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 6
+    },
+    {
+      "id": "gpu:gtx-1050",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1050",
+      "score": 174.099,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 12
+    },
+    {
+      "id": "gpu:gtx-1050ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1050 Ti",
+      "score": 214.762,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 34
+    },
+    {
+      "id": "gpu:gtx-1060",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1060",
+      "score": 347.231,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 10
+    },
+    {
+      "id": "gpu:gtx-1060-6gb",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1060 6GB",
+      "score": 356.702,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 58,
+      "vram_gb": 6.0
+    },
+    {
+      "id": "gpu:gtx-1070",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1070",
+      "score": 522.548,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 63
+    },
+    {
+      "id": "gpu:gtx-1070ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1070 Ti",
+      "score": 591.46,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 15
+    },
+    {
+      "id": "gpu:gtx-1080",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1080",
+      "score": 568.402,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 67
+    },
+    {
+      "id": "gpu:gtx-1080ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1080 Ti",
+      "score": 825.75,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 80
+    },
+    {
+      "id": "gpu:gtx-1650",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1650",
+      "score": 442.255,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 37
+    },
+    {
+      "id": "gpu:gtx-1650-with-max-q-design",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1650 with Max-Q Design",
+      "score": 369.43,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:gtx-1650super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1650 SUPER",
+      "score": 539.953,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5
+    },
+    {
+      "id": "gpu:gtx-1650ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1650 Ti",
+      "score": 472.042,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 14
+    },
+    {
+      "id": "gpu:gtx-1660",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1660",
+      "score": 682.193,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 18
+    },
+    {
+      "id": "gpu:gtx-1660super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1660 SUPER",
+      "score": 746.243,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 51
+    },
+    {
+      "id": "gpu:gtx-1660ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 1660 Ti",
+      "score": 761.737,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 23
+    },
+    {
+      "id": "gpu:gtx-660",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 660",
+      "score": 112.497,
+      "metric": "blender-4.3.0-CUDA",
+      "samples": 4
+    },
+    {
+      "id": "gpu:gtx-760",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 760",
+      "score": 149.731,
+      "metric": "blender-4.3.0-CUDA",
+      "samples": 8
+    },
+    {
+      "id": "gpu:gtx-880m",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 880M",
+      "score": 176.465,
+      "metric": "blender-4.3.0-CUDA",
+      "samples": 7
+    },
+    {
+      "id": "gpu:gtx-960",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 960",
+      "score": 179.61,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 7
+    },
+    {
+      "id": "gpu:gtx-970",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 970",
+      "score": 247.054,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 7
+    },
+    {
+      "id": "gpu:gtx-970m",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 970M",
+      "score": 192.45,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:gtx-980ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX 980 Ti",
+      "score": 503.83,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 10
+    },
+    {
+      "id": "gpu:gtx-titan-x",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce GTX TITAN X",
+      "score": 530.03,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 10
+    },
+    {
+      "id": "gpu:h200-nvl",
+      "kind": "gpu",
+      "name": "NVIDIA H200 NVL",
+      "score": 5552.037,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:l4",
+      "kind": "gpu",
+      "name": "NVIDIA L4",
+      "score": 994.634,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 10
+    },
+    {
+      "id": "gpu:l40s",
+      "kind": "gpu",
+      "name": "NVIDIA L40S",
+      "score": 8807.163,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 12
+    },
+    {
+      "id": "gpu:pro-w6800",
+      "kind": "gpu",
+      "name": "AMD Radeon PRO W6800",
+      "score": 2122.048,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 3
+    },
+    {
+      "id": "gpu:pro-w7700",
+      "kind": "gpu",
+      "name": "AMD Radeon PRO W7700",
+      "score": 1995.037,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 3
+    },
+    {
+      "id": "gpu:quadro-m4000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro M4000",
+      "score": 202.678,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:quadro-m5000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro M5000",
+      "score": 305.758,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:quadro-p1000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro P1000",
+      "score": 126.229,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:quadro-p2000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro P2000",
+      "score": 183.608,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 6
+    },
+    {
+      "id": "gpu:quadro-p4000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro P4000",
+      "score": 446.857,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 8
+    },
+    {
+      "id": "gpu:quadro-p5000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro P5000",
+      "score": 496.464,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5
+    },
+    {
+      "id": "gpu:quadro-p5200",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro P5200",
+      "score": 531.687,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:quadro-rtx-3000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro RTX 3000",
+      "score": 1370.208,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:quadro-rtx-4000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro RTX 4000",
+      "score": 2026.292,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 17
+    },
+    {
+      "id": "gpu:quadro-rtx-5000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro RTX 5000",
+      "score": 2119.085,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 8
+    },
+    {
+      "id": "gpu:quadro-rtx-8000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro RTX 8000",
+      "score": 2588.128,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:quadro-t2000",
+      "kind": "gpu",
+      "name": "NVIDIA Quadro T2000",
+      "score": 374.767,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-1000-ada-generation-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 1000 Ada Generation Laptop GPU",
+      "score": 2369.331,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rtx-2000-ada-generation",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 2000 Ada Generation",
+      "score": 2690.323,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-2000-ada-generation-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 2000 Ada Generation Laptop GPU",
+      "score": 2756.444,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 21
+    },
+    {
+      "id": "gpu:rtx-2050",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2050",
+      "score": 695.074,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 31
+    },
+    {
+      "id": "gpu:rtx-2060",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2060",
+      "score": 1525.32,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 261
+    },
+    {
+      "id": "gpu:rtx-2060-with-max-q-design",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+      "score": 1293.89,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-2060super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2060 SUPER",
+      "score": 2047.781,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 71
+    },
+    {
+      "id": "gpu:rtx-2070",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2070",
+      "score": 2069.368,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 76
+    },
+    {
+      "id": "gpu:rtx-2070-with-max-q-design",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2070 with Max-Q Design",
+      "score": 1743.989,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5
+    },
+    {
+      "id": "gpu:rtx-2070super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2070 SUPER",
+      "score": 2229.388,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 98
+    },
+    {
+      "id": "gpu:rtx-2070super-with-max-q-design",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2070 Super with Max-Q Design",
+      "score": 1835.512,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rtx-2080",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2080",
+      "score": 2187.75,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 30
+    },
+    {
+      "id": "gpu:rtx-2080-with-max-q-design",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2080 with Max-Q Design",
+      "score": 1450.816,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-2080super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2080 SUPER",
+      "score": 2250.711,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 38
+    },
+    {
+      "id": "gpu:rtx-2080super-with-max-q-design",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2080 Super with Max-Q Design",
+      "score": 1757.112,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5
+    },
+    {
+      "id": "gpu:rtx-2080ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 2080 Ti",
+      "score": 2812.995,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 64
+    },
+    {
+      "id": "gpu:rtx-3050",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3050",
+      "score": 1387.265,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 92
+    },
+    {
+      "id": "gpu:rtx-3050-4gb-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3050 4GB Laptop GPU",
+      "score": 696.221,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 7
+    },
+    {
+      "id": "gpu:rtx-3050-6gb-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+      "score": 1050.766,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 70
+    },
+    {
+      "id": "gpu:rtx-3050-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "score": 1110.536,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 88
+    },
+    {
+      "id": "gpu:rtx-3050ti-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+      "score": 1311.82,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 27
+    },
+    {
+      "id": "gpu:rtx-3060",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3060",
+      "score": 2145.92,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 462,
+      "directx": 12
+    },
+    {
+      "id": "gpu:rtx-3060-12gb",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3060 12 GB",
+      "score": 0,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 0,
+      "directx": 12,
+      "vram_gb": 12
+    },
+    {
+      "id": "gpu:rtx-3060-8gb",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3060 8 GB",
+      "score": 0,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 0,
+      "directx": 12,
+      "vram_gb": 8
+    },
+    {
+      "id": "gpu:rtx-3060-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "score": 2239.3,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 138
+    },
+    {
+      "id": "gpu:rtx-3060ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3060 Ti",
+      "score": 2726.105,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 221,
+      "vram_gb": 8,
+      "directx": 12
+    },
+    {
+      "id": "gpu:rtx-3070",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3070",
+      "score": 3134.878,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 347
+    },
+    {
+      "id": "gpu:rtx-3070-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3070 Laptop GPU",
+      "score": 2884.847,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 99
+    },
+    {
+      "id": "gpu:rtx-3070ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3070 Ti",
+      "score": 3487.266,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 126
+    },
+    {
+      "id": "gpu:rtx-3070ti-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3070 Ti Laptop GPU",
+      "score": 2682.456,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 53
+    },
+    {
+      "id": "gpu:rtx-3080",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3080",
+      "score": 4504.566,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 461
+    },
+    {
+      "id": "gpu:rtx-3080-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3080 Laptop GPU",
+      "score": 2959.981,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 42
+    },
+    {
+      "id": "gpu:rtx-3080ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3080 Ti",
+      "score": 5310.267,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 216
+    },
+    {
+      "id": "gpu:rtx-3080ti-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3080 Ti Laptop GPU",
+      "score": 3358.487,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 20
+    },
+    {
+      "id": "gpu:rtx-3090",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3090",
+      "score": 5333.87,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 398
+    },
+    {
+      "id": "gpu:rtx-3090ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 3090 Ti",
+      "score": 5514.736,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 43
+    },
+    {
+      "id": "gpu:rtx-3500-ada-generation-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 3500 Ada Generation Laptop GPU",
+      "score": 4076.667,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-4000-ada-generation",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 4000 Ada Generation",
+      "score": 4409.265,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 9
+    },
+    {
+      "id": "gpu:rtx-4050-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+      "score": 2500.069,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 230
+    },
+    {
+      "id": "gpu:rtx-4060",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4060",
+      "score": 3051.0,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 319
+    },
+    {
+      "id": "gpu:rtx-4060-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "score": 3216.801,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 462
+    },
+    {
+      "id": "gpu:rtx-4060ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4060 Ti",
+      "score": 3781.524,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 485
+    },
+    {
+      "id": "gpu:rtx-4070",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4070",
+      "score": 5112.405,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 295
+    },
+    {
+      "id": "gpu:rtx-4070-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "score": 3478.082,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 296
+    },
+    {
+      "id": "gpu:rtx-4070super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4070 SUPER",
+      "score": 6072.035,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 486
+    },
+    {
+      "id": "gpu:rtx-4070ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4070 Ti",
+      "score": 6227.993,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 182
+    },
+    {
+      "id": "gpu:rtx-4070ti-super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4070 Ti SUPER",
+      "score": 7019.433,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 526
+    },
+    {
+      "id": "gpu:rtx-4080",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4080",
+      "score": 8279.753,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 285
+    },
+    {
+      "id": "gpu:rtx-4080-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4080 Laptop GPU",
+      "score": 5092.105,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 136
+    },
+    {
+      "id": "gpu:rtx-4080super",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4080 SUPER",
+      "score": 8354.579,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 478
+    },
+    {
+      "id": "gpu:rtx-4090",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4090",
+      "score": 10938.833,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 728
+    },
+    {
+      "id": "gpu:rtx-4090-d",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4090 D",
+      "score": 9997.619,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 8
+    },
+    {
+      "id": "gpu:rtx-4090-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 4090 Laptop GPU",
+      "score": 6455.46,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 130
+    },
+    {
+      "id": "gpu:rtx-4500-ada-generation",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 4500 Ada Generation",
+      "score": 5420.991,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-5000-ada-generation-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 5000 Ada Generation Laptop GPU",
+      "score": 5556.858,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-5050",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5050",
+      "score": 2844.825,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 8
+    },
+    {
+      "id": "gpu:rtx-5060",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5060",
+      "score": 3645.875,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 9
+    },
+    {
+      "id": "gpu:rtx-5060-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "score": 3506.286,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-5060ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "score": 4304.321,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 15
+    },
+    {
+      "id": "gpu:rtx-5070",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5070",
+      "score": 6086.862,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 36
+    },
+    {
+      "id": "gpu:rtx-5070ti",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5070 Ti",
+      "score": 7431.787,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 122
+    },
+    {
+      "id": "gpu:rtx-5070ti-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+      "score": 5379.945,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 7
+    },
+    {
+      "id": "gpu:rtx-5080",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5080",
+      "score": 9028.021,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 282
+    },
+    {
+      "id": "gpu:rtx-5090",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5090",
+      "score": 14898.27,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 237
+    },
+    {
+      "id": "gpu:rtx-5090-d",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5090 D",
+      "score": 14834.063,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 9
+    },
+    {
+      "id": "gpu:rtx-5090-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA GeForce RTX 5090 Laptop GPU",
+      "score": 7601.077,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rtx-6000-ada-generation",
+      "kind": "gpu",
+      "name": "NVIDIA RTX 6000 Ada Generation",
+      "score": 8582.636,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 11
+    },
+    {
+      "id": "gpu:rtx-a1000",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A1000",
+      "score": 1275.126,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rtx-a1000-6gb-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A1000 6GB Laptop GPU",
+      "score": 1107.894,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5
+    },
+    {
+      "id": "gpu:rtx-a2000",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A2000",
+      "score": 1838.266,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rtx-a2000-12gb",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A2000 12GB",
+      "score": 1801.398,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 12,
+      "vram_gb": 12.0
+    },
+    {
+      "id": "gpu:rtx-a2000-8gb-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A2000 8GB Laptop GPU",
+      "score": 1280.711,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 8
+    },
+    {
+      "id": "gpu:rtx-a2000-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A2000 Laptop GPU",
+      "score": 1192.264,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rtx-a3000-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A3000 Laptop GPU",
+      "score": 1622.085,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 8
+    },
+    {
+      "id": "gpu:rtx-a4000",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A4000",
+      "score": 2961.966,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 26
+    },
+    {
+      "id": "gpu:rtx-a4000-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A4000 Laptop GPU",
+      "score": 2575.997,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rtx-a4500",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A4500",
+      "score": 3547.442,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 11
+    },
+    {
+      "id": "gpu:rtx-a5000",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A5000",
+      "score": 4621.264,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 15
+    },
+    {
+      "id": "gpu:rtx-a5500",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A5500",
+      "score": 4216.869,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rtx-a6000",
+      "kind": "gpu",
+      "name": "NVIDIA RTX A6000",
+      "score": 4888.629,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 11
+    },
+    {
+      "id": "gpu:rtx-pro-3000-blackwell-generation-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA RTX PRO 3000 Blackwell Generation Laptop GPU",
+      "score": 3115.444,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rx-5500m",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 5500M",
+      "score": 469.202,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 5
+    },
+    {
+      "id": "gpu:rx-5500xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 5500 XT",
+      "score": 507.226,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 7
+    },
+    {
+      "id": "gpu:rx-5600xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 5600 XT",
+      "score": 630.582,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 29
+    },
+    {
+      "id": "gpu:rx-5700",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 5700",
+      "score": 950.366,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 87
+    },
+    {
+      "id": "gpu:rx-5700xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 5700 XT",
+      "score": 1076.257,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 90
+    },
+    {
+      "id": "gpu:rx-6500m",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6500M",
+      "score": 405.524,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rx-6500xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX6500 XT",
+      "score": 466.275,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 5
+    },
+    {
+      "id": "gpu:rx-6600",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6600",
+      "score": 1018.883,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 70,
+      "vram_gb": 8,
+      "directx": 12
+    },
+    {
+      "id": "gpu:rx-6600m",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6600M",
+      "score": 1015.014,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rx-6600xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6600 XT",
+      "score": 1151.622,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 26
+    },
+    {
+      "id": "gpu:rx-6650xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6650 XT",
+      "score": 1173.41,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 23
+    },
+    {
+      "id": "gpu:rx-6700xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6700 XT",
+      "score": 1597.099,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 105
+    },
+    {
+      "id": "gpu:rx-6750xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6750 XT",
+      "score": 1663.101,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 59
+    },
+    {
+      "id": "gpu:rx-6800",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6800",
+      "score": 2020.04,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 66
+    },
+    {
+      "id": "gpu:rx-6800m",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6800M",
+      "score": 1498.121,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 3
+    },
+    {
+      "id": "gpu:rx-6800s",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6800S",
+      "score": 1036.88,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 4
+    },
+    {
+      "id": "gpu:rx-6800xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6800 XT",
+      "score": 2591.15,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 88
+    },
+    {
+      "id": "gpu:rx-6900xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6900 XT",
+      "score": 2793.666,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 62
+    },
+    {
+      "id": "gpu:rx-6950xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 6950 XT",
+      "score": 2924.433,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 34
+    },
+    {
+      "id": "gpu:rx-7600",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7600",
+      "score": 1274.809,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 46
+    },
+    {
+      "id": "gpu:rx-7600m-xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7600M XT",
+      "score": 1047.886,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 12
+    },
+    {
+      "id": "gpu:rx-7600xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7600 XT",
+      "score": 1295.63,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 39
+    },
+    {
+      "id": "gpu:rx-7700s",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7700S",
+      "score": 957.25,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 12
+    },
+    {
+      "id": "gpu:rx-7700xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7700 XT",
+      "score": 2162.961,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 72
+    },
+    {
+      "id": "gpu:rx-7800xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7800 XT",
+      "score": 2437.101,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 171
+    },
+    {
+      "id": "gpu:rx-7900-gre",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7900 GRE",
+      "score": 2787.7,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 49
+    },
+    {
+      "id": "gpu:rx-7900xt",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7900 XT",
+      "score": 3608.332,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 136
+    },
+    {
+      "id": "gpu:rx-7900xtx",
+      "kind": "gpu",
+      "name": "AMD Radeon RX 7900 XTX",
+      "score": 4245.467,
+      "metric": "blender-4.3.0-HIP",
+      "samples": 304
+    },
+    {
+      "id": "gpu:t1000-8gb",
+      "kind": "gpu",
+      "name": "NVIDIA T1000 8GB",
+      "score": 448.743,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5,
+      "vram_gb": 8.0
+    },
+    {
+      "id": "gpu:t500",
+      "kind": "gpu",
+      "name": "NVIDIA T500",
+      "score": 211.32,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:t600-laptop",
+      "kind": "gpu",
+      "name": "NVIDIA T600 Laptop GPU",
+      "score": 395.801,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:tesla-m60",
+      "kind": "gpu",
+      "name": "NVIDIA Tesla M60",
+      "score": 281.526,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:tesla-p100-pcie-16gb",
+      "kind": "gpu",
+      "name": "NVIDIA Tesla P100-PCIE-16GB",
+      "score": 1121.061,
+      "metric": "blender-4.3.0-CUDA",
+      "samples": 3,
+      "vram_gb": 16.0
+    },
+    {
+      "id": "gpu:tesla-p4",
+      "kind": "gpu",
+      "name": "NVIDIA Tesla P4",
+      "score": 375.443,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    },
+    {
+      "id": "gpu:tesla-t4",
+      "kind": "gpu",
+      "name": "NVIDIA Tesla T4",
+      "score": 1324.696,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 5
+    },
+    {
+      "id": "gpu:titan-rtx",
+      "kind": "gpu",
+      "name": "NVIDIA TITAN RTX",
+      "score": 2931.24,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 9
+    },
+    {
+      "id": "gpu:titan-v",
+      "kind": "gpu",
+      "name": "NVIDIA TITAN V",
+      "score": 2801.808,
+      "metric": "blender-4.3.0-CUDA",
+      "samples": 4
+    },
+    {
+      "id": "gpu:titan-x-pascal",
+      "kind": "gpu",
+      "name": "NVIDIA TITAN X (Pascal)",
+      "score": 854.081,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 30
+    },
+    {
+      "id": "gpu:titan-xp",
+      "kind": "gpu",
+      "name": "NVIDIA TITAN Xp",
+      "score": 907.958,
+      "metric": "blender-4.3.0-OPTIX",
+      "samples": 3
+    }
+  ]
+}

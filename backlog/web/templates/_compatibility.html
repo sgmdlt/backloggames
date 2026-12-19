@@ -1,0 +1,34 @@
+{% if compatibility %}
+{% set check_names = {'pass': 'подходит', 'fail': 'не подходит', 'unknown': 'неизвестно'} %}
+<section class="space-y-2">
+  <h3 class="title">Требования Steam и совместимость ПК</h3>
+  <p class="font-medium">{{ compatibility_labels.get(g.hw_override, 'Неизвестно') ~ ' · вручную' if g.hw_override else compatibility_labels[compatibility.verdict] }}</p>
+  {% if g.hw_reason and not g.hw_override %}<p class="text-gray-600">Дополнительная проверка: {{ {'runs': 'пойдёт', 'no': 'не пойдёт'}.get(g.hw_verdict, 'неизвестно') }}. {{ g.hw_reason }}</p>{% endif %}
+  {% if g.requirements_checked_at %}
+    <p class="text-xs text-gray-500">Данные Steam от {{ g.requirements_checked_at[:10] }}</p>
+    {% if requirements_error %}<p class="text-xs text-gray-500">Последнее обновление не удалось. Показаны сохранённые требования.</p>{% endif %}
+  {% elif requirements_error %}
+    <p class="text-gray-500">Не удалось получить требования. Можно повторить через «Обновить данные».</p>
+  {% else %}
+    <p class="text-gray-500">Требования ещё не загружены. Их можно получить при синхронизации.</p>
+  {% endif %}
+  {% for label, requirements, level in [('Минимальные', g.requirements_min, compatibility.minimum), ('Рекомендуемые', g.requirements_recommended, compatibility.recommended)] %}
+    <details class="rounded-lg border border-gray-200 p-3" {{ 'open' if loop.first }}>
+      <summary class="cursor-pointer font-medium">{{ label }} · {{ check_names[level.status] }}</summary>
+      {% if not requirements %}
+        <p class="mt-2 text-gray-500">{{ 'Steam не указал требования для этого уровня.' if g.requirements_checked_at else 'Данных пока нет.' }}</p>
+      {% else %}
+        <dl class="mt-2 space-y-1 text-gray-600">
+          {% for label, check in [('RAM', level.ram), ('CPU', level.cpu), ('GPU', level.gpu)] %}
+            <div><dt class="inline font-semibold">{{ label }} · {{ check_names[check.status] }}</dt>
+            <dd class="inline">{{ check.reason }}</dd></div>
+          {% endfor %}
+        </dl>
+        <details class="mt-2"><summary class="cursor-pointer text-primary-700">Текст требований Steam</summary>
+          <div class="mt-1 whitespace-pre-wrap break-words text-gray-600">{{ requirements }}</div>
+        </details>
+      {% endif %}
+    </details>
+  {% endfor %}
+</section>
+{% endif %}

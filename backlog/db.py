@@ -11,8 +11,9 @@ from backlog.models import Game, ListName
 
 _COLS = [f.name for f in fields(Game) if f.name != "id"]
 _BOOLS = {"started_override", "released", "gfn", "auto_status"}
+_REQUIREMENTS = ("requirements_min", "requirements_recommended", "requirements_checked_at")
 _SHARED = ("steam_appid", "title", "hours_auto", "hltb_name", "score_auto", "score_source",
-           "score_name", "released", "gfn", "description", "cover_url", "store_kind")
+           "score_name", "released", "gfn", "description", "cover_url", "store_kind", *_REQUIREMENTS)
 # Results from a page chosen by a person belong only to that library.
 _LINKS = {**dict.fromkeys(("hours_auto", "hltb_name"), "hltb_url"),
           **dict.fromkeys(("score_auto", "score_source", "score_name", "cover_url"), "score_url")}
@@ -78,6 +79,13 @@ def _import(conn: sqlite3.Connection, old: sqlite3.Connection, profile: str) -> 
 def _initialize(conn: sqlite3.Connection, directory: Path | None) -> None:
     tables = _tables(conn)
     if "users" in tables:
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(games)")}
+        for name in _REQUIREMENTS:
+            if name not in columns:
+                conn.execute(f"ALTER TABLE games ADD COLUMN {name} TEXT")
+        library_columns = {row["name"] for row in conn.execute("PRAGMA table_info(user_games)")}
+        if "hw_context" not in library_columns:
+            conn.execute("ALTER TABLE user_games ADD COLUMN hw_context TEXT")
         return
     legacy = tables & {"games", "settings", "source_attempts"}
     for name in legacy:
@@ -279,6 +287,14 @@ def retry_pending(conn: sqlite3.Connection, game_id: int, source: str, query: st
     ).fetchone() is not None
 
 
+def source_outcome(conn: sqlite3.Connection, game_id: int, source: str) -> str | None:
+    attempt = conn.execute(
+        "SELECT outcome FROM source_attempts WHERE game_id IN (SELECT id FROM library WHERE id=?) AND source=?",
+        (game_id, source),
+    ).fetchone()
+    return attempt[0] if attempt else None
+
+
 def record_attempt(conn: sqlite3.Connection, game_id: int, source: str, query: str,
                    outcome: str | None, delay: float = 0) -> None:
     with conn:
@@ -305,6 +321,6 @@ def set_setting(conn: sqlite3.Connection, key: str, value: Any) -> None:
 
 def reset_verdicts(conn: sqlite3.Connection, platforms: Iterable[str]) -> None:
     with conn:
-        conn.execute("UPDATE user_games SET hw_verdict=NULL, hw_reason=NULL WHERE user_id=(SELECT id FROM current_user)")
+        conn.execute("UPDATE user_games SET hw_verdict=NULL, hw_reason=NULL, hw_context=NULL WHERE user_id=(SELECT id FROM current_user)")
         conn.executemany("DELETE FROM user_settings WHERE user_id=(SELECT id FROM current_user) AND key=?",
                          [(f"emu:{p}",) for p in platforms])

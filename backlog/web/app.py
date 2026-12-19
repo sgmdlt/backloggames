@@ -1,6 +1,7 @@
 """Thin FastAPI + HTMX shell over db, scoring and sync."""
 import asyncio
 from contextlib import asynccontextmanager
+import math
 import re
 from collections import Counter
 import logging
@@ -16,6 +17,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from backlog import db, sync
+from backlog.catalog import Catalog, Kind, load_catalog, memory_suffix, name_without_memory
+from backlog.compatibility import evaluate
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
 from backlog.sources import error_text, machine, steam
@@ -28,6 +31,7 @@ TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 STATUSES = ["backlog", "online", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
 AVAIL = {"native": "ПК", "gfn": "GFN", "emulation": "Эмулятор", "impossible": "Не пойдёт", "unknown": "?"}
+COMPATIBILITY_LABELS = {"excellent": "Отлично", "runs": "Пойдёт", "no": "Не пойдёт", "unknown": "Неизвестно"}
 # Game.score_source -> short label for the table, full name
 SCORE_SOURCES = {"metacritic": ("MC", "Metacritic"), "steam": ("MC", "Metacritic (через Steam)"),
                  "opencritic": ("OC", "OpenCritic"), "steam_reviews": ("ST", "Отзывы Steam")}
@@ -69,7 +73,6 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
                account: str | None = None) -> FastAPI:
     # In server mode the outer Steam session selects a fixed library for this app.
     hosted = account is not None
-    needs_machine = not hosted or bool(cfg.gemini_api_key or cfg.anthropic_api_key)
     @asynccontextmanager
     async def lifespan(_app):
         try:
@@ -136,11 +139,30 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         m = db.get_setting(conn, "machine", None)
         return machine.Machine(**m) if m else None
 
+    def fallback_context(g: Game, m: machine.Machine | None, catalog: Catalog) -> str | None:
+        if (not m or not m.llm_fallback or g.platform != "PC" or not g.requirements_min
+                or evaluate(m, g.requirements_min, g.requirements_recommended, catalog).verdict != "unknown"):
+            return None
+        return f"{catalog.version}|{catalog.revision}|{m!r}|{g.requirements_min}"
+
+    def hardware_view(g: Game, m: machine.Machine | None, catalog: Catalog):
+        if g.platform != "PC" or g.steam_appid is None:
+            return g, None
+        assessment = evaluate(m, g.requirements_min, g.requirements_recommended, catalog)
+        context = fallback_context(g, m, catalog)
+        if context is not None and g.hw_context == context:
+            return g, assessment
+        verdict = {"excellent": "runs", "runs": "runs", "no": "no"}.get(assessment.verdict)
+        return replace(g, hw_verdict=verdict, hw_reason=None), assessment
+
     def src() -> sync.Sources:
-        # One instance until the settings change: shared throttles and HLTB session.
+        # One instance until settings change, sharing throttles and HLTB sessions.
         if not shared:
             m = saved_machine()
-            shared.append(sync.real_sources(conf(), machine.describe(m) if m else None))
+            result = sync.real_sources(conf(), machine.describe(m) if m and m.llm_fallback else None)
+            if result.hardware:
+                result.hardware_context = lambda g: fallback_context(g, m, load_catalog(cfg.hardware_catalog))
+            shared.append(result)
         return shared[0]
 
     def on_done(task: asyncio.Task) -> None:
@@ -159,18 +181,29 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         games = db.all_games(conn, list_name, status=status, nohype=nohype)  # type: ignore[arg-type]
         emu = sync.emu_verdicts(conn, cfg.emulators)
         w = weights(list_name, status)
-        ranked = sort_by_priority(games, w, emu)
+        machine_settings, catalog = saved_machine(), load_catalog(cfg.hardware_catalog)
+        views = [hardware_view(g, machine_settings, catalog) for g in games]
+        hardware_labels = {
+            g.id: COMPATIBILITY_LABELS[result.verdict]
+            for g, result in views if result and not g.hw_override and not g.hw_reason
+        }
+        ranked = sort_by_priority([game for game, _ in views], w, emu)
         groups = {k: [r for r in ranked if r.group == k] for k in ("ranked", "unreleased", "impossible")}
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
             "group_titles": GROUP_TITLES, "avail": AVAIL, "score_sources": SCORE_SOURCES, "missing": missing, "weights": w,
-            "statuses": STATUSES, "cover_key": cover_key, "thumbnail": THUMBNAIL,
+            "statuses": STATUSES, "cover_key": cover_key, "thumbnail": THUMBNAIL, "hardware_labels": hardware_labels,
         })
 
     def panel(request: Request, g: Game, error: str | None = None, error_kind: str = "", recalc: bool = False) -> HTMLResponse:
+        g, assessment = hardware_view(g, saved_machine(), load_catalog(cfg.hardware_catalog))
+        requirements_error = (g.id is not None and
+                              (db.source_outcome(conn, g.id, "requirements") == "error"
+                               or db.source_outcome(conn, g.id, "store") in {"missing", "error", "rate-limited"}))
         return TEMPLATES.TemplateResponse(request, "_panel.html", {
             "g": g, "score_sources": SCORE_SOURCES, "error": error, "error_kind": error_kind, "cover_key": cover_key, "thumbnail": THUMBNAIL, "statuses": STATUSES,
             "platforms": ["PC", *cfg.emulators], "emulators": cfg.emulators, "emu": sync.emu_verdicts(conn, cfg.emulators),
+            "compatibility": assessment, "compatibility_labels": COMPATIBILITY_LABELS, "requirements_error": requirements_error,
         }, headers={"HX-Trigger": "recalc"} if recalc else None)
 
     def table_from_form(request: Request, form, fallback_list: str) -> HTMLResponse:
@@ -181,7 +214,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @app.get("/")
     def root():
         if hosted:
-            ready = saved_machine() if needs_machine else db.get_setting(conn, "import_started", False)
+            ready = db.get_setting(conn, "import_started", False) or saved_machine()
         else:
             ready = profile != ME or (conf().steam_id and saved_machine())
         return RedirectResponse("/backlog" if ready else "/settings")
@@ -190,7 +223,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     def settings(request: Request, friend_error: str = ""):
         c = conf()
         return TEMPLATES.TemplateResponse(request, "settings.html", {
-            "machine": saved_machine(), "steam_id": c.steam_id or "", "needs_machine": needs_machine,
+            "machine": saved_machine(), "steam_id": c.steam_id or "", "has_llm_key": bool(c.gemini_api_key or c.anthropic_api_key),
             "profile": profile, "people": people(), "me": ME, "hosted": hosted, "friend_error": friend_error,
             "saved": [k for k in KEYS if getattr(c, k)],
             "labelled": Counter(g.status for g in db.all_games(conn, "backlog") if g.steam_appid and g.status != "backlog"),
@@ -201,22 +234,46 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         m = detect()
         return TEMPLATES.TemplateResponse(request, "_machine.html", {"machine": m, "failed": m is None})
 
+    @app.get("/settings/models/{kind}", response_class=HTMLResponse)
+    def hardware_models(request: Request, kind: Kind, cpu: str = "", gpu: str = ""):
+        query = cpu if kind == "cpu" else gpu
+        models = load_catalog(cfg.hardware_catalog).search(kind, query[:100])
+        return TEMPLATES.TemplateResponse(request, "_hardware_options.html", {"models": models, "kind": kind})
+
     @app.post("/settings", response_class=HTMLResponse)
-    async def save_settings(request: Request, cpu: Annotated[str, Form()], gpu: Annotated[str, Form()],
-                            ram_gb: Annotated[int, Form()], os: Annotated[str, Form()]):
+    async def save_settings(request: Request, cpu: Annotated[str, Form()] = "", gpu: Annotated[str, Form()] = "",
+                            ram_gb: Annotated[int | None, Form(ge=1)] = None, os: Annotated[str, Form()] = "",
+                            vram_gb: Annotated[float | None, Form(gt=0)] = None,
+                            llm_fallback: Annotated[bool, Form()] = False):
         form = await request.form()
-        if form.get("profile", profile) != profile:  # the tab was opened before the switch
+        if form.get("profile", profile) != profile:
             return RedirectResponse("/settings", status_code=303)
-        await stop_sync()  # it uses the old keys and machine, so start over
+        if vram_gb is not None and not math.isfinite(vram_gb):
+            raise HTTPException(422, "Некорректный объём видеопамяти.")
+        await stop_sync()
         if not hosted and profile == ME:
             entered = {k: str(form.get(k, "")).strip() for k in ["steam_id", *KEYS]}
             db.set_setting(mine, "keys", db.get_setting(mine, "keys", {}) | {k: v for k, v in entered.items() if v})
-        old, new = saved_machine(), machine.Machine(cpu.strip(), gpu.strip(), ram_gb, os.strip())
+        catalog = load_catalog(cfg.hardware_catalog)
+        old = saved_machine()
+        cpu, gpu = cpu.strip(), gpu.strip()
+        memory = vram_gb or memory_suffix(gpu)
+        cpu_model = catalog.get("cpu", cpu, old.cpu_id if old and old.cpu == cpu else None)
+        gpu_query = f"{name_without_memory(gpu)} {memory:g} GB" if memory else gpu
+        gpu_model = catalog.get("gpu", gpu_query)
+        if vram_gb and memory_suffix(gpu) not in {None, vram_gb}:
+            gpu = gpu_model.name if gpu_model else name_without_memory(gpu)
+        new = machine.Machine(cpu, gpu, ram_gb or 0, os.strip(),
+                              cpu_model.id if cpu_model else None, gpu_model.id if gpu_model else None,
+                              memory, llm_fallback)
         db.set_setting(conn, "machine", asdict(new))
-        if old and old != new:
+        if old and replace(old, llm_fallback=False) != replace(new, llm_fallback=False):
             sync.reset_verdicts(conn, cfg.emulators)
         forget_sources()
-        run_sync()
+        if form.get("sync", "1") == "1":
+            if hosted:
+                db.set_setting(conn, "import_started", True)
+            run_sync()
         return RedirectResponse("/backlog", status_code=303)
 
     if hosted:
@@ -322,6 +379,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         g = library_game(game_id)
         cover = f"/covers/{g.id}/original/{cover_key(g.cover_url)}" if g.cover_url else None
         automatic = replace(g, started_override=None, hw_override=None)
+        automatic, _ = hardware_view(automatic, saved_machine(), load_catalog(cfg.hardware_catalog))
         emulators = sync.emu_verdicts(conn, cfg.emulators)
         return {
             "title": g.title, "platform": g.platform, "description": g.description, "cover": cover,
@@ -352,7 +410,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         return panel(request, g, error, kind if error else "", recalc=not error)
 
     @app.patch("/games/{game_id}")
-    async def patch_game(request: Request, game_id: int):
+    async def patch_game(request: Request, game_id: int, show_panel: bool = False):
         """Save silently: re-sorting on every edit moves the row away while you fill it in."""
         form = await request.form()
         g = db.get(conn, game_id)
@@ -368,6 +426,8 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             updated.append("auto_status")
         if updated:
             db.update_many(conn, [(g, updated)])
+        if show_panel:
+            return panel(request, g, recalc=True)
         return Response(status_code=204)
 
     @app.delete("/games/{game_id}", response_class=HTMLResponse)
@@ -405,7 +465,9 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @local.post("/wishlist/steam-top", response_class=HTMLResponse)
     async def push_top(token: Annotated[str, Form()]):
         games = [g for g in db.all_games(conn, "wishlist") if g.status == "backlog"]
-        ranked = sort_by_priority(games, weights("wishlist"), sync.emu_verdicts(conn, cfg.emulators))
+        m, catalog = saved_machine(), load_catalog(cfg.hardware_catalog)
+        ranked = sort_by_priority([hardware_view(g, m, catalog)[0] for g in games],
+                                  weights("wishlist"), sync.emu_verdicts(conn, cfg.emulators))
         top = [r.game.steam_appid for r in ranked if r.group == "ranked" and r.game.steam_appid][:TOP_N]
         try:
             await push_category(token.strip(), conf().steam_id or "", TOP_CATEGORY, top)  # type: ignore[arg-type]

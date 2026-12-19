@@ -359,14 +359,16 @@ async def test_throttle_serializes_concurrent_calls():
 
 async def test_complete_backlog_game_skips_store_request(conn):
     stub = Stub(store=store(70))
-    g = db.save(conn, Game("Done", steam_appid=8, hours_auto=5, score_auto=80, hw_verdict="runs"))
+    g = db.save(conn, Game("Done", steam_appid=8, hours_auto=5, score_auto=80, hw_verdict="runs",
+                           requirements_checked_at="2026-12-19"))
     await sync.enrich(conn, g, stub.sources(), GfnIndex(set(), set()), EMULATORS)
     assert "appdetails" not in stub.calls
 
 
 async def test_wishlist_prices_come_from_one_batch_call(conn):
     for appid in (11, 12):
-        db.save(conn, Game(f"W{appid}", list="wishlist", steam_appid=appid, score_auto=80, hw_verdict="runs", hours_auto=5))
+        db.save(conn, Game(f"W{appid}", list="wishlist", steam_appid=appid, score_auto=80, hw_verdict="runs",
+                           hours_auto=5, requirements_checked_at="2026-12-19"))
     stub = Stub(store=store(70))
     src = stub.sources()
     batches = []
@@ -397,6 +399,48 @@ async def test_sync_fetches_meta_once(conn):
     g = db.by_appid(conn, 1)
     assert (g.description, g.cover_url) == ("О девочке", "https://x/header.jpg")
     assert stub.calls["meta"] == 1
+
+
+async def test_steam_requirements_are_shared_and_failed_refresh_keeps_cache(tmp_path):
+    path = tmp_path / "library.db"
+    alice, bob = db.connect(path), db.connect(path, "bob")
+    game = db.save(alice, Game("Shared", steam_appid=11, score_auto=88, hours_auto=5, description="", cover_url=""))
+    other = db.save(bob, Game("Shared", steam_appid=11, hype="High", hours_override=13))
+    info = StoreInfo("Shared", 88, None, None, True, "Memory: 8 GB RAM", "Memory: 16 GB RAM")
+    stub = Stub(store=info)
+    src = stub.sources()
+    src.hardware = None
+    await sync.sync_all(alice, src, EMULATORS, sync.Progress())
+    await sync.sync_all(bob, src, EMULATORS, sync.Progress())
+    assert stub.calls["appdetails"] == 1
+    alice_game, bob_game = db.get(alice, game.id), db.get(bob, other.id)
+    assert alice_game.requirements_checked_at == bob_game.requirements_checked_at
+    assert bob_game.requirements_min == "Memory: 8 GB RAM"
+    assert bob_game.requirements_recommended == "Memory: 16 GB RAM"
+
+    unavailable = Stub().sources()
+    unavailable.hardware = None
+    await sync.refresh(bob, other.id, unavailable, EMULATORS)
+    assert db.get(bob, other.id).requirements_recommended == "Memory: 16 GB RAM"
+    src.appdetails = Stub(store=StoreInfo("Shared", 88, None, None, True, None,
+                                          requirements_complete=False)).sources().appdetails
+    await sync.refresh(bob, other.id, src, EMULATORS)
+    assert db.get(alice, game.id).requirements_recommended == "Memory: 16 GB RAM"
+    src.appdetails = Stub(store=StoreInfo("Shared", 88, None, None, True, "Memory: 12 GB RAM")).sources().appdetails
+    await sync.refresh(bob, other.id, src, EMULATORS)
+    assert db.get(alice, game.id).requirements_min == "Memory: 12 GB RAM"
+    assert db.get(alice, game.id).requirements_recommended is None
+    assert db.get(bob, other.id).hours == 13 and db.get(bob, other.id).hype == "High"
+
+
+async def test_missing_steam_score_does_not_refetch_cached_requirements(tmp_path):
+    path = tmp_path / "library.db"
+    alice, bob = db.connect(path), db.connect(path, "bob")
+    db.save(alice, Game("Shared", steam_appid=11, requirements_checked_at="2026-12-19", requirements_min="Memory: 8 GB"))
+    db.save(bob, Game("Shared", steam_appid=11))
+    stub = Stub()
+    await sync.sync_all(bob, stub.sources(), EMULATORS, sync.Progress())
+    assert stub.calls.get("appdetails", 0) == 0
 
 
 async def test_fallback_cover_when_steam_has_none(conn):
@@ -528,7 +572,7 @@ async def test_game_deleted_while_being_enriched_does_not_abort_sync(conn):
 
 async def test_without_hardware_check_verdict_is_kept_and_store_not_asked(conn):
     g = db.save(conn, Game("X", steam_appid=1, score_auto=80, hours_auto=5, hw_verdict="no", hw_reason="weak"))
-    fresh = db.save(conn, Game("Y", steam_appid=2, score_auto=80, hours_auto=5))
+    fresh = db.save(conn, Game("Y", steam_appid=2, score_auto=80, hours_auto=5, requirements_checked_at="2026-12-19"))
     stub = Stub(store=store(70))
     src = stub.sources()
     src.hardware = None

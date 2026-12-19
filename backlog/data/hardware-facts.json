@@ -1,0 +1,11 @@
+[
+  {"kind":"cpu","name":"Intel Core i5-8400","cores":6,"ghz":2.8,"source":"https://www.intel.com/content/www/us/en/products/sku/126687/intel-core-i58400-processor-9m-cache-up-to-4-00-ghz/specifications.html"},
+  {"kind":"cpu","name":"Intel Core i5-12400F","cores":6,"ghz":2.5,"source":"https://www.intel.com/content/www/us/en/products/sku/134587/intel-core-i512400f-processor-18m-cache-up-to-4-40-ghz/specifications.html"},
+  {"kind":"cpu","name":"AMD Ryzen 5 2600","cores":6,"ghz":3.4,"source":"https://ir.amd.com/news-events/press-releases/detail/827/2nd-generation-amd-ryzen-desktop-processors-deliver-best-in-class-compute-performance-and-even-faster-gaming-framerates-than-previous-generation"},
+  {"kind":"cpu","name":"AMD Ryzen 5 5600","cores":6,"ghz":3.5,"source":"https://www.amd.com/en/newsroom/press-releases/2022-3-15-amd-launches-the-ultimate-gaming-processor-brings.html"},
+  {"kind":"gpu","name":"NVIDIA GeForce RTX 3060","directx":12,"source":"https://www.nvidia.com/en-me/geforce/graphics-cards/30-series/rtx-3060-3060ti/"},
+  {"kind":"gpu","name":"NVIDIA GeForce RTX 3060 8 GB","from":"gpu:rtx-3060","vram_gb":8,"directx":12,"source":"https://www.nvidia.com/en-me/geforce/graphics-cards/30-series/rtx-3060-3060ti/"},
+  {"kind":"gpu","name":"NVIDIA GeForce RTX 3060 12 GB","from":"gpu:rtx-3060","vram_gb":12,"directx":12,"source":"https://www.nvidia.com/en-me/geforce/graphics-cards/30-series/rtx-3060-3060ti/"},
+  {"kind":"gpu","name":"NVIDIA GeForce RTX 3060 Ti","vram_gb":8,"directx":12,"source":"https://www.nvidia.com/en-me/geforce/graphics-cards/30-series/rtx-3060-3060ti/"},
+  {"kind":"gpu","name":"AMD Radeon RX 6600","vram_gb":8,"directx":12,"source":"https://www.amd.com/en/newsroom/press-releases/2021-10-13-amd-radeon-rx-6600-graphics-card-delivers-incredib.html"}
+]

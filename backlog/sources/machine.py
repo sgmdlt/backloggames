@@ -31,10 +31,15 @@ class Machine:
     gpu: str
     ram_gb: int
     os: str
+    cpu_id: str | None = None
+    gpu_id: str | None = None
+    vram_gb: float | None = None
+    llm_fallback: bool = False
 
 
 def describe(m: Machine) -> str:
-    return f"CPU: {m.cpu}. GPU: {m.gpu}. RAM: {m.ram_gb} GB. OS: {m.os}."
+    vram = f" ({m.vram_gb:g} GB VRAM)" if m.vram_gb else ""
+    return f"CPU: {m.cpu}. GPU: {m.gpu}{vram}. RAM: {m.ram_gb} GB. OS: {m.os}."
 
 
 def _ram_gb(size: int) -> int:

@@ -7,6 +7,7 @@ import time
 from collections import Counter, deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from typing import Any
 
 import anthropic
@@ -49,6 +50,7 @@ class Sources:
     fallback_cover: Callable[[str, str | None], Awaitable[str]]  # title, linked score page -> image URL or ""
     hltb_page: Callable[[str], Awaitable[Match | None]]
     metacritic_page: Callable[[str], Awaitable[Match | None]]
+    hardware_context: Callable[[Game], str | None] | None = None
 
 
 @dataclass
@@ -294,9 +296,12 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
         return await _search(conn, game_id, name, fn, args, force)
 
     async def store_info():
+        requirement_key = json.dumps([g.steam_appid])
         if g.steam_appid is None or not (
-            force or g.score is None or g.title == str(g.steam_appid)
-            or (src.hardware is not None and g.platform == "PC" and g.hw_verdict is None and g.hw_override is None)
+            force or (g.score is None and g.requirements_checked_at is None) or g.title == str(g.steam_appid)
+            or (g.platform == "PC" and g.requirements_checked_at is None and (
+                game_id is None or not db.retry_pending(conn, game_id, "requirements", requirement_key)
+            ))
         ):
             return None
         info = await search("store", src.appdetails, g.steam_appid)
@@ -305,6 +310,15 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
             _apply_store(copy, info, force=force)
             fields = dict(title=copy.title, score_auto=copy.score_auto,
                           score_source=copy.score_source, score_name=copy.score_name)
+            if force or now.requirements_checked_at is None:
+                if info.requirements_complete:
+                    fields.update(requirements_min=info.requirements_min,
+                                  requirements_recommended=info.requirements_recommended,
+                                  requirements_checked_at=datetime.now(UTC).isoformat(timespec="seconds"))
+                    if game_id is not None and db.source_outcome(conn, game_id, "requirements"):
+                        db.record_attempt(conn, game_id, "requirements", requirement_key, None)
+                elif game_id is not None:
+                    db.record_attempt(conn, game_id, "requirements", requirement_key, "error", 1800)
             if now.list != "wishlist" or now.price is None or force:
                 fields.update(released=copy.released, price=copy.price, discount_pct=copy.discount_pct)
             publish(now, **fields)
@@ -371,12 +385,21 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
         if src.hardware is None:
             return
         if g.platform == "PC":
-            info = await store_task
+            await store_task
             now = current()
-            if now and now.platform == "PC" and now.hw_verdict is None and now.hw_override is None and info and info.requirements_min:
-                if verdict := await safe(src.hardware, info.requirements_min):
-                    if (now := current()) and now.platform == "PC" and now.hw_verdict is None and now.hw_override is None:
-                        publish(now, hw_verdict=verdict.verdict, hw_reason=verdict.reason)
+            if not now or now.platform != "PC" or now.hw_override is not None or not now.requirements_min:
+                return
+            context = src.hardware_context(now) if src.hardware_context else None
+            if src.hardware_context and (context is None or now.hw_context == context and now.hw_verdict is not None):
+                return
+            if not src.hardware_context and now.hw_verdict is not None:
+                return
+            requirements = now.requirements_min
+            if verdict := await safe(src.hardware, requirements):
+                now = current()
+                if (now and now.platform == "PC" and now.hw_override is None and now.requirements_min == requirements
+                        and (not src.hardware_context or src.hardware_context(now) == context)):
+                    publish(now, hw_verdict=verdict.verdict, hw_reason=verdict.reason, hw_context=context)
         elif g.platform in emulators:
             lock = emulator_locks[g.platform] if emulator_locks is not None else asyncio.Lock()
             async with lock:
@@ -516,12 +539,17 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
 
             unknown_emulators = emulators.keys() - emu_verdicts(conn, emulators).keys()
             for game in games:
+                context = src.hardware_context(game) if src.hardware and src.hardware_context else None
                 needs_hw = src.hardware is not None and (
                     game.platform in unknown_emulators
                     or (game.platform == "PC" and game.steam_appid is not None
-                        and game.hw_verdict is None and game.hw_override is None)
+                        and game.hw_override is None and (
+                            (context is not None and (game.hw_verdict is None or game.hw_context != context))
+                            or (src.hardware_context is None and game.hw_verdict is None)
+                        ))
                 )
-                if (game.auto_status or game.hours is None or game.score is None or not game.cover_url
+                needs_requirements = game.platform == "PC" and game.steam_appid is not None and game.requirements_checked_at is None
+                if (game.auto_status or game.hours is None or game.score is None or not game.cover_url or needs_requirements
                         or game.title == str(game.steam_appid) or needs_hw):
                     tasks.create_task(one(game))
                 else:
@@ -569,8 +597,8 @@ async def refresh(conn: sqlite3.Connection, game_id: int, src: Sources, emulator
     g = db.get(conn, game_id)
     assert g is not None
     if src.hardware is not None:
-        g.hw_verdict = g.hw_reason = None
-        g = db.update_fields(conn, g, ["hw_verdict", "hw_reason"])
+        g.hw_verdict = g.hw_reason = g.hw_context = None
+        g = db.update_fields(conn, g, ["hw_verdict", "hw_reason", "hw_context"])
     if g.cover_url == "":
         g.cover_url = None
         g = db.update_fields(conn, g, ["cover_url"])

@@ -244,7 +244,7 @@ def test_push_wishlist_top_to_steam_category(tmp_path):
     for i in range(22):
         db.save(conn, Game(f"W{i}", list="wishlist", steam_appid=100 + i, hours_auto=1 + i))
     db.save(conn, Game("Manual", list="wishlist", hours_auto=0.5))  # no appid: cannot go to Steam
-    db.save(conn, Game("Nope", list="wishlist", steam_appid=999, hw_verdict="no", gfn=False))
+    db.save(conn, Game("Nope", list="wishlist", steam_appid=999, hw_override="no", gfn=False))
     pushed = {}
 
     async def push(token, steam_id, name, appids):

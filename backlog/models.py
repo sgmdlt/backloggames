@@ -42,6 +42,10 @@ class Game:
     score_url: str | None = None
     auto_status: bool | None = None  # True: just imported, the status is still to be guessed
     store_kind: str | None = None
+    requirements_min: str | None = None
+    requirements_recommended: str | None = None
+    requirements_checked_at: str | None = None
+    hw_context: str | None = None
 
     @property
     def hours(self) -> float | None:
