@@ -20,7 +20,8 @@ from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
 from backlog.sources import error_text, machine, steam
 from backlog.web.covers import THUMBNAIL, CoverCache, cover_key, original_media_type
-from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, missing, sort_by_priority
+from backlog.web.marking import MARKING_FIELDS, MarkingEdit, apply_marking
+from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, availability, missing, sort_by_priority
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -310,6 +311,33 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         if g is None:
             raise HTTPException(404)
         return g
+
+    def check_marking_profile(request: Request) -> None:
+        if request.headers.get("X-Profile") != profile:
+            raise HTTPException(409, "Текущий профиль изменился. Откройте список заново.")
+
+    @app.get("/games/{game_id}/marking")
+    async def marking_card(request: Request, game_id: int):
+        check_marking_profile(request)
+        g = library_game(game_id)
+        cover = f"/covers/{g.id}/original/{cover_key(g.cover_url)}" if g.cover_url else None
+        automatic = replace(g, started_override=None, hw_override=None)
+        emulators = sync.emu_verdicts(conn, cfg.emulators)
+        return {
+            "title": g.title, "platform": g.platform, "description": g.description, "cover": cover,
+            "values": {name: getattr(g, name) for name in MARKING_FIELDS},
+            "automatic": {
+                "hours_override": g.hours_auto, "score_override": g.score_auto,
+                "started_override": automatic.started,
+                "hw_override": AVAIL[availability(automatic, emulators)],
+            },
+        }
+
+    @app.post("/games/marking")
+    async def save_marking(request: Request, edits: list[MarkingEdit]):
+        check_marking_profile(request)
+        apply_marking(conn, edits)
+        return {"saved": len(edits)}
 
     @app.get("/games/{game_id}/panel", response_class=HTMLResponse)
     def game_panel(request: Request, game_id: int):

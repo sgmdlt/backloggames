@@ -1,0 +1,78 @@
+<dialog id="marking" class="marking-dialog rounded-2xl border border-gray-200 bg-white shadow-xl"
+        aria-labelledby="marking-title">
+  <header class="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+    <h2 id="marking-title" class="text-lg font-semibold">Режим разметки</h2>
+    <div class="flex items-center gap-3">
+      <span id="marking-position" class="text-sm text-gray-600 tabular-nums" aria-live="polite"></span>
+      <button type="button" id="marking-close" class="btn px-3!" aria-label="Закрыть разметку">×</button>
+    </div>
+  </header>
+  <progress id="marking-progress" class="marking-progress" aria-label="Прогресс разметки"></progress>
+  <div class="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
+    <p id="marking-error" class="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" hidden></p>
+    <p id="marking-loading" class="text-sm text-gray-600" role="status" hidden>Загружаю карточку…</p>
+    <button id="marking-retry" type="button" class="btn" hidden>Повторить загрузку</button>
+    <section id="marking-card" class="grid items-start gap-5 sm:grid-cols-2" hidden>
+      <article class="min-w-0">
+        <img id="marking-cover" alt="" class="aspect-21/10 w-full rounded-xl bg-gray-100 object-cover" hidden>
+        <h3 id="marking-game" class="mt-3 text-2xl font-semibold leading-tight wrap-break-word"></h3>
+        <p id="marking-platform" class="mt-1 text-sm text-gray-600"></p>
+        <p id="marking-description" class="mt-3 text-sm leading-relaxed wrap-break-word text-gray-700"></p>
+      </article>
+      <form id="marking-fields" class="space-y-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+        <fieldset>
+          <legend class="label mb-2">Хайп</legend>
+          <div class="flex flex-wrap gap-2">
+            {% for value, label in [('', '—'), ('Low', 'Низкий'), ('Medium', 'Средний'), ('High', 'Высокий')] %}
+            <label class="marking-option">
+              <input class="sr-only" type="radio" name="hype" value="{{ value }}">
+              <span>{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <label class="label">Статус
+          <select name="status" class="field mt-1">
+            {% for value, label in [('backlog', 'Бэклог'), ('online', 'Сетевая'), ('done', 'Пройдено'), ('dropped', 'Брошено'), ('ignored', 'Игнорировать')] %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="label">Часы<input name="hours_override" type="number" min="0" step="any" inputmode="decimal" class="field mt-1"></label>
+          <label class="label">Оценка<input name="score_override" type="number" min="0" max="100" step="1" inputmode="numeric" class="field mt-1"></label>
+          <label class="label">Начата
+            <select name="started_override" class="field mt-1">
+              <option value="">Авто</option><option value="true">Да</option><option value="false">Нет</option>
+            </select>
+          </label>
+          <label class="label">Доступность
+            <select name="hw_override" class="field mt-1">
+              <option value="">Авто</option><option value="runs">Тянет</option><option value="no">Не тянет</option>
+            </select>
+          </label>
+        </div>
+      </form>
+    </section>
+    <section id="marking-review" hidden>
+      <h3 class="text-lg font-semibold">Проверьте изменения</h3>
+      <p id="marking-review-text" class="mt-1 text-sm text-gray-600"></p>
+      <ul id="marking-review-items" class="mt-4 space-y-2"></ul>
+      <template id="marking-review-item">
+        <li><button type="button" class="w-full rounded-lg border border-gray-200 p-3 text-left hover:bg-primary-100">
+          <b class="block text-sm"></b><span class="mt-1 block text-sm text-gray-600"></span>
+        </button></li>
+      </template>
+    </section>
+  </div>
+  <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-5 py-3 sm:px-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <span id="marking-drafts" class="text-sm text-gray-600" aria-live="polite"></span>
+      <button id="marking-finish" class="btn" type="button">Закончить разметку</button>
+    </div>
+    <div class="ml-auto flex gap-2">
+      <button id="marking-prev" class="btn" type="button">← Назад</button>
+      <button id="marking-next" class="btn-primary" type="button">Следующая →</button>
+    </div>
+  </footer>
+</dialog>

@@ -14,3 +14,23 @@
     .dropdown { @apply hidden z-20 w-64 p-4 text-sm bg-white rounded-lg shadow-lg; }
     .title { @apply text-xs font-semibold text-gray-700 uppercase; }
   }
+
+.marking-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(56rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+}
+.marking-dialog[open] { display: flex; flex-direction: column; }
+.marking-dialog::backdrop { background: rgb(20 31 51 / 58%); backdrop-filter: blur(2px); }
+.marking-progress { appearance: none; flex: none; width: 100%; height: 3px; background: var(--color-primary-100); }
+.marking-progress::-webkit-progress-bar { background: var(--color-primary-100); }
+.marking-progress::-webkit-progress-value { background: var(--color-primary-700); }
+.marking-progress::-moz-progress-bar { background: var(--color-primary-700); }
+.marking-option span {
+  @apply block cursor-pointer rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-700;
+}
+.marking-option :checked + span { @apply border-primary-300 bg-primary-100 text-primary-800; }
+.marking-option :focus-visible + span { @apply outline-2 outline-offset-2 outline-primary-600; }
+.marking-dialog button:disabled { @apply cursor-default opacity-50; }

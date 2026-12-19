@@ -140,3 +140,100 @@ def test_offline_ui_preserves_view_during_sync(tmp_path, browser):
             context.close()
             server.should_exit = True
             thread.join(10)
+
+
+def test_marking_respects_filters_and_applies_confirmed_drafts(tmp_path, browser):
+    path = tmp_path / "marking.db"
+    with db.connect(path) as conn:
+        first = db.save(conn, Game("Queue A", hours_auto=12, score_auto=90))
+        second = db.save(conn, Game("Queue B", hours_auto=12, score_auto=80))
+        excluded = db.save(conn, Game("Outside filter"))
+    app = create_app(path, Config(None, None, None, None, {}), Stub().sources())
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
+        server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        page = browser.new_page()
+        try:
+            for _ in range(500):
+                if server.started:
+                    break
+                time.sleep(.01)
+            assert server.started
+            page.goto(f"{origin}/backlog")
+            search = page.get_by_role("textbox", name="Найти игру")
+            search.fill("queue")
+            page.get_by_role("button", name="Начать разметку").click()
+            dialog = page.get_by_role("dialog", name="Режим разметки")
+            expect(dialog.get_by_text("Игра 1 из 2")).to_be_visible()
+            expect(dialog.get_by_role("heading", name="Queue A")).to_be_visible()
+            dialog.get_by_text("Высокий", exact=True).click()
+            dialog.get_by_role("spinbutton", name="Оценка").fill("97")
+            dialog.get_by_role("button", name="Следующая").focus()
+            page.keyboard.press("ArrowRight")
+            expect(dialog.get_by_role("heading", name="Queue B")).to_be_visible()
+            dialog.get_by_label("Статус").select_option("done")
+            dialog.get_by_role("button", name="Назад").click()
+            expect(dialog.get_by_role("spinbutton", name="Оценка")).to_have_value("97")
+            with db.connect(path) as conn:
+                assert db.get(conn, first.id).score == 90
+                assert db.get(conn, second.id).status == "backlog"
+
+            dialog.get_by_role("button", name="Следующая").click()
+            dialog.get_by_role("button", name="Проверить").click()
+            expect(dialog.get_by_role("heading", name="Проверьте изменения")).to_be_visible()
+            expect(dialog.get_by_text("Авто · 90 → 97", exact=False)).to_be_visible()
+            dialog.get_by_role("button", name="Queue B", exact=False).click()
+            expect(dialog.get_by_label("Статус")).to_have_value("done")
+            dialog.get_by_role("button", name="Проверить").click()
+            dialog.get_by_role("button", name="Подтвердить").click()
+            expect(dialog).to_be_hidden()
+            expect(page.locator(f"#g{second.id}")).to_have_count(0)
+            expect(page.locator(f"#g{first.id} select[name=hype]")).to_have_value("High")
+            expect(search).to_have_value("queue")
+            with db.connect(path) as conn:
+                assert db.get(conn, first.id).score == 97
+                assert db.get(conn, second.id).status == "done"
+                assert db.get(conn, excluded.id).hype is None
+
+            page.get_by_role("button", name="Начать разметку").click()
+            expect(dialog.get_by_role("spinbutton", name="Оценка")).to_have_value("97")
+            dialog.get_by_role("spinbutton", name="Оценка").fill("20")
+            page.once("dialog", lambda confirm: confirm.accept())
+            page.keyboard.press("Escape")
+            expect(dialog).to_be_hidden()
+            with db.connect(path) as conn:
+                assert db.get(conn, first.id).score == 97
+
+            search.fill("")
+            page.get_by_role("button", name="Начать разметку").click()
+            expect(dialog.get_by_text("Игра 1 из 2")).to_be_visible()
+            expect(dialog.get_by_role("heading", name="Queue A")).to_be_visible()
+            dialog.get_by_role("spinbutton", name="Оценка").fill("93")
+            dialog.get_by_role("button", name="Закончить разметку").click()
+            expect(dialog.get_by_role("heading", name="Проверьте изменения")).to_be_visible()
+            expect(dialog.get_by_text("Изменено 1 из 2")).to_be_visible()
+            expect(dialog.get_by_text("97 → 93", exact=False)).to_be_visible()
+            with db.connect(path) as conn:
+                assert db.get(conn, first.id).score == 97
+            dialog.get_by_role("button", name="Назад").click()
+            expect(dialog.get_by_role("heading", name="Queue A")).to_be_visible()
+            expect(dialog.get_by_role("spinbutton", name="Оценка")).to_have_value("93")
+            dialog.get_by_role("button", name="Закончить разметку").click()
+            dialog.get_by_role("button", name="Подтвердить").click()
+            expect(dialog).to_be_hidden()
+            with db.connect(path) as conn:
+                assert db.get(conn, first.id).score == 93
+                assert db.get(conn, excluded.id) == excluded
+
+            search.fill("none found")
+            page.get_by_role("button", name="Начать разметку").click()
+            expect(dialog.get_by_text("В текущем списке нет игр", exact=False)).to_be_visible()
+            dialog.get_by_role("button", name="Закрыть", exact=True).click()
+            expect(dialog).to_be_hidden()
+        finally:
+            page.close()
+            server.should_exit = True
+            thread.join(10)

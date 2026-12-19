@@ -48,6 +48,7 @@
       <div class="flex flex-wrap gap-3">
         {% include "_sync.html" %}
         <button class="btn" onclick="recalc()">Пересчитать</button>
+        <button id="start-marking" type="button" class="btn">Начать разметку</button>
         <button data-dropdown-toggle="add" class="btn-primary">+ Добавить игру</button>
         <form id="add" class="dropdown space-y-3" hx-post="/games" hx-target="#table" hx-include="#filters" hx-on::after-request="this.reset()">
           <input name="title" required class="field" placeholder="Название">
@@ -86,12 +87,15 @@
       {% for s in statuses %}<a href="/backlog?status={{ s }}" class="px-3 py-1 rounded-full {{ 'bg-primary-100 text-primary-800 font-medium' if s == status else 'text-gray-500 hover:bg-gray-100' }}">{{ s }}</a>{% endfor %}
     </div>
     {% endif %}
+    <p id="marking-notice" class="px-4 pb-2 text-sm text-gray-600" role="status" hidden></p>
     <div id="table" class="flex-1 overflow-auto rounded-b-lg" hx-get="{{ '/%s/table?status=%s&nohype=%s' % (list, status, nohype) }}" hx-trigger="recalc from:body">{{ table | safe }}</div>
   </div>
 </div></section>
 <aside id="panel" class="w-96 h-screen p-5 overflow-y-auto text-sm bg-white border-l border-gray-200 shrink-0 empty:hidden"></aside>
 
+{% include "_marking.html" %}
 <script src="/static/flowbite.min.js"></script>
+<script defer src="/static/marking.js"></script>
 <script>
   const panel = document.getElementById("panel");
   const recalc = () => htmx.trigger(document.body, "recalc");
@@ -137,7 +141,9 @@
       markCurrent();
     }
   });
-  document.addEventListener("keydown", e => e.key === "Escape" && closePanel());
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !document.getElementById("marking").open) closePanel();
+  });
   // Inline edits are saved without re-sorting the table, so mark the rows whose place is out of date.
   document.body.addEventListener("htmx:afterRequest", e => {
     if (e.detail.requestConfig.verb === "patch" && e.detail.successful) {

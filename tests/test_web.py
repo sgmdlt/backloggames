@@ -33,6 +33,48 @@ def order(html: str, *titles: str) -> list[int]:
     return [html.index(t) for t in titles]
 
 
+def test_marking_batch_applies_only_changes_and_rejects_conflicts_atomically(setup):
+    client, conn = setup
+    first = db.save(conn, Game("First", hours_auto=12, auto_status=True))
+    second = db.save(conn, Game("Second", score_override=90))
+    headers = {"X-Profile": "me"}
+    card = client.get(f"/games/{first.id}/marking", headers=headers)
+    assert card.json()["automatic"]["hours_override"] == 12
+    assert card.json()["values"]["hours_override"] is None
+
+    edits = [
+        {"id": first.id, "before": {"hype": None, "status": "backlog"},
+         "after": {"hype": "High", "status": "online"}},
+        {"id": second.id, "before": {"score_override": 80}, "after": {"score_override": 94}},
+    ]
+    assert client.post("/games/marking", json=edits, headers=headers).status_code == 409
+    assert db.get(conn, first.id).hype is None
+    assert db.get(conn, second.id).score_override == 90
+
+    edits[1]["before"]["score_override"] = 90
+    response = client.post("/games/marking", json=edits, headers=headers)
+    assert response.status_code == 200
+    updated = db.get(conn, first.id)
+    assert (updated.hype, updated.status, updated.auto_status, updated.hours) == ("High", "online", False, 12)
+    assert db.get(conn, second.id).score_override == 94
+    assert client.post("/games/marking", json=edits, headers=headers).status_code == 200
+
+
+def test_marking_rejects_invalid_values_and_other_libraries(setup, tmp_path):
+    client, conn = setup
+    game = db.save(conn, Game("First"))
+    with db.connect(tmp_path / "t.db", "123456") as other:
+        foreign = db.save(other, Game("Foreign", score_override=50))
+    headers = {"X-Profile": "me"}
+    invalid = {"id": game.id, "before": {"score_override": None}, "after": {"score_override": 101}}
+    assert client.post("/games/marking", json=[invalid], headers=headers).status_code == 422
+    assert client.get(f"/games/{foreign.id}/marking", headers=headers).status_code == 404
+    update = {"id": foreign.id, "before": {"score_override": 50}, "after": {"score_override": 80}}
+    assert client.post("/games/marking", json=[update], headers=headers).status_code == 409
+    assert client.post("/games/marking", json=[update], headers={"X-Profile": "123456"}).status_code == 409
+    assert db.get(conn, game.id).score_override is None
+
+
 def test_root_redirects_to_backlog(setup):
     client, conn = setup
     db.set_setting(conn, "keys", {"steam_id": "1"})
