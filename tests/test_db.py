@@ -1,4 +1,7 @@
+import multiprocessing
 import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import fields
 
 import pytest
@@ -52,3 +55,39 @@ def test_connect_adds_missing_columns(tmp_path):
     g.description, g.hltb_url = "text", "url"
     db.save(db.connect(path), g)
     assert db.all_games(db.connect(path)) == [g]
+
+
+def _render_during_enrichment():
+    # FastAPI renders the table in a worker while the event loop publishes sync results.
+    conn = db.connect(":memory:", "friend")
+    for i in range(100):
+        db.save(conn, Game(str(i), steam_appid=i))
+    start = threading.Barrier(2)
+
+    def render():
+        start.wait()
+        for _ in range(60):
+            assert len(db.all_games(conn)) == 100
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        rendering = pool.submit(render)
+        start.wait()
+        for i in range(500):
+            game = db.by_appid(conn, i % 100)
+            game.description = str(i)
+            db.update_many(conn, [(game, ["description"])])
+        rendering.result()
+    assert db.by_appid(conn, 99).description == "499"
+    conn.close()
+
+
+def test_table_reads_and_enrichment_finish_on_shared_connection():
+    # A deadlock can hold the GIL, so enforce the timeout from a separate process.
+    worker = multiprocessing.get_context("spawn").Process(target=_render_during_enrichment)
+    worker.start()
+    worker.join(8)
+    if worker.is_alive():
+        worker.kill()
+        worker.join()
+        pytest.fail("Table rendering and enrichment deadlocked")
+    assert worker.exitcode == 0

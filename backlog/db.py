@@ -106,11 +106,14 @@ def connect(path: str | Path, profile: str = "me") -> sqlite3.Connection:
             directory = Path(path).resolve().parent / "profiles" if str(path) != ":memory:" else None
             _initialize(conn, directory)
             uid = _user(conn, profile)
-        conn.create_function("current_user_id", 0, lambda: uid, deterministic=True)
+        # FastAPI workers and sync share this connection. A Python callback inside
+        # SQLite can deadlock on the GIL while another thread waits for SQLite.
+        # Keep the profile local to the connection and resolve it entirely in SQL.
+        conn.execute(f"CREATE TEMP VIEW current_user AS SELECT {int(uid)} AS id")
         cols = ", ".join(map(_column, _COLS))
         conn.execute(f"""CREATE TEMP VIEW library AS
             SELECT u.id, {cols} FROM user_games u JOIN games g ON g.id=u.game_id
-            WHERE u.user_id=current_user_id()""")
+            WHERE u.user_id=(SELECT id FROM current_user)""")
         return conn
     except Exception:
         conn.close()
@@ -183,7 +186,7 @@ def _update(conn: sqlite3.Connection, table: str, row_id: int, g: Game, names: l
 
 def _write(conn: sqlite3.Connection, g: Game, names: list[str]) -> None:
     assert g.id is not None
-    row = conn.execute("SELECT game_id FROM user_games WHERE id=? AND user_id=current_user_id()",
+    row = conn.execute("SELECT game_id FROM user_games WHERE id=? AND user_id=(SELECT id FROM current_user)",
                        (g.id,)).fetchone()
     if not row:
         return
@@ -202,7 +205,7 @@ def _write(conn: sqlite3.Connection, g: Game, names: list[str]) -> None:
 def save(conn: sqlite3.Connection, g: Game, *, commit: bool = True) -> Game:
     try:
         if g.id is None:
-            uid = conn.execute("SELECT current_user_id()").fetchone()[0]
+            uid = conn.execute("SELECT id FROM current_user").fetchone()[0]
             _insert(conn, uid, g)
         else:
             current = get(conn, g.id)
@@ -265,7 +268,7 @@ def game_identities(conn: sqlite3.Connection) -> dict[int, tuple[int | None, str
 
 def delete(conn: sqlite3.Connection, game_id: int) -> None:
     with conn:
-        conn.execute("DELETE FROM user_games WHERE id=? AND user_id=current_user_id()", (game_id,))
+        conn.execute("DELETE FROM user_games WHERE id=? AND user_id=(SELECT id FROM current_user)", (game_id,))
         _prune_manual(conn)
 
 
@@ -291,17 +294,17 @@ def record_attempt(conn: sqlite3.Connection, game_id: int, source: str, query: s
 
 
 def get_setting(conn: sqlite3.Connection, key: str, default: Any) -> Any:
-    r = conn.execute("SELECT value FROM user_settings WHERE user_id=current_user_id() AND key=?", (key,)).fetchone()
+    r = conn.execute("SELECT value FROM user_settings WHERE user_id=(SELECT id FROM current_user) AND key=?", (key,)).fetchone()
     return json.loads(r["value"]) if r else default
 
 
 def set_setting(conn: sqlite3.Connection, key: str, value: Any) -> None:
-    conn.execute("INSERT OR REPLACE INTO user_settings VALUES (current_user_id(), ?, ?)", (key, json.dumps(value)))
+    conn.execute("INSERT OR REPLACE INTO user_settings VALUES ((SELECT id FROM current_user), ?, ?)", (key, json.dumps(value)))
     conn.commit()
 
 
 def reset_verdicts(conn: sqlite3.Connection, platforms: Iterable[str]) -> None:
     with conn:
-        conn.execute("UPDATE user_games SET hw_verdict=NULL, hw_reason=NULL WHERE user_id=current_user_id()")
-        conn.executemany("DELETE FROM user_settings WHERE user_id=current_user_id() AND key=?",
+        conn.execute("UPDATE user_games SET hw_verdict=NULL, hw_reason=NULL WHERE user_id=(SELECT id FROM current_user)")
+        conn.executemany("DELETE FROM user_settings WHERE user_id=(SELECT id FROM current_user) AND key=?",
                          [(f"emu:{p}",) for p in platforms])
