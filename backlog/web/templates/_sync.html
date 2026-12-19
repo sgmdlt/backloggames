@@ -1,6 +1,6 @@
 {% if progress.running %}
-<span class="flex items-center max-w-64 py-2 text-sm text-gray-500 truncate" hx-get="/sync/status?poll=1" hx-trigger="every 1s" hx-swap="outerHTML">
-  Синхронизация… {{ progress.done }}/{{ progress.total }} {{ progress.current }}
+<span class="flex items-center max-w-64 py-2 text-sm text-gray-500 truncate" hx-get="/sync/status?poll=1&amp;seen={{ progress.revision }}" hx-trigger="every 1s" hx-swap="outerHTML">
+  Синхронизация… {{ progress.done }}/{{ progress.total }} {{ progress.stage }} {{ progress.current }}
 </span>
 {% else %}
 <span><button class="btn" hx-post="/sync" hx-target="closest span" hx-swap="outerHTML">Sync</button></span>

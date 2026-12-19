@@ -23,7 +23,7 @@ Keys and the machine are entered at `/settings` and stored in SQLite; `.env` (se
 - `backlog/sync.py` — imperative shell; `Sources` dataclass is the seam tests stub.
 - `backlog/sources/machine.py` — hardware detection (Windows: PowerShell + registry, Linux: `/proc`, `nvidia-smi`/`lspci`).
 - `backlog/db.py` — SQLite, one column per `Game` field, missing columns are added on connect; `settings` table holds weights, keys, the machine and per-platform emulator verdicts.
-- `backlog/web/` — FastAPI + Jinja + HTMX, Tailwind browser build and Flowbite dropdowns from CDN, no JS build. Shared classes (`btn`, `field`, …) are in `_head.html`. `recalc` event on `body` reloads the table.
+- `backlog/web/` — FastAPI + Jinja + HTMX, precompiled Tailwind and local HTMX/Flowbite. Shared classes (`btn`, `field`, …) are in `scripts/tailwind.css`. Run `sh scripts/build-assets.sh` after template style changes. `recalc` event on `body` reloads the table.
 
 Specs: `docs/superpowers/specs/`. Table design prototypes live on branch `prototype/ui-tables`. Scoring prototype (rank-sum vs normalized; normalized won) lives on branch `prototype/scoring`.
 
@@ -34,7 +34,7 @@ Specs: `docs/superpowers/specs/`. Table design prototypes live on branch `protot
 - A friend's library is a separate database `profiles/<steam id>.db`; keys and the chosen profile stay in `backlog.db`. Pages send `X-Profile`, so a tab opened before a switch gets 409 and reloads.
 - Status is guessed once for new library games (`auto_status`), never after the user has chosen one.
 - `hltb_url` / `score_url` are pages the user linked by hand: that source is then read only from there, never searched.
-- Covers: `cover_url` comes from Steam `GetItems` (new games have hashed paths, never guess the URL), else Metacritic/OpenCritic; NULL = not looked up, `""` = nothing found. Files are cached in `covers/` by URL hash.
+- Covers: `cover_url` comes from Steam `GetItems` (new games have hashed paths, never guess the URL), else Metacritic/OpenCritic; NULL = not looked up, `""` = nothing found. Originals and versioned 160×75 WebP thumbnails are cached in `covers/` by URL hash.
 - OpenCritic needs a RapidAPI key and is skipped without one.
 - Hardware check: `gemini-2.5-flash-lite` if `GEMINI_API_KEY` is set, else Claude `claude-haiku-5-5`, against MINIMUM requirements; skipped without a key or a saved machine; results are cached per game / per emulator platform.
 - Strip `™ ® ©` (`clean_title`) before any search.

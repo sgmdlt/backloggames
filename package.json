@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@tailwindcss/cli": "4.1.18",
+    "flowbite": "2.5.2",
+    "htmx.org": "2.0.4",
+    "tailwindcss": "4.1.18"
+  }
+}

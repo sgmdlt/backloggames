@@ -1,6 +1,7 @@
 """Thin FastAPI + HTMX shell over db, scoring and sync."""
 import asyncio
-import hashlib
+from contextlib import asynccontextmanager
+import re
 from collections import Counter
 import logging
 from collections.abc import Awaitable, Callable
@@ -11,12 +12,14 @@ from typing import Annotated
 import uvicorn
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from backlog import db, sync
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
 from backlog.sources import error_text, machine, steam
+from backlog.web.covers import THUMBNAIL, CoverCache, cover_key, original_media_type
 from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, missing, sort_by_priority
 
 log = logging.getLogger(__name__)
@@ -52,11 +55,6 @@ PATCHABLE = {
 TOP_CATEGORY, TOP_N = "top-20", 20
 
 
-def cover_key(url: str) -> str:
-    """Names the cached file; also busts the browser cache when the cover changes."""
-    return hashlib.sha1(url.encode()).hexdigest()[:16]
-
-
 KEYS = ["steam_api_key", "gemini_api_key", "anthropic_api_key", "opencritic_api_key"]
 PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
 FindFriend = Callable[[str, str | None], Awaitable[steam.Profile | str]]
@@ -67,15 +65,25 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
                push_category: PushCategory = steam.push_category,
                detect: Callable[[], machine.Machine | None] = machine.detect,
                find_friend: FindFriend = steam.find_friend) -> FastAPI:
-    app = FastAPI()
+    @asynccontextmanager
+    async def lifespan(_app):
+        try:
+            yield
+        finally:
+            await stop_sync()
+            if conn is not mine:
+                conn.close()
+            mine.close()
+
+    app = FastAPI(lifespan=lifespan)
+    app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
     mine = db.connect(db_path)  # also holds the keys and the choice of profile
     friends = db_path.parent / "profiles"  # one database per friend, named by Steam ID
     friends.mkdir(exist_ok=True)
     profile: str = db.get_setting(mine, "profile", ME)
     conn = mine if profile == ME else db.connect(friends / f"{profile}.db")
     progress = sync.Progress()
-    covers = db_path.parent / "covers"
-    covers.mkdir(exist_ok=True)
+    covers = CoverCache(db_path.parent / "covers")
     tasks: set[asyncio.Task] = set()
 
     shared: list[sync.Sources] = [sources] if sources else []
@@ -100,6 +108,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         for task in running:
             task.cancel()
         await asyncio.gather(*running, return_exceptions=True)
+        await covers.stop()
         progress.running = False
 
     def forget_sources() -> None:
@@ -146,9 +155,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         return {k: min(WEIGHT_LEVELS, key=lambda level: abs(level - v)) for k, v in saved.items()}
 
     def table(request: Request, list_name: str, status: str = "backlog", nohype: bool = False) -> HTMLResponse:
-        games = [g for g in db.all_games(conn, list_name) if g.status == status]  # type: ignore[arg-type]
-        if nohype:
-            games = [g for g in games if g.hype is None]
+        games = db.all_games(conn, list_name, status=status, nohype=nohype)  # type: ignore[arg-type]
         emu = sync.emu_verdicts(conn, cfg.emulators)
         w = weights(list_name, status)
         ranked = sort_by_priority(games, w, emu)
@@ -156,12 +163,12 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         return TEMPLATES.TemplateResponse(request, "_table.html", {
             "list": list_name, "status": status, "nohype": nohype, "groups": groups,
             "group_titles": GROUP_TITLES, "avail": AVAIL, "score_sources": SCORE_SOURCES, "missing": missing, "weights": w,
-            "statuses": STATUSES, "cover_key": cover_key,
+            "statuses": STATUSES, "cover_key": cover_key, "thumbnail": THUMBNAIL,
         })
 
     def panel(request: Request, g: Game, error: str | None = None, error_kind: str = "", recalc: bool = False) -> HTMLResponse:
         return TEMPLATES.TemplateResponse(request, "_panel.html", {
-            "g": g, "score_sources": SCORE_SOURCES, "error": error, "error_kind": error_kind, "cover_key": cover_key, "statuses": STATUSES,
+            "g": g, "score_sources": SCORE_SOURCES, "error": error, "error_kind": error_kind, "cover_key": cover_key, "thumbnail": THUMBNAIL, "statuses": STATUSES,
             "platforms": ["PC", *cfg.emulators], "emulators": cfg.emulators, "emu": sync.emu_verdicts(conn, cfg.emulators),
         }, headers={"HX-Trigger": "recalc"} if recalc else None)
 
@@ -239,17 +246,35 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         return RedirectResponse("/settings", status_code=303)
 
     @app.get("/covers/{game_id}")
-    async def cover(game_id: int):
+    async def legacy_cover(game_id: int):
         g = db.get(conn, game_id)
         if not g or not g.cover_url:
             return Response(status_code=404)
-        path = covers / f"{cover_key(g.cover_url)}.jpg"
-        if not path.exists():
-            data = await sync.safe(src().cover, g.cover_url)
-            if not data:
+        path = covers.path(cover_key(g.cover_url), "original")
+        if not path.is_file():
+            downloaded = await covers.get(g.cover_url, "original", src().cover)
+            if downloaded is None:
                 return Response(status_code=404)
-            path.write_bytes(data)
-        return FileResponse(path, headers={"Cache-Control": "public, max-age=604800"})
+            path = downloaded
+        return FileResponse(path, media_type=await asyncio.to_thread(original_media_type, path),
+                            headers={"Cache-Control": "public, max-age=604800"})
+
+    @app.get("/covers/{game_id}/{variant}/{key}")
+    async def cover(game_id: int, variant: str, key: str):
+        if variant not in ("original", THUMBNAIL) or not re.fullmatch(r"[a-f0-9]{16}", key):
+            return Response(status_code=404)
+        path = covers.path(key, variant)
+        if not path.is_file():
+            g = db.get(conn, game_id)
+            if not g or not g.cover_url or cover_key(g.cover_url) != key:
+                return Response(status_code=404)
+            downloaded = await covers.get(g.cover_url, variant, src().cover)
+            if downloaded is None:
+                return Response(status_code=404, headers={"Cache-Control": "no-store"})
+            path = downloaded
+        cache = "public, max-age=31536000, immutable" if path == covers.path(key, variant) else "no-cache"
+        media_type = "image/webp" if path.suffix == ".webp" else await asyncio.to_thread(original_media_type, path)
+        return FileResponse(path, media_type=media_type, headers={"Cache-Control": cache})
 
     @app.get("/{list_name}", response_class=HTMLResponse)
     def page(request: Request, list_name: ListName, status: str = "backlog", nohype: int = 0):
@@ -283,13 +308,18 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         """Save silently: re-sorting on every edit moves the row away while you fill it in."""
         form = await request.form()
         g = db.get(conn, game_id)
-        assert g is not None
+        if g is None:
+            return Response(status_code=404)
+        updated = []
         for field, parse in PATCHABLE.items():
             if field in form:
                 setattr(g, field, parse(str(form[field])))
+                updated.append(field)
         if "status" in form:
             g.auto_status = False
-        db.save(conn, g)
+            updated.append("auto_status")
+        if updated:
+            db.update_many(conn, [(g, updated)])
         return Response(status_code=204)
 
     @app.delete("/games/{game_id}", response_class=HTMLResponse)
@@ -335,10 +365,11 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             return HTMLResponse(f'<span class="muted">Ошибка: {error_text(e)}</span>')
         return HTMLResponse(f'<span class="muted">В категории «{TOP_CATEGORY}» теперь {len(top)} игр</span>')
 
-    def status_fragment(request: Request, poll: bool) -> HTMLResponse:
-        resp = TEMPLATES.TemplateResponse(request, "_sync.html", {"progress": progress})
-        if poll and not progress.running:
-            resp.headers["HX-Refresh"] = "true"
+    def status_fragment(request: Request, seen: int | None = None) -> HTMLResponse:
+        snapshot = replace(progress)
+        resp = TEMPLATES.TemplateResponse(request, "_sync.html", {"progress": snapshot})
+        if seen is not None and seen != snapshot.revision:
+            resp.headers["HX-Trigger-After-Swap"] = "recalc"
         return resp
 
     @app.post("/relabel", response_class=HTMLResponse)
@@ -351,18 +382,22 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     def run_sync() -> None:
         if not progress.running:
             progress.running = True
-            task = asyncio.create_task(sync.sync_all(conn, src(), cfg.emulators, progress))
+            sources_for_run = src()
+            task = asyncio.create_task(sync.sync_all(
+                conn, sources_for_run, cfg.emulators, progress,
+                prefetch=lambda urls: covers.prefetch(urls, sources_for_run.cover),
+            ))
             tasks.add(task)
             task.add_done_callback(on_done)
 
     @app.post("/sync", response_class=HTMLResponse)
     async def start_sync(request: Request):
         run_sync()
-        return status_fragment(request, poll=False)
+        return status_fragment(request)
 
     @app.get("/sync/status", response_class=HTMLResponse)
-    def sync_status(request: Request, poll: int = 0):
-        return status_fragment(request, bool(poll))
+    def sync_status(request: Request, poll: int = 0, seen: int = -1):
+        return status_fragment(request, seen if poll else None)
 
     return app
 

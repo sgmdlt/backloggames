@@ -7,7 +7,7 @@ from urllib.parse import unquote
 
 import wreq
 
-from backlog.sources import page_path
+from backlog.sources import require_success, page_path
 
 API = "https://api.steampowered.com"
 COMMUNITY = "https://steamcommunity.com"
@@ -130,8 +130,7 @@ def parse_reviews(data: dict) -> int | None:
 
 async def _get_json(url: str, params: dict[str, str]) -> dict:
     resp = await wreq.get(url, query=params)
-    if not resp.status.is_success():
-        raise RuntimeError(f"{url}: HTTP {resp.status.as_int()}")
+    require_success(resp)
     return await resp.json()
 
 
@@ -211,7 +210,10 @@ async def _get_items(appids: list[int], language: str, data_request: dict) -> li
 
 async def fetch_cover(url: str) -> bytes | None:
     resp = await wreq.get(url)
-    return bytes(await resp.bytes()) if resp.status.is_success() else None
+    if resp.status.as_int() == 404:
+        return None
+    require_success(resp)
+    return bytes(await resp.bytes())
 
 
 async def fetch_prices(appids: list[int]) -> dict[int, PriceInfo]:

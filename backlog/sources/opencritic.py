@@ -3,7 +3,7 @@ from urllib.parse import quote
 
 import wreq
 
-from backlog.sources import Match, similar_title
+from backlog.sources import require_success, Match, similar_title
 
 HOST = "opencritic-api.p.rapidapi.com"
 IMAGES = "https://img.opencritic.com"
@@ -25,11 +25,15 @@ def parse_cover(data: dict) -> str | None:
 async def _find(title: str, api_key: str) -> dict:
     headers = {"X-RapidAPI-Key": api_key, "X-RapidAPI-Host": HOST}
     resp = await wreq.get(f"https://{HOST}/game/search?criteria={quote(title)}", headers=headers)
-    hits = await resp.json() if resp.status.is_success() else []
+    require_success(resp)
+    hits = await resp.json()
     if not hits:
         return {}
     resp = await wreq.get(f"https://{HOST}/game/{hits[0]['id']}", headers=headers)
-    return await resp.json() if resp.status.is_success() else {}
+    if resp.status.as_int() == 404:
+        return {}
+    require_success(resp)
+    return await resp.json()
 
 
 async def search(title: str, api_key: str) -> Match | None:

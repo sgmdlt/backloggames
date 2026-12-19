@@ -1,8 +1,12 @@
+import asyncio
 import re
 import time
+from io import BytesIO
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from backlog import db
 from backlog.config import Config
@@ -11,6 +15,7 @@ from backlog.sources import Match
 from backlog.sources.steam import OwnedGame
 from backlog.web.app import create_app
 from tests.test_sync import Stub
+from backlog.sources.steam import StoreMeta
 
 CFG = Config(None, None, None, None, {"Switch": {"name": "Ryujinx", "requirements": "8 GB"}})
 
@@ -170,7 +175,7 @@ def test_table_shows_cached_cover(setup):
     g = db.save(conn, Game("GRIS", cover_url="https://steam/header.jpg"))
     db.save(conn, Game("Bare", cover_url=""))
     html = client.get("/backlog/table").text
-    assert f'src="/covers/{g.id}?v=' in html and "https://steam" not in html
+    assert f'src="/covers/{g.id}/thumb-v1/' in html and "https://steam" not in html
     assert html.count("<img") == 1
 
 
@@ -219,6 +224,97 @@ def test_cover_downloaded_once_and_failures_not_cached(tmp_path, cover, status, 
     assert cover is None or {r.content for r in responses} == {cover}
     assert stub.calls["cover"] == calls
     assert len(list((tmp_path / "covers").glob("*"))) == (1 if cover else 0)
+
+
+def test_table_gets_small_cover_and_panel_keeps_original(tmp_path):
+    data = BytesIO()
+    Image.new("RGB", (219, 300), "red").save(data, "JPEG")
+    path = tmp_path / "t.db"
+    conn = db.connect(path)
+    g = db.save(conn, Game("Portrait", cover_url="https://fixture.invalid/portrait.jpg"))
+    stub = Stub(cover=data.getvalue())
+    with TestClient(create_app(path, CFG, stub.sources())) as client:
+        page = client.get("/backlog").text
+        panel = client.get(f"/games/{g.id}/panel").text
+        thumb_url = re.search(r'src="(/covers/[^"]+/thumb-v1/[^"]+)"', page)[1]
+        original_url = re.search(r'src="(/covers/[^"]+/original/[^"]+)"', panel)[1]
+        thumbnail = client.get(thumb_url)
+        assert thumbnail.headers["content-type"] == "image/webp"
+        assert Image.open(BytesIO(thumbnail.content)).size == (160, 75)
+        assert client.get(original_url).content == data.getvalue()
+        assert stub.calls["cover"] == 1
+        db.delete(conn, g.id)
+        cached = client.get(thumb_url)
+        assert cached.content == thumbnail.content
+        assert "immutable" in cached.headers["cache-control"]
+
+
+async def test_sync_prefetch_shares_download_with_browser_and_retries(tmp_path):
+    stream = BytesIO()
+    Image.new("RGB", (460, 215), "blue").save(stream, "JPEG")
+    data = stream.getvalue()
+    started, release = asyncio.Event(), asyncio.Event()
+    url = "https://fixture.invalid/cover.jpg"
+    stub = Stub(owned=[OwnedGame(1, "New", 0)], meta_items={1: StoreMeta("A game", url)})
+    sources = stub.sources()
+    attempts = 0
+
+    async def fetch(cover_url):
+        nonlocal attempts
+        assert cover_url == url
+        attempts += 1
+        started.set()
+        await release.wait()
+        if attempts == 1:
+            raise TimeoutError("temporary failure")
+        return data
+
+    sources.cover = fetch
+    app = create_app(tmp_path / "t.db", CFG, sources)
+    async with app.router.lifespan_context(app), AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await client.post("/sync")
+        await asyncio.wait_for(started.wait(), 5)
+        page = await client.get("/backlog")
+        thumb_url = re.search(r'src="(/covers/[^"]+/thumb-v1/[^"]+)"', page.text)[1]
+        cached = asyncio.create_task(client.get(thumb_url))
+        release.set()
+        result = await asyncio.wait_for(cached, 5)
+        assert result.headers["content-type"] == "image/webp"
+        assert attempts == 2
+        assert (await client.get(thumb_url)).content == result.content
+        assert attempts == 2
+
+
+async def test_visible_cover_can_download_while_prefetch_slots_are_full(tmp_path):
+    path = tmp_path / "t.db"
+    conn = db.connect(path)
+    for i in range(8):
+        db.save(conn, Game(f"Game {i}", cover_url=f"https://fixture.invalid/{i}.jpg"))
+    sources = Stub().sources()
+    blocked = asyncio.Event()
+    queued = 0
+    stream = BytesIO()
+    Image.new("RGB", (460, 215)).save(stream, "JPEG")
+
+    async def cover(url):
+        nonlocal queued
+        if url.endswith("/7.jpg"):
+            return stream.getvalue()
+        queued += 1
+        if queued == 4:
+            blocked.set()
+        await asyncio.Future()
+
+    sources.cover = cover
+    app = create_app(path, CFG, sources)
+    async with app.router.lifespan_context(app), AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await client.post("/sync")
+        await asyncio.wait_for(blocked.wait(), 5)
+        page = (await client.get("/backlog")).text
+        visible_url = re.search(r'src="(/covers/8/thumb-v1/[^"]+)"', page)[1]
+        response = await asyncio.wait_for(client.get(visible_url), 5)
+        assert response.headers["content-type"] == "image/webp"
+        assert queued == 4
 
 
 @pytest.fixture

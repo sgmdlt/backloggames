@@ -1,8 +1,12 @@
+import asyncio
+import sqlite3
+from types import SimpleNamespace
+
 import pytest
 
 from backlog import db, sync
 from backlog.models import Game
-from backlog.sources import Match
+from backlog.sources import Match, SourceHTTPError
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
 from backlog.sources.steam import ASSETS, OwnedGame, PriceInfo, StoreInfo, StoreMeta
@@ -136,6 +140,159 @@ async def test_sync_all_reports_progress(conn):
     assert all(g.hours_auto == 4 for g in db.all_games(conn))
 
 
+async def test_missing_hours_survive_reopening_db_and_refresh_bypasses_cache(tmp_path):
+    path = tmp_path / "game.db"
+    conn = db.connect(path)
+    game = db.save(conn, Game("Unlisted"))
+    stub = Stub()
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    conn.close()
+    conn = db.connect(path)
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    assert stub.calls["hltb"] == 1
+    await sync.refresh(conn, game.id, stub.sources(), EMULATORS)
+    assert stub.calls["hltb"] == 2
+
+
+async def test_rate_limited_search_retries_when_retry_after_expires(conn, monkeypatch):
+    seconds = 1000
+    monkeypatch.setattr(db, "time", SimpleNamespace(time=lambda: seconds))
+    game = db.save(conn, Game("Rated"))
+    src = Stub().sources()
+    calls = 0
+
+    async def hours(title, appid):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise SourceHTTPError(429, "120")
+        return Match(title, 5)
+
+    src.hltb = hours
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    seconds += 119
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert calls == 1
+    seconds += 1
+    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
+    assert calls == 2 and db.get(conn, game.id).hours == 5
+
+
+async def test_library_requests_overlap_and_import_uses_one_transaction(conn):
+    src = Stub().sources()
+    owned_started, wishlist_started = asyncio.Event(), asyncio.Event()
+
+    async def owned():
+        owned_started.set()
+        await wishlist_started.wait()
+        return [OwnedGame(1, "Bought", 0)]
+
+    async def wishlist():
+        wishlist_started.set()
+        await owned_started.wait()
+        return [1, 2]
+
+    src.owned, src.wishlist = owned, wishlist
+    statements = []
+    conn.set_trace_callback(statements.append)
+    await asyncio.wait_for(sync.sync_library(conn, src), 2)
+    assert statements.count("COMMIT") == 1
+    assert [(g.steam_appid, g.list) for g in db.all_games(conn)] == [(1, "backlog"), (2, "wishlist")]
+
+
+async def test_import_rolls_back_a_failed_batch(conn):
+    previous = db.save(conn, Game("Existing"))
+    conn.execute("""CREATE TRIGGER reject_insert BEFORE INSERT ON games
+                    WHEN NEW.steam_appid = 2 BEGIN SELECT RAISE(ABORT, 'invalid'); END""")
+    src = Stub(owned=[OwnedGame(1, "Valid", 0), OwnedGame(2, "Invalid", 0)]).sources()
+    with pytest.raises(sqlite3.IntegrityError, match="invalid"):
+        await sync.sync_library(conn, src)
+    assert db.all_games(conn) == [previous]
+
+
+async def test_import_does_not_restore_game_deleted_while_steam_was_fetching(conn):
+    removed = db.save(conn, Game("Removed", steam_appid=42))
+    ready, resume = asyncio.Event(), asyncio.Event()
+    src = Stub(wishlist=[42]).sources()
+
+    async def owned():
+        ready.set()
+        await resume.wait()
+        return [OwnedGame(42, "Removed", 0)]
+
+    src.owned = owned
+    importing = asyncio.create_task(sync.sync_library(conn, src))
+    try:
+        await asyncio.wait_for(ready.wait(), 2)
+        db.delete(conn, removed.id)
+        db.save(conn, Game("Replacement"))
+    finally:
+        resume.set()
+        await importing
+    assert [(g.title, g.steam_appid) for g in db.all_games(conn)] == [("Replacement", None)]
+
+
+async def test_slow_gfn_does_not_delay_metadata_and_prices(conn):
+    src = Stub(wishlist=[12], meta_items={12: StoreMeta("Desc", "cover", name="New")}).sources()
+    ready, release, prices_started, meta_finished = [asyncio.Event() for _ in range(4)]
+    initial_meta = src.meta
+
+    async def gfn():
+        ready.set()
+        await release.wait()
+        return GfnIndex(set(), set())
+
+    async def prices(appids):
+        prices_started.set()
+        await meta_finished.wait()
+        return {12: PriceInfo("$10.00", 0, True)}
+
+    async def meta(appids):
+        await prices_started.wait()
+        meta_finished.set()
+        return await initial_meta(appids)
+
+    src.gfn, src.prices, src.meta = gfn, prices, meta
+    progress = sync.Progress()
+    task = asyncio.create_task(sync.sync_all(conn, src, EMULATORS, progress))
+    try:
+        await asyncio.wait_for(ready.wait(), 2)
+        await asyncio.wait_for(meta_finished.wait(), 2)
+        async with asyncio.timeout(2):
+            while not (game := db.by_appid(conn, 12)) or game.price is None:
+                await asyncio.sleep(.005)
+        assert (game.title, game.cover_url, game.price) == ("New", "cover", "$10.00")
+        assert progress.running
+    finally:
+        release.set()
+        await task
+
+
+async def test_slow_hours_do_not_block_scores_for_later_games(conn):
+    for i in range(30):
+        db.save(conn, Game(f"Game {i}"))
+    release, later_score = asyncio.Event(), asyncio.Event()
+    src = Stub().sources()
+
+    async def hltb(title, appid):
+        await release.wait()
+        return Match(title, 2)
+
+    async def score(title):
+        if title == "Game 29":
+            later_score.set()
+        return Match(title, 80)
+
+    src.hltb, src.metacritic = hltb, score
+    task = asyncio.create_task(sync.sync_all(conn, src, EMULATORS, sync.Progress()))
+    try:
+        await asyncio.wait_for(later_score.wait(), 2)
+        assert db.all_games(conn)[-1].score == 80
+    finally:
+        release.set()
+        await task
+
+
 async def test_enrich_does_not_revert_concurrent_user_edits(conn):
     g = db.save(conn, Game("X", steam_appid=7))
     stale = db.get(conn, g.id)
@@ -172,17 +329,19 @@ async def test_owned_game_not_attached_to_non_pc_manual_entry(conn):
 
 
 async def test_sync_all_processes_games_concurrently(conn):
-    import asyncio
-    import time as _time
     src = Stub(owned=[OwnedGame(i, f"G{i}", 0) for i in range(5)], store=store(70)).sources()
+    all_started = asyncio.Event()
+    started = set()
 
     async def slow_hltb(title, appid=None):
-        await asyncio.sleep(0.2)
+        started.add(title)
+        if len(started) == 5:
+            all_started.set()
+        await all_started.wait()
         return Match(title, 3)
+
     src.hltb = slow_hltb
-    start = _time.monotonic()
-    await sync.sync_all(conn, src, EMULATORS, sync.Progress())
-    assert _time.monotonic() - start < 0.6  # sequential would take >= 1.0 s
+    await asyncio.wait_for(sync.sync_all(conn, src, EMULATORS, sync.Progress()), 3)
     assert all(g.hours_auto == 3 for g in db.all_games(conn))
 
 

@@ -25,7 +25,7 @@
     <h2 class="text-lg font-semibold text-gray-900">{{ g.title }}</h2>
     <button class="text-gray-400 cursor-pointer hover:text-gray-900" aria-label="Закрыть" onclick="closePanel()">✕</button>
   </div>
-  {% if g.cover_url %}<img src="/covers/{{ g.id }}?v={{ cover_key(g.cover_url) }}" alt="" class="w-full rounded-lg" onerror="this.remove()">{% endif %}
+  {% if g.cover_url %}<img src="/covers/{{ g.id }}/original/{{ cover_key(g.cover_url) }}" alt="" class="w-full rounded-lg" onerror="this.remove()">{% endif %}
   <p class="text-gray-600">{{ g.description or 'Описания нет' }}</p>
 
   <div>

@@ -85,7 +85,7 @@
 </div></section>
 <aside id="panel" class="w-96 h-screen p-5 overflow-y-auto text-sm bg-white border-l border-gray-200 shrink-0 empty:hidden"></aside>
 
-<script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+<script src="/static/flowbite.min.js"></script>
 <script>
   const panel = document.getElementById("panel");
   const recalc = () => htmx.trigger(document.body, "recalc");
@@ -118,7 +118,19 @@
 
   function closePanel() { panel.replaceChildren(); markCurrent(); }
 
-  document.body.addEventListener("htmx:afterSwap", () => { applyFilters(); markCurrent(); });
+  let tableScroll = 0;
+  document.body.addEventListener("htmx:beforeSwap", e => {
+    if (e.detail.target.id === "table") tableScroll = e.detail.target.scrollTop;
+  });
+  document.body.addEventListener("htmx:afterSwap", e => {
+    if (e.detail.target.id === "table") {
+      applyFilters();
+      e.detail.target.scrollTop = tableScroll;
+      markCurrent();
+    } else if (e.detail.target === panel) {
+      markCurrent();
+    }
+  });
   document.addEventListener("keydown", e => e.key === "Escape" && closePanel());
   // Inline edits are saved without re-sorting the table, so mark the rows whose place is out of date.
   document.body.addEventListener("htmx:afterRequest", e => {

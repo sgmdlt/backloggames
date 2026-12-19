@@ -1,11 +1,12 @@
 """Imperative shell: pull external data into the store. Never deletes games."""
 import asyncio
 import logging
+import json
 import sqlite3
 import time
 from collections import Counter, deque
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import anthropic
@@ -15,7 +16,7 @@ from google.genai import types
 from backlog import db
 from backlog.config import Config
 from backlog.models import Game, clean_title
-from backlog.sources import Match, error_text, gfn, hardware, hltb, metacritic, opencritic, steam
+from backlog.sources import Match, SourceHTTPError, error_text, gfn, hardware, hltb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
 from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo, StoreMeta
@@ -24,7 +25,7 @@ log = logging.getLogger(__name__)
 DELAY_S = 0.5  # between requests to one site
 HLTB_DELAY_S = 1.5  # answers 429 at 0.5: one search makes up to four requests
 STORE_LIMIT, STORE_WINDOW_S = 180, 300  # the Steam store refuses more than ~200 requests in 5 minutes
-CONCURRENCY = 24  # games enriched at once; requests to one site are still spaced by its gate
+CONCURRENCY = 24  # maximum concurrent operations per source
 GEMINI_DELAY_S = 4.0  # free tier allows ~15 requests/minute
 Emulators = dict[str, dict]
 BAD_LINK = "Нужна ссылка вида howlongtobeat.com/game/… или metacritic.com/game/…"
@@ -56,34 +57,51 @@ class Progress:
     total: int = 0
     current: str = ""
     running: bool = False
+    stage: str = ""
+    revision: int = 0
 
 
-def _gate(delay: float = DELAY_S, limit: int | None = None, window: float = 0) -> Callable[[], Awaitable[None]]:
-    """Let callers through one at a time, `delay` apart and at most `limit` per `window` seconds.
-    Functions hitting one host share a gate."""
-    lock = asyncio.Lock()
-    passed: deque[float] = deque([float("-inf")], maxlen=limit or 1)
+class RateGate:
+    """Space request starts and respect a service-wide Retry-After."""
+    def __init__(self, delay: float, limit: int | None, window: float):
+        self.delay, self.limit, self.window = delay, limit, window
+        self.lock = asyncio.Lock()
+        self.passed: deque[float] = deque([float("-inf")], maxlen=limit or 1)
+        self.resume_at = 0.0
 
-    async def wait() -> None:
-        async with lock:
-            ready = passed[-1] + delay
-            if len(passed) == limit:
-                ready = max(ready, passed[0] + window)
-            pause = ready - time.monotonic()
-            if pause > 0:
-                await asyncio.sleep(pause)
-            passed.append(time.monotonic())
-    return wait
+    def defer(self, delay: float) -> None:
+        self.resume_at = max(self.resume_at, time.monotonic() + delay)
+
+    async def wait(self) -> None:
+        async with self.lock:
+            while True:
+                ready = max(self.resume_at, self.passed[-1] + self.delay)
+                if len(self.passed) == self.limit:
+                    ready = max(ready, self.passed[0] + self.window)
+                now = time.monotonic()
+                if ready <= now:
+                    self.passed.append(now)
+                    return
+                await asyncio.sleep(ready - now)
+
+
+def _gate(delay: float = DELAY_S, limit: int | None = None, window: float = 0) -> RateGate:
+    return RateGate(delay, limit, window)
 
 
 def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S,
-               gate: Callable[[], Awaitable[None]] | None = None) -> Callable[..., Awaitable[Any]]:
-    """Space call starts to one host by `delay`, even when many games are enriched concurrently."""
-    wait = gate or _gate(delay)
+               gate: RateGate | None = None) -> Callable[..., Awaitable[Any]]:
+    limiter = gate or _gate(delay)
 
     async def wrapper(*args):
-        await wait()
-        return await fn(*args)
+        await limiter.wait()
+        try:
+            return await fn(*args)
+        except SourceHTTPError as error:
+            if error.status == 429:
+                limiter.defer(error.retry_delay())
+            raise
+
     return wrapper
 
 
@@ -109,11 +127,26 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
     oc_cover = _throttled(find_oc_cover, gate=oc_gate)
 
     async def fallback_cover(title: str, score_url: str | None) -> str:
-        page = score_url or await safe(mc_find, title)
-        cover = await safe(mc_cover, page) if page else None
-        if not cover and cfg.opencritic_api_key:
-            cover = await safe(oc_cover, title)
-        return cover or ""
+        mc_error = None
+        try:
+            page = score_url or await mc_find(title)
+            if page and (cover := await mc_cover(page)):
+                return cover
+        except Exception as error:
+            mc_error = error
+            log.warning("Metacritic cover lookup failed: %s", error_text(error))
+        if cfg.opencritic_api_key:
+            try:
+                if cover := await oc_cover(title):
+                    return cover
+            except Exception as error:
+                if isinstance(mc_error, SourceHTTPError) and mc_error.status == 429:
+                    log.warning("OpenCritic cover lookup failed: %s", error_text(error))
+                    raise mc_error from error
+                raise
+        if mc_error:
+            raise mc_error
+        return ""
 
     hw: Callable[[str], Awaitable[Verdict]] | None = None
     if machine and cfg.gemini_api_key:
@@ -163,143 +196,326 @@ def _apply_store(g: Game, info: StoreInfo) -> None:
         g.score_auto, g.score_source, g.score_name = info.metacritic, "steam", info.name
 
 
-async def sync_library(conn: sqlite3.Connection, src: Sources) -> None:
-    manual = {clean_title(g.title).casefold(): g for g in db.all_games(conn)
-              if g.steam_appid is None and g.platform == "PC"}
-    for o in await safe(src.owned) or []:
-        g = db.by_appid(conn, o.appid) or manual.pop(clean_title(o.name).casefold(), None) or Game(clean_title(o.name), auto_status=True)
-        g.steam_appid, g.list, g.playtime_min = o.appid, "backlog", o.playtime_min
-        db.save(conn, g)
-    for appid in await safe(src.wishlist) or []:
-        if db.by_appid(conn, appid):
-            continue
-        # The name, price and release state come from the batch requests that follow.
-        db.save(conn, Game(str(appid), list="wishlist", steam_appid=appid))
+async def sync_library(conn: sqlite3.Connection, src: Sources) -> bool:
+    before = db.game_identities(conn)
+    async with asyncio.TaskGroup() as tasks:
+        owned = tasks.create_task(safe(src.owned))
+        wishlist = tasks.create_task(safe(src.wishlist))
+    remaining = db.game_identities(conn)
+
+    def identity(row):
+        if row:
+            appid, title, _ = row
+            return appid if appid is not None else clean_title(title).casefold()
+        return None
+
+    deleted = [row for game_id, row in before.items() if identity(remaining.get(game_id)) != identity(row)]
+    deleted_appids = {appid for appid, _, _ in deleted if appid is not None}
+    deleted_manual = {clean_title(title).casefold() for appid, title, platform in deleted
+                      if appid is None and platform == "PC"}
+    manual = {clean_title(title).casefold(): game_id for game_id, (appid, title, platform) in remaining.items()
+              if appid is None and platform == "PC"}
+    changed = False
+    with conn:
+        for o in owned.result() or []:
+            title = clean_title(o.name)
+            if o.appid in deleted_appids or title.casefold() in deleted_manual:
+                deleted_appids.add(o.appid)
+                continue
+            g = db.by_appid(conn, o.appid)
+            if g is None and (manual_id := manual.pop(title.casefold(), None)) is not None:
+                g = db.get(conn, manual_id)
+            g = g or Game(title, auto_status=True)
+            if (g.steam_appid, g.list, g.playtime_min) != (o.appid, "backlog", o.playtime_min):
+                g.steam_appid, g.list, g.playtime_min = o.appid, "backlog", o.playtime_min
+                db.save(conn, g, commit=False)
+                changed = True
+        for appid in wishlist.result() or []:
+            if appid not in deleted_appids and not db.by_appid(conn, appid):
+                db.save(conn, Game(str(appid), list="wishlist", steam_appid=appid), commit=False)
+                changed = True
+    return changed
 
 
 def emu_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> dict[str, str]:
     return {p: v for p in emulators if (v := db.get_setting(conn, f"emu:{p}", None))}
 
 
-async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: GfnIndex,
-                 emulators: Emulators) -> Game:
-    title = clean_title(g.title)
-    needs_store = g.steam_appid is not None and (
-        g.score is None or g.title == str(g.steam_appid)
-        or (src.hardware is not None and g.platform == "PC" and g.hw_verdict is None and g.hw_override is None))
-    info = await safe(src.appdetails, g.steam_appid) if needs_store else None
-    if info:
-        _apply_store(g, info)
+async def _search(conn, game_id, source, fn, args, force):
+    query = json.dumps(args, ensure_ascii=False)
+    if game_id is not None and not force and db.retry_pending(conn, game_id, source, query):
+        return None
+    try:
+        result = await fn(*args)
+    except Exception as error:
+        log.warning("%s failed: %s", source, error_text(error))
+        limited = isinstance(error, SourceHTTPError) and error.status == 429
+        if game_id is not None:
+            delay = error.retry_delay() if isinstance(error, SourceHTTPError) and limited else 1800
+            db.record_attempt(conn, game_id, source, query, "rate-limited" if limited else "error", delay)
+        return None
+    if game_id is not None:
+        db.record_attempt(conn, game_id, source, query, None if result else "missing", 7 * 86400)
+    return result
 
-    if g.hours is None:
-        m = await (safe(src.hltb_page, g.hltb_url) if g.hltb_url else safe(src.hltb, title, g.steam_appid))
-        if m:
-            g.hours_auto, g.hltb_name = m.value, m.name
 
-    if g.score is None and g.score_url:  # linked by hand: never guess from another source
-        if m := await safe(src.metacritic_page, g.score_url):
-            g.score_auto, g.score_source, g.score_name = int(m.value), "metacritic", m.name
-    elif g.score is None:
-        for name, fn in (("metacritic", src.metacritic), ("opencritic", src.opencritic)):
-            if fn and (m := await safe(fn, title)):
-                g.score_auto, g.score_source, g.score_name = int(m.value), name, m.name
-                break
-    if g.score is None and not g.score_url and g.steam_appid and (pct := await safe(src.review_pct, g.steam_appid)):
-        g.score_auto, g.score_source = pct, "steam_reviews"
+def _bounded_sources(src: Sources) -> Sources:
+    def limited(fn, slots):
+        async def call(*args):
+            async with slots:
+                return await fn(*args)
+        return call
 
-    if g.cover_url is None and (g.steam_appid is None or g.description is not None):
-        g.cover_url = await safe(src.fallback_cover, title, g.score_url)
+    overrides = {}
+    for group in (("hltb", "hltb_page"), ("metacritic", "metacritic_page"), ("opencritic",),
+                  ("appdetails",), ("review_pct",), ("fallback_cover",), ("hardware",)):
+        slots = asyncio.Semaphore(CONCURRENCY)
+        for name in group:
+            if fn := getattr(src, name):
+                overrides[name] = limited(fn, slots)
+    return replace(src, **overrides)
 
-    g.gfn = gfn_index.has(g)
 
-    if src.hardware is None:
-        pass
-    elif g.platform == "PC":
-        if g.hw_verdict is None and info and info.requirements_min:
-            if v := await safe(src.hardware, info.requirements_min):
-                g.hw_verdict, g.hw_reason = v.verdict, v.reason
-    elif g.platform in emulators and db.get_setting(conn, f"emu:{g.platform}", None) is None:
-        if v := await safe(src.hardware, emulators[g.platform]["requirements"]):
-            db.set_setting(conn, f"emu:{g.platform}", v.verdict)
+async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: GfnIndex | None,
+                 emulators: Emulators, *, force: bool = False,
+                 changed: Callable[[Game], None] | None = None,
+                 emulator_locks: dict[str, asyncio.Lock] | None = None) -> Game:
+    game_id = g.id
 
-    # The searches above take a while. Meanwhile the user may have deleted the game or linked the right page.
-    now = db.get(conn, g.id) if g.id is not None else None
-    if now is None:
-        return g
-    linked = (["hours_auto", "hltb_name"] if now.hltb_url != g.hltb_url else []) + (
-        ["score_auto", "score_source", "score_name", "cover_url"] if now.score_url != g.score_url else [])
-    g = db.update_fields(conn, g, [f for f in AUTO_FIELDS if f not in linked])
-    if g.hours is not None:
-        _guess_status(conn, g.id, "done" if g.looks_finished else "backlog")
+    def current():
+        now = db.get(conn, game_id) if game_id is not None else None
+        return now if now and (now.steam_appid, now.title) == (g.steam_appid, g.title) else None
+
+    def publish(now, **fields):
+        names = [name for name, value in fields.items() if getattr(now, name) != value]
+        if not names:
+            return
+        for name in names:
+            setattr(now, name, fields[name])
+        db.update_many(conn, [(now, names)])
+        if changed:
+            changed(now)
+
+    async def search(name, fn, *args):
+        return await _search(conn, game_id, name, fn, args, force)
+
+    async def store_info():
+        if g.steam_appid is None or not (
+            g.score is None or g.title == str(g.steam_appid)
+            or (src.hardware is not None and g.platform == "PC" and g.hw_verdict is None and g.hw_override is None)
+        ):
+            return None
+        info = await search("store", src.appdetails, g.steam_appid)
+        if info and (now := current()):
+            copy = replace(now)
+            _apply_store(copy, info)
+            fields = dict(title=copy.title, score_auto=copy.score_auto,
+                          score_source=copy.score_source, score_name=copy.score_name)
+            if now.list != "wishlist" or now.price is None or force:
+                fields.update(released=copy.released, price=copy.price, discount_pct=copy.discount_pct)
+            publish(now, **fields)
+            g.title = copy.title
+        return info
+
+    async def hours():
+        if g.title == str(g.steam_appid):
+            await store_task
+        now = current()
+        if now and now.hours is None:
+            link = now.hltb_url
+            match = (await search("hltb", src.hltb_page, link) if link else
+                     await search("hltb", src.hltb, clean_title(now.title), now.steam_appid))
+            if match and (now := current()) and now.hltb_url == link and now.hours is None:
+                publish(now, hours_auto=match.value, hltb_name=match.name)
+        if (now := current()) and now.hours is not None and now.auto_status:
+            publish(now, status="done" if now.looks_finished else "backlog", auto_status=False)
+
+    async def score():
+        if not g.score_url:
+            await store_task
+        now = current()
+        if not now or now.score is not None:
+            return
+        link, title = now.score_url, clean_title(now.title)
+        match, source = None, "metacritic"
+        if link:
+            match = await search(source, src.metacritic_page, link)
+        else:
+            for source, fn in (("metacritic", src.metacritic), ("opencritic", src.opencritic)):
+                if fn and (match := await search(source, fn, title)):
+                    break
+            if not match and now.steam_appid is not None:
+                pct = await search("steam_reviews", src.review_pct, now.steam_appid)
+                if pct:
+                    source, match = "steam_reviews", Match(None, pct)
+        if match and (now := current()) and now.score_url == link and now.score is None:
+            publish(now, score_auto=int(match.value), score_source=source, score_name=match.name)
+
+    async def cover():
+        if g.title == str(g.steam_appid):
+            await store_task
+        now = current()
+        if not now or now.cover_url or (now.steam_appid is not None and now.description is None):
+            return
+        link = now.score_url
+        url = await search("cover", src.fallback_cover, clean_title(now.title), link)
+        if url is not None and (now := current()) and not now.cover_url and now.score_url == link:
+            publish(now, cover_url=url)
+
+    async def hardware_check():
+        if src.hardware is None:
+            return
+        if g.platform == "PC":
+            info = await store_task
+            now = current()
+            if now and now.platform == "PC" and now.hw_verdict is None and now.hw_override is None and info and info.requirements_min:
+                if verdict := await safe(src.hardware, info.requirements_min):
+                    if (now := current()) and now.platform == "PC" and now.hw_verdict is None and now.hw_override is None:
+                        publish(now, hw_verdict=verdict.verdict, hw_reason=verdict.reason)
+        elif g.platform in emulators:
+            lock = emulator_locks[g.platform] if emulator_locks is not None else asyncio.Lock()
+            async with lock:
+                if db.get_setting(conn, f"emu:{g.platform}", None) is None:
+                    if verdict := await safe(src.hardware, emulators[g.platform]["requirements"]):
+                        db.set_setting(conn, f"emu:{g.platform}", verdict.verdict)
+                        if changed:
+                            changed(g)
+
+    async with asyncio.TaskGroup() as tasks:
+        store_task = tasks.create_task(store_info())
+        tasks.create_task(hours())
+        tasks.create_task(score())
+        tasks.create_task(cover())
+        tasks.create_task(hardware_check())
+    if now := current():
+        if gfn_index is not None:
+            publish(now, gfn=gfn_index.has(now))
+        return now
     return g
 
 
 def reset_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> None:
-    """Forget automatic hardware verdicts, e.g. after the machine changed. Manual overrides stay."""
-    for g in db.all_games(conn):
-        g.hw_verdict = g.hw_reason = None
-        db.update_fields(conn, g, ["hw_verdict", "hw_reason"])
-    for platform in emulators:
-        db.set_setting(conn, f"emu:{platform}", None)
+    """Forget automatic hardware verdicts, leaving manual overrides in place."""
+    with conn:
+        conn.execute("UPDATE games SET hw_verdict=NULL, hw_reason=NULL")
+        conn.executemany("DELETE FROM settings WHERE key=?", [(f"emu:{p}",) for p in emulators])
 
 
-async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> None:
+async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> bool:
     wishlist = [g for g in db.all_games(conn, "wishlist") if g.steam_appid is not None]
-    prices = await safe(src.prices, [g.steam_appid for g in wishlist]) or {}
-    for g in wishlist:
-        if p := prices.get(g.steam_appid):  # type: ignore[arg-type]
-            g.price, g.discount_pct, g.released = p.price, p.discount_pct, p.released
-            db.update_fields(conn, g, ["price", "discount_pct", "released"])
+    ids = [g.steam_appid for g in wishlist if g.steam_appid is not None]
+    prices = await safe(src.prices, ids) if ids else None
+    updates = []
+    for old in wishlist:
+        if prices and (price := prices.get(old.steam_appid)) and old.id is not None:
+            now = db.get(conn, old.id)
+            if now and now.list == "wishlist" and now.steam_appid == old.steam_appid:
+                values = (price.price, price.discount_pct, price.released)
+                if (now.price, now.discount_pct, now.released) != values:
+                    now.price, now.discount_pct, now.released = values
+                    updates.append((now, ["price", "discount_pct", "released"]))
+    db.update_many(conn, updates)
+    return bool(updates)
 
 
 KIND_STATUS = {"online": "online", "software": "ignored"}
 
 
-def _guess_status(conn: sqlite3.Connection, game_id: int | None, status: str) -> None:
-    """Only for a new game the user has not sorted yet, and only once."""
-    g = db.get(conn, game_id) if game_id is not None else None
-    if g and g.auto_status:
-        g.status, g.auto_status = status, False
-        db.update_fields(conn, g, ["status", "auto_status"])
-
-
-async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources) -> None:
+async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources) -> bool:
     games = [g for g in games if g.steam_appid is not None and g.description is None]
-    meta = await safe(src.meta, [g.steam_appid for g in games]) if games else None
-    if not meta:  # request failed: try again next time
-        return
+    ids = [g.steam_appid for g in games if g.steam_appid is not None]
+    meta = await safe(src.meta, ids) if ids else None
+    if not meta:
+        return False
+    updates = []
     for g in games:
-        m = meta.get(g.steam_appid) or StoreMeta("", None)  # delisted games are not returned
-        g.description, g.cover_url = m.description, m.cover_url
-        if g.title == str(g.steam_appid) and m.name:
-            g.title = clean_title(m.name)
-        db.update_fields(conn, g, ["title", "description", "cover_url"])
-        if m.kind != "game":
-            _guess_status(conn, g.id, KIND_STATUS[m.kind])
+        now = db.get(conn, g.id) if g.id is not None else None
+        if not now or now.steam_appid != g.steam_appid or now.description is not None:
+            continue
+        m = meta.get(g.steam_appid) or StoreMeta("", None)
+        now.description = m.description
+        if m.cover_url and now.cover_url == g.cover_url:
+            now.cover_url = m.cover_url
+        if now.title == str(now.steam_appid) and m.name:
+            now.title = clean_title(m.name)
+        names = ["title", "description", "cover_url"]
+        if now.auto_status and m.kind in KIND_STATUS:
+            now.status, now.auto_status = KIND_STATUS[m.kind], False
+            names += ["status", "auto_status"]
+        updates.append((now, names))
+    db.update_many(conn, updates)
+    return bool(updates)
 
 
-async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress) -> None:
-    progress.running, progress.done, progress.current = True, 0, "Steam library"
+async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress,
+                   *, prefetch: Callable[[list[str]], None] | None = None) -> None:
+    progress.running, progress.done, progress.total = True, 0, 0
+    progress.current, progress.stage = "", "Steam"
+    async def update_prices():
+        if await _update_wishlist_prices(conn, src):
+            progress.revision += 1
+
+    async def update_gfn():
+        index = await safe(src.gfn)
+        if index is None:
+            return
+        await imported_games.wait()
+        updates = []
+        for game in db.all_games(conn):
+            available = index.has(game)
+            if game.gfn != available:
+                game.gfn = available
+                updates.append((game, ["gfn"]))
+        if updates:
+            db.update_many(conn, updates)
+            progress.revision += 1
+
+    imported_games = asyncio.Event()
     try:
-        await sync_library(conn, src)
-        gfn_index = await safe(src.gfn) or GfnIndex(set(), set())
-        await _update_wishlist_prices(conn, src)
-        await _update_meta(conn, db.all_games(conn), src)
-        # Every status, as dropped games are candidates to finish later, but the ones to play come first.
-        games = sorted(db.all_games(conn), key=lambda g: g.status != "backlog")
-        progress.total = len(games)
-        limit = asyncio.Semaphore(CONCURRENCY)
+        async with asyncio.TaskGroup() as tasks:
+            tasks.create_task(update_gfn())
+            imported = await sync_library(conn, src)
+            progress.stage = "Steam metadata"
+            tasks.create_task(update_prices())
+            metadata_changed = await _update_meta(conn, db.all_games(conn), src)
+            games = sorted(db.all_games(conn), key=lambda g: g.status != "backlog")
+            imported_games.set()
+            progress.total = len(games)
+            if imported or metadata_changed:
+                progress.revision += 1
+            if prefetch:
+                prefetch([g.cover_url for g in games if g.cover_url])
+            progress.stage = "Enrichment"
+            bounded = _bounded_sources(src)
+            emulator_locks = {platform: asyncio.Lock() for platform in emulators}
+            seen = {g.cover_url for g in games if g.cover_url}
 
-        async def one(g: Game) -> None:
-            async with limit:
-                progress.current = g.title
-                # Re-read: a sync runs for minutes and the user may have edited or deleted the game since.
-                if g.id is not None and (fresh := db.get(conn, g.id)):
-                    await enrich(conn, fresh, src, gfn_index, emulators)
+            def changed(game):
+                progress.revision += 1
+                if prefetch and game.cover_url and game.cover_url not in seen:
+                    seen.add(game.cover_url)
+                    prefetch([game.cover_url])
+
+            async def one(game):
+                if game.id is not None and (fresh := db.get(conn, game.id)):
+                    await enrich(conn, fresh, bounded, None, emulators,
+                                 changed=changed, emulator_locks=emulator_locks)
                 progress.done += 1
-        await asyncio.gather(*(one(g) for g in games))
+
+            unknown_emulators = emulators.keys() - emu_verdicts(conn, emulators).keys()
+            for game in games:
+                needs_hw = src.hardware is not None and (
+                    game.platform in unknown_emulators
+                    or (game.platform == "PC" and game.steam_appid is not None
+                        and game.hw_verdict is None and game.hw_override is None)
+                )
+                if (game.auto_status or game.hours is None or game.score is None or not game.cover_url
+                        or game.title == str(game.steam_appid) or needs_hw):
+                    tasks.create_task(one(game))
+                else:
+                    progress.done += 1
     finally:
-        progress.running, progress.current = False, ""
+        progress.running, progress.current, progress.stage = False, "", ""
 
 
 async def relabel(conn: sqlite3.Connection, src: Sources) -> dict[str, int] | None:
@@ -350,4 +566,5 @@ async def refresh(conn: sqlite3.Connection, game_id: int, src: Sources, emulator
     await _update_meta(conn, [g], src)
     if g.platform in emulators and src.hardware is not None:
         db.set_setting(conn, f"emu:{g.platform}", None)
-    return await enrich(conn, g, src, await safe(src.gfn) or GfnIndex(set(), set()), emulators)
+    g = (db.get(conn, game_id) or g)
+    return await enrich(conn, g, src, await safe(src.gfn), emulators, force=True)

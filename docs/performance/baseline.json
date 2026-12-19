@@ -1,0 +1,169 @@
+{
+  "revision": "8da909d",
+  "temp_dir": "/dev/shm",
+  "chromium": "150.0.7871.128",
+  "simulated_sources": true,
+  "cdn_replay": true,
+  "measurements": [
+    {
+      "samples": 3,
+      "browser": {
+        "backlog_cold": {
+          "requests": 40,
+          "rows_ms": 1042.21,
+          "scroll_max_frame_ms": 28.6,
+          "search_ms": 33.3,
+          "server_ms": 59.7,
+          "visible_cover_ms": 1045.07,
+          "wire_bytes": 4166206
+        },
+        "backlog_warm": {
+          "requests": 77,
+          "rows_ms": 862.24,
+          "scroll_max_frame_ms": 20.9,
+          "search_ms": 33.3,
+          "server_ms": 60.4,
+          "visible_cover_ms": 865.0,
+          "wire_bytes": 1450236
+        },
+        "wishlist_cold": {
+          "requests": 41,
+          "rows_ms": 1021.04,
+          "scroll_max_frame_ms": 28.2,
+          "search_ms": 37.9,
+          "server_ms": 55.9,
+          "visible_cover_ms": 1023.89,
+          "wire_bytes": 4246776
+        },
+        "wishlist_warm": {
+          "requests": 81,
+          "rows_ms": 902.13,
+          "scroll_max_frame_ms": 20.4,
+          "search_ms": 39.1,
+          "server_ms": 99.8,
+          "visible_cover_ms": 905.04,
+          "wire_bytes": 1840256
+        }
+      },
+      "games": 1000,
+      "html_bytes": {
+        "backlog": 986050,
+        "wishlist": 989766
+      },
+      "sync": {
+        "first": {
+          "calls": {
+            "gfn": 1,
+            "hltb": 1000,
+            "meta": 1,
+            "metacritic": 1000,
+            "owned": 1,
+            "prices": 1,
+            "reviews": 1000,
+            "store": 1000,
+            "wishlist": 1
+          },
+          "data_ready_ms": 597.65,
+          "stage_start_ms": {
+            "Steam library": 3.46
+          },
+          "total_ms": 1758.02
+        },
+        "repeat": {
+          "calls": {
+            "gfn": 1,
+            "hltb": 50,
+            "owned": 1,
+            "prices": 1,
+            "wishlist": 1
+          },
+          "data_ready_ms": 0.43,
+          "stage_start_ms": {
+            "Steam library": 27.09
+          },
+          "total_ms": 574.03
+        }
+      }
+    },
+    {
+      "samples": 3,
+      "browser": {
+        "backlog_cold": {
+          "requests": 40,
+          "rows_ms": 3385.04,
+          "scroll_max_frame_ms": 88.2,
+          "search_ms": 118.3,
+          "server_ms": 252.3,
+          "visible_cover_ms": 3392.59,
+          "wire_bytes": 8076607
+        },
+        "backlog_warm": {
+          "requests": 89,
+          "rows_ms": 3194.05,
+          "scroll_max_frame_ms": 30.1,
+          "search_ms": 113.5,
+          "server_ms": 271.4,
+          "visible_cover_ms": 3200.45,
+          "wire_bytes": 4896912
+        },
+        "wishlist_cold": {
+          "requests": 41,
+          "rows_ms": 3489.46,
+          "scroll_max_frame_ms": 83.6,
+          "search_ms": 122.1,
+          "server_ms": 332.5,
+          "visible_cover_ms": 3517.71,
+          "wire_bytes": 8174777
+        },
+        "wishlist_warm": {
+          "requests": 90,
+          "rows_ms": 3205.79,
+          "scroll_max_frame_ms": 34.2,
+          "search_ms": 116.6,
+          "server_ms": 260.7,
+          "visible_cover_ms": 3214.04,
+          "wire_bytes": 4918228
+        }
+      },
+      "games": 5000,
+      "html_bytes": {
+        "backlog": 4896450,
+        "wishlist": 4917766
+      },
+      "sync": {
+        "first": {
+          "calls": {
+            "gfn": 1,
+            "hltb": 5000,
+            "meta": 1,
+            "metacritic": 5000,
+            "owned": 1,
+            "prices": 1,
+            "reviews": 5000,
+            "store": 5000,
+            "wishlist": 1
+          },
+          "data_ready_ms": 2734.45,
+          "stage_start_ms": {
+            "Steam library": 3.42
+          },
+          "total_ms": 8254.22
+        },
+        "repeat": {
+          "calls": {
+            "gfn": 1,
+            "hltb": 250,
+            "owned": 1,
+            "prices": 1,
+            "wishlist": 1
+          },
+          "data_ready_ms": 1.95,
+          "stage_start_ms": {
+            "Steam library": 123.36
+          },
+          "total_ms": 2735.05
+        }
+      }
+    }
+  ]
+}

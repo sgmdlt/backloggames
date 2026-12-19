@@ -88,7 +88,7 @@ def test_saving_settings_restarts_running_sync(setup, monkeypatch):
     client, conn = setup
     runs = []
 
-    async def slow(conn, src, emulators, progress):
+    async def slow(conn, src, emulators, progress, *, prefetch=None):
         runs.append("started")
         try:
             await asyncio.sleep(0.05 if len(runs) > 1 else 60)

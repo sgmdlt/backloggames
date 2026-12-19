@@ -21,7 +21,7 @@
       <td class="px-4 py-2">{{ loop.index if group == 'ranked' }}</td>
       <th scope="row" class="px-4 py-2 font-medium text-gray-900"><div class="flex items-center gap-3">
         <span class="w-20 h-[37px] shrink-0 rounded bg-gray-200 overflow-hidden">
-          {% if g.cover_url %}<img loading="lazy" src="/covers/{{ g.id }}?v={{ cover_key(g.cover_url) }}" alt="" class="w-full h-full object-cover" onerror="this.remove()">{% endif %}
+          {% if g.cover_url %}<img loading="{{ 'eager' if loop.index <= 4 and group == 'ranked' else 'lazy' }}" decoding="async" width="80" height="37" src="/covers/{{ g.id }}/{{ thumbnail }}/{{ cover_key(g.cover_url) }}" alt="" class="w-full h-full object-cover" onerror="this.remove()">{% endif %}
         </span>
         <span>{{ g.title }}
           {% if g.platform != 'PC' %}<span class="badge bg-purple-100 text-purple-800">{{ g.platform }}</span>{% endif %}
