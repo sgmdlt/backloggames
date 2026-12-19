@@ -36,3 +36,4 @@ dev = [
 
 [project.scripts]
 backlog = "backlog.web.app:run"
+backlog-server = "backlog.web.server:run"

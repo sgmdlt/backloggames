@@ -11,6 +11,8 @@ wheels/
 
 .env
 backlog.db
+backlog.db-*
+backlog.db.*
 covers/
 profiles/
 .claude/settings.local.json

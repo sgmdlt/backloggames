@@ -554,6 +554,24 @@ async def test_new_library_game_gets_status(conn, kind, played_min, status):
     assert db.by_appid(conn, 1).status == status
 
 
+@pytest.mark.parametrize("meta_items", [{}, {1: StoreMeta("", "u")}])
+async def test_multiplayer_title_is_online_without_hours_or_online_tags(conn, meta_items):
+    stub = Stub(owned=[OwnedGame(1, "Example: MULTIPLAYER", 0)], meta_items=meta_items)
+    await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
+    game = db.by_appid(conn, 1)
+    assert (game.status, game.auto_status) == ("online", False)
+
+
+async def test_relabel_uses_multiplayer_in_saved_or_steam_title(conn):
+    saved = db.save(conn, Game("Example Multiplayer", steam_appid=1, status="done"))
+    steam_title = db.save(conn, Game("Example", steam_appid=2, status="dropped"))
+    utility = db.save(conn, Game("Multiplayer SDK", steam_appid=3))
+    stub = Stub(meta_items={2: StoreMeta("", "u", name="Example – MultiPlayer"),
+                            3: StoreMeta("", None, "software")})
+    assert await sync.relabel(conn, stub.sources()) == {"online": 2, "ignored": 1}
+    assert [db.get(conn, g.id).status for g in (saved, steam_title, utility)] == ["online", "online", "ignored"]
+
+
 async def test_status_is_guessed_once(conn):
     stub = Stub(owned=[OwnedGame(1, "X", 60)], hltb=Match("X", 10), meta_items={1: StoreMeta("", "u")})
     await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
@@ -563,8 +581,8 @@ async def test_status_is_guessed_once(conn):
 
 
 async def test_games_already_in_library_keep_status(conn):
-    db.save(conn, Game("X", steam_appid=1, playtime_min=6000, hours_auto=10))
-    stub = Stub(owned=[OwnedGame(1, "X", 6000)], meta_items={1: StoreMeta("", "u", "online")})
+    db.save(conn, Game("X Multiplayer", steam_appid=1, playtime_min=6000, hours_auto=10))
+    stub = Stub(owned=[OwnedGame(1, "X Multiplayer", 6000)], meta_items={1: StoreMeta("", "u", "online")})
     await sync.sync_all(conn, stub.sources(), EMULATORS, sync.Progress())
     assert db.by_appid(conn, 1).status == "backlog"
 

@@ -10,6 +10,11 @@
     {% for l, t in [('backlog', 'Бэклог'), ('wishlist', 'Вишлист')] %}
     <a href="/{{ l }}" class="pb-3 px-1 border-b-2 {{ 'text-primary-600 border-primary-600' if l == list else 'border-transparent hover:text-gray-700' }}">{{ t }}</a>
     {% endfor %}
+    {% if hosted %}
+    <form method="post" action="/logout" class="ml-auto">
+      <button class="hover:text-gray-700">Выйти</button>
+    </form>
+    {% else %}
     <form method="post" action="/profile" class="ml-auto">
       {% if people | length > 1 %}
       <select name="profile" aria-label="Чья библиотека" onchange="this.form.submit()" class="max-w-48 bg-transparent cursor-pointer {{ 'text-primary-700' if profile != me }}">
@@ -17,6 +22,7 @@
       </select>
       {% endif %}
     </form>
+    {% endif %}
     <a href="/settings" class="px-1 pb-3 hover:text-gray-700">Настройки</a>
   </nav>
 
@@ -64,7 +70,7 @@
           {% endfor %}
         </form>
 
-        {% if list == 'wishlist' and profile == me %}
+        {% if list == 'wishlist' and profile == me and not hosted %}
         <button data-dropdown-toggle="steam" class="btn">В Steam: top-20 ▾</button>
         <form id="steam" class="dropdown space-y-2" hx-post="/wishlist/steam-top" hx-target="#push-result">
           <input type="password" name="token" required class="field" placeholder="cookie steamLoginSecure">

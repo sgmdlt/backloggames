@@ -49,7 +49,7 @@ def test_offline_ui_preserves_view_during_sync(tmp_path, browser):
 
     sources.hltb = hltb
     app = create_app(path, Config(None, None, None, None, {}), sources)
-    with db.connect(tmp_path / "profiles" / "123456.db") as friend:
+    with db.connect(path, "123456") as friend:
         db.set_setting(friend, "name", "Friend")
         db.save(friend, Game("Friend's game"))
     with socket.socket() as sock:

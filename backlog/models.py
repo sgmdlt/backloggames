@@ -15,7 +15,7 @@ def clean_title(t: str) -> str:
 class Game:
     title: str
     list: ListName = "backlog"
-    id: int | None = None
+    id: int | None = None  # user_games.id, scoped to the library
     steam_appid: int | None = None
     platform: str = "PC"
     status: str = "backlog"
@@ -41,6 +41,7 @@ class Game:
     hltb_url: str | None = None  # page the user linked by hand
     score_url: str | None = None
     auto_status: bool | None = None  # True: just imported, the status is still to be guessed
+    store_kind: str | None = None
 
     @property
     def hours(self) -> float | None:

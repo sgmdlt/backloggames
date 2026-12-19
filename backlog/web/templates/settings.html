@@ -11,24 +11,29 @@
   <span class="text-xs font-normal text-gray-500">{{ hint }}{% if url %} <a href="{{ url }}" target="_blank" rel="noreferrer" class="underline text-primary-700">Получить</a>{% endif %}</span>
 </label>
 {% endmacro %}
-<form method="post" action="/settings" class="max-w-2xl p-6 mx-auto space-y-6 bg-white rounded-lg shadow-md">
+<form method="post" action="{{ '/settings' if needs_machine else '/import' }}" class="max-w-2xl p-6 mx-auto space-y-6 bg-white rounded-lg shadow-md">
   <div class="flex items-center justify-between">
     <h1 class="text-lg font-semibold text-gray-900">Настройки{% if profile != me %}: {{ people[profile] }}{% endif %}</h1>
     <a href="/backlog" class="text-primary-700">К списку игр</a>
   </div>
 
+  {% if needs_machine %}
   <section class="space-y-3">
     <div class="flex items-center justify-between">
-      <h2 class="title">{{ 'Мой компьютер' if profile == me else 'Компьютер друга' }}</h2>
-      {% if profile == me %}<button type="button" class="btn" hx-get="/settings/detect" hx-target="#machine" hx-disabled-elt="this">Определить</button>{% endif %}
+      <h2 class="title">{{ 'Мой компьютер' if hosted or profile == me else 'Компьютер друга' }}</h2>
+      {% if not hosted and profile == me %}<button type="button" class="btn" hx-get="/settings/detect" hx-target="#machine" hx-disabled-elt="this">Определить</button>{% endif %}
     </div>
-    {% if profile != me %}<p class="text-gray-500">Впишите компьютер друга, чтобы узнать, какие игры на нём пойдут. Ключи используются ваши.</p>
+    {% if hosted %}<p class="text-gray-500">Укажите характеристики игрового компьютера. Для загрузки игр откройте доступ к игровой информации в Steam.</p>
+    {% elif profile != me %}<p class="text-gray-500">Впишите компьютер друга, чтобы узнать, какие игры на нём пойдут. Ключи используются ваши.</p>
     {% else %}<p class="text-gray-500">«Определить» читает компьютер, на котором запущено приложение. Если играете на другом, заполните вручную.</p>{% endif %}
     <div id="machine" class="grid grid-cols-2 gap-3">{% include "_machine.html" %}</div>
     <p class="text-xs text-gray-500">Если поменять компьютер, приложение заново проверит, какие игры на нём пойдут. На большую библиотеку уходит около 20 минут.</p>
   </section>
 
-  {% if profile == me %}
+  {% else %}
+  <p class="text-gray-500">Загрузите библиотеку и вишлист своего аккаунта. Убедитесь, что в настройках приватности Steam открыта игровая информация.</p>
+  {% endif %}
+  {% if not hosted and profile == me %}
   <section class="space-y-3">
     <h2 class="title">Steam</h2>
     <label class="label">Steam ID<input name="steam_id" required pattern="\d{17}" title="17 цифр" class="mt-1 field" placeholder="7656119…" value="{{ steam_id }}">
@@ -50,9 +55,12 @@
   {% endif %}
 
   <input type="hidden" name="profile" value="{{ profile }}">
-  <button class="w-full btn-primary">Сохранить и загрузить игры</button>
+  <button class="w-full btn-primary">{{ 'Сохранить и загрузить игры' if needs_machine else 'Загрузить игры' }}</button>
 </form>
 
+{% if hosted %}
+<form method="post" action="/logout" class="max-w-2xl mx-auto mt-5"><button class="btn">Выйти</button></form>
+{% else %}
 <section class="max-w-2xl p-6 mx-auto mt-5 space-y-3 bg-white rounded-lg shadow-md">
   <h2 class="title">Библиотеки друзей</h2>
   <p class="text-gray-500">Хранятся отдельно от вашей. Игры друга должны быть открыты в настройках приватности Steam.</p>
@@ -67,6 +75,7 @@
   </form>
   {% endfor %}
 </section>
+{% endif %}
 
 <section class="max-w-2xl p-6 mx-auto mt-5 space-y-3 bg-white rounded-lg shadow-md">
   <h2 class="title">Разметка библиотеки</h2>

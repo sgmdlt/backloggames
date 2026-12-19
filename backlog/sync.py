@@ -182,17 +182,11 @@ async def safe(fn: Callable[..., Awaitable[Any]], *args) -> Any:
         return None
 
 
-# Columns enrich() owns. Everything else belongs to the user and is never written by enrich,
-# so UI edits made while a sync is running survive.
-AUTO_FIELDS = ["title", "hours_auto", "hltb_name", "score_auto", "score_source", "score_name",
-               "released", "price", "discount_pct", "gfn", "hw_verdict", "hw_reason", "cover_url"]
-
-
-def _apply_store(g: Game, info: StoreInfo) -> None:
+def _apply_store(g: Game, info: StoreInfo, *, force: bool = False) -> None:
     g.released, g.price, g.discount_pct = info.released, info.price, info.discount_pct
     if g.title == str(g.steam_appid):  # placeholder left by a failed appdetails call
         g.title = info.name
-    if g.score_auto is None and info.metacritic and not g.score_url:
+    if (force or g.score_auto is None) and info.metacritic and not g.score_url:
         g.score_auto, g.score_source, g.score_name = info.metacritic, "steam", info.name
 
 
@@ -301,14 +295,14 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
 
     async def store_info():
         if g.steam_appid is None or not (
-            g.score is None or g.title == str(g.steam_appid)
+            force or g.score is None or g.title == str(g.steam_appid)
             or (src.hardware is not None and g.platform == "PC" and g.hw_verdict is None and g.hw_override is None)
         ):
             return None
         info = await search("store", src.appdetails, g.steam_appid)
         if info and (now := current()):
             copy = replace(now)
-            _apply_store(copy, info)
+            _apply_store(copy, info, force=force)
             fields = dict(title=copy.title, score_auto=copy.score_auto,
                           score_source=copy.score_source, score_name=copy.score_name)
             if now.list != "wishlist" or now.price is None or force:
@@ -317,24 +311,35 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
             g.title = copy.title
         return info
 
+    # A failed refresh must leave the previous catalog values available to other libraries.
+    def needs_hours(game: Game) -> bool:
+        return game.hours_override is None and (force or game.hours_auto is None)
+
+    def needs_score(game: Game) -> bool:
+        return game.score_override is None and (force or game.score_auto is None)
+
     async def hours():
         if g.title == str(g.steam_appid):
             await store_task
         now = current()
-        if now and now.hours is None:
+        if now and now.auto_status and (status := _automatic_status(now)):
+            publish(now, status=status, auto_status=False)
+        if now and needs_hours(now):
             link = now.hltb_url
             match = (await search("hltb", src.hltb_page, link) if link else
                      await search("hltb", src.hltb, clean_title(now.title), now.steam_appid))
-            if match and (now := current()) and now.hltb_url == link and now.hours is None:
+            if match and (now := current()) and now.hltb_url == link and needs_hours(now):
                 publish(now, hours_auto=match.value, hltb_name=match.name)
         if (now := current()) and now.hours is not None and now.auto_status:
             publish(now, status="done" if now.looks_finished else "backlog", auto_status=False)
 
     async def score():
         if not g.score_url:
-            await store_task
+            info = await store_task
+            if info and info.metacritic:
+                return
         now = current()
-        if not now or now.score is not None:
+        if not now or not needs_score(now):
             return
         link, title = now.score_url, clean_title(now.title)
         match, source = None, "metacritic"
@@ -348,7 +353,7 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
                 pct = await search("steam_reviews", src.review_pct, now.steam_appid)
                 if pct:
                     source, match = "steam_reviews", Match(None, pct)
-        if match and (now := current()) and now.score_url == link and now.score is None:
+        if match and (now := current()) and now.score_url == link and needs_score(now):
             publish(now, score_auto=int(match.value), score_source=source, score_name=match.name)
 
     async def cover():
@@ -396,9 +401,7 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
 
 def reset_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> None:
     """Forget automatic hardware verdicts, leaving manual overrides in place."""
-    with conn:
-        conn.execute("UPDATE games SET hw_verdict=NULL, hw_reason=NULL")
-        conn.executemany("DELETE FROM settings WHERE key=?", [(f"emu:{p}",) for p in emulators])
+    db.reset_verdicts(conn, emulators)
 
 
 async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> bool:
@@ -418,11 +421,19 @@ async def _update_wishlist_prices(conn: sqlite3.Connection, src: Sources) -> boo
     return bool(updates)
 
 
-KIND_STATUS = {"online": "online", "software": "ignored"}
+def _automatic_status(game: Game, meta: StoreMeta | None = None) -> str | None:
+    kind = meta.kind if meta else game.store_kind
+    if kind == "software":
+        return "ignored"
+    titles = (game.title, meta.name if meta else "")
+    if kind == "online" or any("multiplayer" in title.casefold() for title in titles):
+        return "online"
+    return None
 
 
 async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources) -> bool:
-    games = [g for g in games if g.steam_appid is not None and g.description is None]
+    games = [g for g in games if g.steam_appid is not None
+             and (g.description is None or (g.auto_status and g.store_kind is None))]
     ids = [g.steam_appid for g in games if g.steam_appid is not None]
     meta = await safe(src.meta, ids) if ids else None
     if not meta:
@@ -430,17 +441,18 @@ async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources
     updates = []
     for g in games:
         now = db.get(conn, g.id) if g.id is not None else None
-        if not now or now.steam_appid != g.steam_appid or now.description is not None:
+        if not now or now.steam_appid != g.steam_appid or now.description != g.description:
             continue
         m = meta.get(g.steam_appid) or StoreMeta("", None)
-        now.description = m.description
+        now.description = now.description or m.description
+        now.store_kind = m.kind
         if m.cover_url and now.cover_url == g.cover_url:
             now.cover_url = m.cover_url
         if now.title == str(now.steam_appid) and m.name:
             now.title = clean_title(m.name)
-        names = ["title", "description", "cover_url"]
-        if now.auto_status and m.kind in KIND_STATUS:
-            now.status, now.auto_status = KIND_STATUS[m.kind], False
+        names = ["title", "description", "cover_url", "store_kind"]
+        if now.auto_status and (status := _automatic_status(now, m)):
+            now.status, now.auto_status = status, False
             names += ["status", "auto_status"]
         updates.append((now, names))
     db.update_many(conn, updates)
@@ -525,8 +537,7 @@ async def relabel(conn: sqlite3.Connection, src: Sources) -> dict[str, int] | No
     if not meta:
         return None
     for g in games:
-        m = meta.get(g.steam_appid)
-        g.status = KIND_STATUS.get(m.kind if m else "game") or ("done" if g.looks_finished else "backlog")
+        g.status = _automatic_status(g, meta.get(g.steam_appid)) or ("done" if g.looks_finished else "backlog")
         g.auto_status = g.hours is None and g.status == "backlog"  # the next sync may find the length
         db.update_fields(conn, g, ["status", "auto_status"])
     return dict(Counter(g.status for g in games))
@@ -557,12 +568,12 @@ async def link(conn: sqlite3.Connection, game_id: int, url: str, src: Sources) -
 async def refresh(conn: sqlite3.Connection, game_id: int, src: Sources, emulators: Emulators) -> Game:
     g = db.get(conn, game_id)
     assert g is not None
-    g.hours_auto = g.hltb_name = g.score_auto = g.score_source = g.score_name = None
-    g.gfn = None
     if src.hardware is not None:
         g.hw_verdict = g.hw_reason = None
-    g.cover_url = g.cover_url or None
-    g = db.update_fields(conn, g, AUTO_FIELDS)
+        g = db.update_fields(conn, g, ["hw_verdict", "hw_reason"])
+    if g.cover_url == "":
+        g.cover_url = None
+        g = db.update_fields(conn, g, ["cover_url"])
     await _update_meta(conn, [g], src)
     if g.platform in emulators and src.hardware is not None:
         db.set_setting(conn, f"emu:{g.platform}", None)

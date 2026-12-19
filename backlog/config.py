@@ -21,8 +21,12 @@ def _read_env(path: Path) -> dict[str, str]:
     return {k.strip(): v.strip() for k, v in pairs}
 
 
+def read_env(root: Path = Path(".")) -> dict[str, str]:
+    return {**_read_env(root / ".env"), **os.environ}
+
+
 def load_config(root: Path = Path(".")) -> Config:
-    env = {**os.environ, **_read_env(root / ".env")}
+    env = read_env(root)
     toml = tomllib.loads((root / "config.toml").read_text())
     return Config(
         steam_api_key=env.get("STEAM_API_KEY") or None,

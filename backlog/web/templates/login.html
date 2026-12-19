@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+{% include "_head.html" %}
+<title>Вход — Backlog</title>
+</head>
+<body class="min-h-screen flex items-center p-5 bg-gray-50">
+<main class="max-w-lg p-6 mx-auto space-y-6 bg-white rounded-lg shadow-md">
+  <h1 class="text-lg font-semibold text-gray-900">Мой бэклог</h1>
+  <p>Войдите через Steam, чтобы выбрать следующую игру. Доступ по приглашению.</p>
+  {% if error %}<p role="alert" class="text-red-600">{{ error }}</p>{% endif %}
+  <form method="post" action="/login/steam">
+    <button class="w-full btn-primary">Войти через Steam</button>
+  </form>
+  <details class="text-sm text-gray-500 space-y-3">
+    <summary class="cursor-pointer">Как используются мои данные</summary>
+    <p>Steam подтверждает ваш Steam ID. Пароль остаётся в Steam. Для входа сайт сохраняет в браузере cookie на семь дней.</p>
+    <p>После запуска синхронизации сервер запросит доступные ему игры, время в них и вишлист. Для загрузки библиотеки откройте игровую информацию в Steam.</p>
+    <p>Место хранения данных — {{ country }}. Сервер хранит Steam ID, списки игр, время, статусы, настройки и сведения о компьютере для расчёта рейтинга. Описания игр и автоматические оценки общие. Владелец сервера имеет доступ к базе.</p>
+    <p>Для поиска данных об играх сервер передаёт внешним сервисам названия и идентификаторы игр. Если включена проверка совместимости, характеристики компьютера и требования игр передаются Gemini или Anthropic.</p>
+    <p>Данные сохраняются до удаления владельцем сервиса. Чтобы удалить их, обратитесь к тому, кто пригласил вас. Выход завершает сеанс в этом браузере.</p>
+  </details>
+</main>
+</body>
+</html>

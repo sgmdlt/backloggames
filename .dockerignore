@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!README.md
+!config.toml
+!backlog/
+!backlog/**
+backlog/**/__pycache__/
+backlog/**/*.pyc
+!scripts/
+!scripts/container-start.sh

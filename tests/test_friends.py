@@ -40,7 +40,7 @@ def test_friend_library_is_kept_apart(setup):
     html = client.get("/backlog").text
     assert "Friend game" in html and "My game" not in html and "Друг &lt;b&gt;" in html
     assert [g.title for g in db.all_games(conn)] == ["My game"]
-    assert (tmp_path / "profiles" / f"{FRIEND}.db").exists()
+    assert db.friends(conn) == {FRIEND: "Друг <b>"}
 
     client.post("/profile", data={"profile": ""})
     html = client.get("/backlog").text
@@ -48,10 +48,10 @@ def test_friend_library_is_kept_apart(setup):
 
 
 def test_unknown_friend_shows_error_and_changes_nothing(setup):
-    client, _, tmp_path, _ = setup
+    client, conn, _, _ = setup
     assert "Профиль не найден" in client.post("/friends", data={"friend": "nobody"}).text
     assert "My game" in client.get("/backlog").text
-    assert not list((tmp_path / "profiles").glob("*"))
+    assert not db.friends(conn)
 
 
 def test_friend_uses_my_keys_but_own_machine(setup):
@@ -69,7 +69,7 @@ def test_friend_uses_my_keys_but_own_machine(setup):
     assert db.get_setting(conn, "keys", {})["steam_id"] == FORM["steam_id"]
 
 
-def test_stale_tab_cannot_edit_another_profile(setup):
+def test_stale_tab_cannot_edit_another_profile(setup, tmp_path):
     client, conn, _, _ = setup
     mine = db.all_games(conn)[0].id
     client.post("/friends", data={"friend": "friend"})
@@ -77,7 +77,10 @@ def test_stale_tab_cannot_edit_another_profile(setup):
     r = client.patch(f"/games/{mine}", data={"status": "done"}, headers={"X-Profile": "me"})
     assert r.status_code == 409 and r.headers["HX-Refresh"] == "true"
     assert "Friend game" in client.get("/backlog").text
-    assert client.patch(f"/games/{mine}", data={"hype": "Low"}, headers={"X-Profile": FRIEND}).status_code == 204
+    assert client.patch(f"/games/{mine}", data={"hype": "Low"}, headers={"X-Profile": FRIEND}).status_code == 404
+    with db.connect(tmp_path / "t.db", FRIEND) as friend:
+        own = db.all_games(friend)[0].id
+    assert client.patch(f"/games/{own}", data={"hype": "Low"}, headers={"X-Profile": FRIEND}).status_code == 204
 
 
 def test_choice_survives_restart_and_friend_can_be_removed(setup, tmp_path):
@@ -88,7 +91,7 @@ def test_choice_survives_restart_and_friend_can_be_removed(setup, tmp_path):
         assert "Friend game" in again.get("/backlog").text
     client.post(f"/friends/{FRIEND}/delete")
     assert "My game" in client.get("/backlog").text
-    assert not (tmp_path / "profiles" / f"{FRIEND}.db").exists()
+    assert FRIEND not in db.friends(conn)
 
 
 @pytest.mark.parametrize("text, url", [
