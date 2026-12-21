@@ -13,8 +13,9 @@ _MEMORY = re.compile(r"(?<!\w)(\d+(?:[.,]\d+)?)\s*(gb|gib|mb|mib|гб|мб)\b", 
 _MODEL_PREFIX = r"(?:(?:Intel|AMD|ATI|NVIDIA|GeForce|Radeon|Core|Ryzen|RTX|GTX|RX|Arc)\b|i[3579][ -]?\d)"
 _ALT = re.compile(rf"\s+(?:or|или)\s+|\s*[/,]\s*(?={_MODEL_PREFIX})", re.I)
 _EQUIVALENT = re.compile(r"\b(?:or|или)\s+(?:better|higher|equivalent|greater|выше|лучше|аналог)\w*", re.I)
-_CPU = re.compile(r"\b(?:Core\s+Ultra\s+[3579]\s+\d{3}[A-Z]{0,3}|(?:Core\s+)?i[3579][ -]?\d{3,5}[A-Z]{0,4}|Ryzen\s+[3579]\s+\d{4}[A-Z0-9]{0,4}|FX[ -]?\d{4}|Core\s+(?:2\s+)?(?:Duo|Quad)\s+[EQ]\d{4})\b", re.I)
+_CPU = re.compile(r"\b(?:Core\s+Ultra\s+[3579]\s+\d{3}[A-Z]{0,3}|(?:Core\s+)?i[3579][ -]?\d{3,5}[A-Z]{0,4}|Ryzen\s+[3579]\s+\d{4}[A-Z0-9]{0,4}|FX[ -]?\d{4}|Phenom\s+II\s+X[2346]\s+\d{3,4}[A-Z]{0,2}|Core\s+(?:2\s+)?(?:Duo|Quad)\s+[EQ]\d{4})\b", re.I)
 _GPU = re.compile(r"\b(?:(?:RTX|GTX|GT|RX|R[579])[ -]?\d{3,4}(?:\s*(?:Ti(?:\s*Super)?|Super|XTX|XT|GRE|M|S))?(?:\s+(?:Laptop|Mobile|Notebook)(?:\s+GPU)?)?|Arc\s+[AB]\d{3}M?)\b", re.I)
+_GPU_FAMILY = re.compile(r"\b(?:Radeon\s+HD\s+[2-8]000|GeForce\s+[6-9])(?![\w.])", re.I)
 _DIRECTX = re.compile(r"\b(?:directx|dx)\s*(?:version\s*)?(\d+(?:\.\d+)?)(?![\d_.])\s*(?:[a-z]\b)?", re.I)
 _CORE_COUNT = re.compile(r"\b(\d+)\s*[- ]?\s*cores?\b", re.I)
 _GHZ = re.compile(r"\b(\d+(?:[.,]\d+)?)\s*(ghz|mhz)\b", re.I)
@@ -104,7 +105,7 @@ def _alternatives(text: str) -> list[str]:
     return [part.strip() for part in _ALT.split(_EQUIVALENT.sub("", text)) if part.strip()]
 
 
-def _combine(checks: list[Check], empty: str, *, alternatives: bool = False) -> Check:
+def _combine(checks: list[Check], empty: str, *, alternatives: bool = False, show_status: bool = True) -> Check:
     if not checks:
         return Check("unknown", empty)
     states = {check.status for check in checks}
@@ -113,7 +114,8 @@ def _combine(checks: list[Check], empty: str, *, alternatives: bool = False) -> 
     else:
         status = "fail" if "fail" in states else ("unknown" if "unknown" in states else "pass")
     labels = {"pass": "подходит", "fail": "не подходит", "unknown": "неизвестно"}
-    return Check(status, " / ".join(f"{labels[check.status]} · {check.reason}" for check in checks))
+    reasons = (f"{labels[check.status]} · {check.reason}" if show_status else check.reason for check in checks)
+    return Check(status, " / ".join(reasons))
 
 
 def _score(own: Component | None, required: Component | None, name: str) -> Check:
@@ -149,7 +151,7 @@ def _cpu(option: str, own: Component | None, catalog: Catalog) -> Check:
     return _combine(checks, f"Процессор: не удалось разобрать «{option}».")
 
 
-def _gpu(option: str, own: Component | None, vram: float | None, directx: str, shared: str, catalog: Catalog) -> Check:
+def _gpu(option: str, own: Component | None, vram: float | None, shared: str, catalog: Catalog) -> Check:
     checks = []
     ram = _memory(option)
     model = _GPU.search(option)
@@ -157,6 +159,8 @@ def _gpu(option: str, own: Component | None, vram: float | None, directx: str, s
         name = model[0]
         required = catalog.requirement("gpu", f"{name} {ram:g} GB") if ram is not None else None
         checks.append(_score(own, required or catalog.requirement("gpu", name), name))
+    elif family := _GPU_FAMILY.search(option):
+        checks.append(Check("unknown", f"Видеокарта: указана серия {family[0]}, нет сравнения производительности."))
     elif re.search(r"\b(?:ati|radeon|geforce|nvidia|amd|intel)\b", option, re.I):
         checks.append(Check("unknown", f"Видеокарта: не удалось разобрать «{option}»."))
     if ram is not None:
@@ -165,13 +169,18 @@ def _gpu(option: str, own: Component | None, vram: float | None, directx: str, s
         checks.append(Check("unknown", "Видеопамять: перечислено несколько объёмов."))
     if _MEMORY.search(shared):
         checks.append(_threshold(_memory(shared), vram, "Общая видеопамять", " ГБ"))
-    technologies = f"{option}\nDirectX {directx}\n{shared}"
+    checks.extend(_gpu_api(f"{option}\n{shared}", own))
+    return _combine(checks, f"Видеокарта: не удалось разобрать «{option}».", show_status=False)
+
+
+def _gpu_api(technologies: str, own: Component | None) -> list[Check]:
+    checks = []
     versions = [float(match[1]) for match in _DIRECTX.finditer(technologies)]
     if versions:
         checks.append(_threshold(max(versions), own.directx if own else None, "DirectX", ""))
     if extra := _GPU_TECH.search(technologies):
         checks.append(Check("unknown", f"Нет подтверждённых данных о поддержке {extra[0]}."))
-    return _combine(checks, f"Видеокарта: не удалось разобрать «{option}».")
+    return checks
 
 
 @lru_cache(maxsize=4096)
@@ -189,14 +198,18 @@ def _evaluate(catalog: Catalog, minimum: str, recommended: str, cpu: Component |
             if _memory(notes) is not None:
                 shared = f"{shared}\n{notes}"
         gpu_parts = _alternatives(graphics)
-        if not gpu_parts and (parts.get("directx") or shared):
-            gpu_parts = [""]
+        gpu_checks = []
+        if gpu_parts or shared:
+            gpu_checks.append(_combine([_gpu(option, gpu, vram, shared, catalog) for option in gpu_parts or [""]],
+                                       "Требование к видеокарте не указано.", alternatives=True))
+        if directx := parts.get("directx"):
+            gpu_checks.extend(_gpu_api(f"DirectX {directx}", gpu)
+                              or [Check("unknown", f"Не удалось разобрать требование DirectX «{directx}».")])
         return Level(
             _threshold(system_ram(text), ram, "Оперативная память", " ГБ"),
             _combine([_cpu(option, cpu, catalog) for option in _alternatives(parts.get("cpu", ""))],
                      "Требование к процессору не указано.", alternatives=True),
-            _combine([_gpu(option, gpu, vram, parts.get("directx", ""), shared, catalog) for option in gpu_parts],
-                     "Требование к видеокарте не указано.", alternatives=True),
+            _combine(gpu_checks, "Требование к видеокарте не указано.", show_status=False),
         )
 
     return Compatibility(level(minimum), level(recommended))

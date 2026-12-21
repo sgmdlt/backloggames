@@ -4117,7 +4117,8 @@
       "name": "NVIDIA GeForce GTX 1050",
       "score": 174.099,
       "metric": "blender-4.3.0-OPTIX",
-      "samples": 12
+      "samples": 12,
+      "directx": 12
     },
     {
       "id": "gpu:gtx-1050ti",

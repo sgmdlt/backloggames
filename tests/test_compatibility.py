@@ -77,3 +77,30 @@ def test_real_game_sample_matches_reviewed_requirements():
     report = measure()
     assert report["count"] == 21
     assert [case for case in report["games"] if case["expected"] != case["actual"]] == []
+
+
+def test_scanner_sombre_recognizes_legacy_gpu_families_and_checks_directx():
+    from backlog.catalog import load_catalog
+
+    machine = Machine("Intel Core i5-8300H CPU @ 2.30GHz", "NVIDIA GeForce GTX 1050 3 GB", 16, "Windows 10")
+    minimum = ("Processor: Intel Core i5-2500K @ 3.3 GHz or AMD Phenom II x4 940 @ 3.0 GHz or AMD FX-8350 @ 4.0 GHz\n"
+               "Memory: 4 GB RAM\nGraphics: Radeon HD 2000/GeForce 8\nDirectX: Version 10")
+    result = evaluate(machine, minimum, None, load_catalog())
+    assert result.minimum.ram.status == "pass"
+    assert result.minimum.cpu.status == "pass"
+    assert "Phenom II x4 940: в справочнике" in result.minimum.cpu.reason
+    assert result.minimum.gpu.status == "unknown"
+    assert "серия Radeon HD 2000" in result.minimum.gpu.reason
+    assert "серия GeForce 8" in result.minimum.gpu.reason
+    assert result.minimum.gpu.reason.count("DirectX: требуется 10, у вас 12.") == 1
+    assert "неизвестно · неизвестно" not in result.minimum.gpu.reason
+    assert result.verdict == "unknown"
+
+
+def test_shared_directx_requirement_applies_even_if_a_gpu_alternative_passes():
+    machine = Machine("Intel Core i5-8400", "GTX 1060", 16, "Windows 10")
+    requirements = "Processor: Core i5-8400\nMemory: 4 GB\nGraphics: GeForce 8 or GTX 1060\nDirectX: 12"
+    result = evaluate(machine, requirements, None, CATALOG)
+    assert result.minimum.gpu.status == "fail"
+    assert result.minimum.gpu.reason.count("DirectX: требуется 12, у вас 11.") == 1
+    assert result.verdict == "no"
