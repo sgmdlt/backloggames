@@ -131,10 +131,10 @@
   document.addEventListener("click", e => {
     const target = e.target;
     if (!panel.firstElementChild || !(target instanceof Element) || panel.contains(target)) return;
-    // Game rows open their own card through HTMX.
-    if (target.closest('#table tr[hx-target="#panel"]') && !target.closest("select")) return;
     closePanel();
-  });
+    // Stop the same click from reaching the row's HTMX handler and reopening a card.
+    if (target.closest('#table tr[hx-target="#panel"]') && !target.closest("select")) e.stopPropagation();
+  }, true);
 
   let tableScroll = 0;
   document.body.addEventListener("htmx:beforeSwap", e => {
