@@ -231,7 +231,6 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             "labelled": Counter(g.status for g in db.all_games(conn, "backlog") if g.steam_appid and g.status != "backlog"),
         })
 
-    @local.get("/settings/detect", response_class=HTMLResponse)
     @local.post("/settings/igdb", response_class=HTMLResponse)
     async def check_igdb(request: Request):
         if profile != ME:
@@ -248,6 +247,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             return "Не удалось подключиться к IGDB. Проверьте ключи и доступность сервиса."
         return "IGDB доступен."
 
+    @local.get("/settings/detect", response_class=HTMLResponse)
     def detect_machine(request: Request):
         m = detect()
         return TEMPLATES.TemplateResponse(request, "_machine.html", {"machine": m, "failed": m is None})
