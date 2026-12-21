@@ -1,14 +1,21 @@
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
 ListName = Literal["backlog", "wishlist"]
 STARTED_MIN = 30
+STEAM_DATASET_SOURCE = "steam_dataset"
 DONE_SHARE = 0.8  # of the HLTB length: people finish faster than average
 
 
 def clean_title(t: str) -> str:
     return re.sub(r"[™®©]", "", t).strip()
+
+
+def dataset_title_key(title: str) -> str:
+    """Normalize store typography while keeping edition names and punctuation."""
+    return " ".join(unicodedata.normalize("NFKC", clean_title(title)).casefold().split())
 
 
 @dataclass

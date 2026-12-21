@@ -33,7 +33,8 @@
     <div class="border border-gray-200 divide-y divide-gray-200 rounded-lg">
       {% set manual_hours = g.hours_override is not none %}
       {% set from_igdb = g.hours_source == 'igdb' and not g.hltb_url %}
-      {% set label = 'Вручную' if manual_hours else 'IGDB' if from_igdb else 'HowLongToBeat' %}
+      {% set hours_sources = {'igdb': 'IGDB', 'steam_dataset': 'Steam Games Dataset'} %}
+      {% set label = 'Вручную' if manual_hours else hours_sources.get(g.hours_source, 'HowLongToBeat') %}
       {{ source('hltb', label, 'HowLongToBeat', g.title if manual_hours or from_igdb else g.hltb_name, '%s ч' % g.hours if g.hours is not none else '—', g.hltb_url,
                 'https://howlongtobeat.com/?q=' ~ (g.title | urlencode), 'https://howlongtobeat.com/game/…') }}
       {{ source('score', score_sources.get(g.score_source, ('MC', 'Metacritic'))[1], 'Metacritic', g.score_name or (g.title if g.score is not none), g.score if g.score is not none else '—', g.score_url,

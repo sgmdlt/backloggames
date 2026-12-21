@@ -7,7 +7,7 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
-from backlog.models import Game, ListName
+from backlog.models import Game, ListName, STEAM_DATASET_SOURCE, dataset_title_key
 
 _COLS = [f.name for f in fields(Game) if f.name != "id"]
 _BOOLS = {"started_override", "released", "gfn", "auto_status"}
@@ -153,6 +153,10 @@ def _row(r: sqlite3.Row) -> Game:
     for k in _BOOLS:
         if d[k] is not None:
             d[k] = bool(d[k])
+    if d["hours_source"] == STEAM_DATASET_SOURCE and (
+            d["title"] == str(d["steam_appid"])
+            or dataset_title_key(d["title"]) != dataset_title_key(d["hltb_name"] or "")):
+        d.update(hours_auto=None, hltb_name=None, hours_source=None)
     return Game(**d)
 
 
