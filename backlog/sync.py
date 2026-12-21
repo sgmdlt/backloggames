@@ -641,10 +641,11 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
                 src = _batch_details(conn, src, games, tasks)
             durations = {}
             if src.igdb:
+                progress.metrics["igdb"].cached = sum(
+                    g.hours_source == "igdb" and g.hours_auto is not None and g.hours_override is None for g in games)
                 ids = [g.steam_appid for g in games if g.steam_appid is not None
                        and g.hours is None and not g.hltb_url]
-                for start in range(0, len(ids), igdb.BATCH):
-                    page = ids[start:start + igdb.BATCH]
+                for page in igdb.batches(ids):
                     lookup = tasks.create_task(safe(src.igdb, page))
                     durations.update(dict.fromkeys(page, lookup))
             bounded = _bounded_sources(src)

@@ -3,6 +3,7 @@ import asyncio
 from collections import defaultdict
 from datetime import timedelta
 import time
+from itertools import batched
 
 import wreq
 
@@ -12,7 +13,12 @@ BATCH = 200
 TIMEOUT = timedelta(seconds=6)
 
 
-def durations(ids: list[int], mappings: list[dict], times: list[dict]) -> dict[int, float]:
+def batches(ids: list[int]):
+    for page in batched(ids, BATCH):
+        yield list(page)
+
+
+def parse_durations(ids: list[int], mappings: list[dict], times: list[dict]) -> dict[int, float]:
     games = defaultdict(set)
     for row in mappings:
         uid, game = row.get("uid"), row.get("game")
@@ -91,7 +97,7 @@ class Client:
                     return {}
                 times = await self._query("game_time_to_beats",
                     f"fields game_id,hastily; where game_id = ({','.join(map(str, games))}); limit 500;")
-                return durations(ids, mappings, times)
+                return parse_durations(ids, mappings, times)
             except Exception as exc:
                 delay = exc.retry_delay() if isinstance(exc, SourceHTTPError) and exc.status == 429 else 30
                 self._retry = time.monotonic() + delay

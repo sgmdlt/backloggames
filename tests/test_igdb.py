@@ -56,6 +56,10 @@ async def test_sync_steam_mapping_and_token_renewal(tmp_path, monkeypatch):
     import wreq
     from tests.test_web import CFG
 
+    from pathlib import Path
+    import json as json_module
+
+    fixture = json_module.loads((Path(__file__).parent / "fixtures/igdb.json").read_text())
     tokens = []
     requests = []
 
@@ -68,12 +72,8 @@ async def test_sync_steam_mapping_and_token_renewal(tmp_path, monkeypatch):
             requests.append(kwargs["body"])
             if len(requests) == 1:
                 status, data = 401, {}
-            elif url.endswith("external_game_sources"):
-                data = [{"id": 1, "name": "Steam"}]
-            elif url.endswith("external_games"):
-                data = [{"uid": "1", "game": 71}, {"uid": "2", "game": 72}, {"uid": "2", "game": 73}]
             else:
-                data = [{"game_id": 71, "hastily": 45000}, {"game_id": 72, "hastily": 36000}]
+                data = fixture[url.rsplit("/", 1)[1]]
 
         async def json():
             return data
@@ -145,3 +145,26 @@ async def test_800_games_with_and_without_igdb():
             assert progress.metrics["igdb"].calls == 4
         assert all(game.hours == 12 for game in db.all_games(conn))
         conn.close()
+
+
+async def test_compare_both_search_modes(tmp_path, monkeypatch, capsys):
+    import json
+    from backlog.compare_igdb import main
+    from backlog.sources import hltb, record_request
+
+    async def search(self, title, appid):
+        record_request()
+        return Match(title, 8)
+
+    monkeypatch.setattr(hltb.HltbClient, "search", search)
+    path = tmp_path / "db"
+    conn = db.connect(path)
+    for i in (1, 2):
+        db.save(conn, Game("Game", steam_appid=i))
+    sample = tmp_path / "sample"
+    sample.write_text('{"1":8}')
+    await main([str(path), "--replay", str(sample), "--live-hltb"])
+    result = json.loads(capsys.readouterr().out)
+    assert result["baseline"]["requests"] == 2
+    assert result["fallback"]["requests"] == 1
+    assert result["combined_hits"] == 2

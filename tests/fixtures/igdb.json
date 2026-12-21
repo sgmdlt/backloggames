@@ -1,0 +1,5 @@
+{
+  "external_game_sources": [{"id": 1, "name": "Steam"}],
+  "external_games": [{"uid": "1", "game": 71}, {"uid": "2", "game": 72}, {"uid": "2", "game": 73}],
+  "game_time_to_beats": [{"game_id": 71, "hastily": 45000}, {"game_id": 72, "hastily": 36000}]
+}
