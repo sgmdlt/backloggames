@@ -17,7 +17,7 @@ from google.genai import types
 
 from backlog import db
 from backlog.config import Config
-from backlog.models import Game, clean_title
+from backlog.models import Game, STEAM_DATASET_SOURCE, clean_title
 from backlog.sources import SourceStats, active_source
 from backlog.sources import Match, SourceHTTPError, error_text, gfn, hardware, hltb, igdb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
@@ -539,7 +539,7 @@ async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources
         now.store_kind = m.kind
         if m.cover_url and now.cover_url == g.cover_url:
             now.cover_url = m.cover_url
-        if now.title == str(now.steam_appid) and m.name:
+        if m.name and (now.title == str(now.steam_appid) or now.hours_source == STEAM_DATASET_SOURCE):
             now.title = clean_title(m.name)
         names = ["title", "description", "cover_url", "store_kind"]
         if now.auto_status and (status := _automatic_status(now, m)):
@@ -624,6 +624,8 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
             imported_games.set()
             progress.total = len(games)
             progress.ready = time.monotonic() - started
+            if skipped := db.dataset_hours_rejections(conn):
+                log.info("Steam Games Dataset skipped: %s", skipped)
             progress.metrics["appdetails"].cached = sum(
                 g.steam_appid is not None and _known_details(g) for g in games)
             for g in games:

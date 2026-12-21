@@ -7,6 +7,7 @@ from datetime import datetime
 import json
 import math
 import sqlite3
+import sys
 from pathlib import Path
 
 from backlog import db
@@ -14,9 +15,19 @@ from backlog.models import Game, STEAM_DATASET_SOURCE, dataset_title_key
 from backlog.sources.steam import complete_minimum
 
 
+def valid_appid(value: object) -> bool:
+    return type(value) is int and 0 < value < 2**32
+
+
+def valid_hours(value: object) -> bool:
+    if type(value) is int:
+        return 0 < value <= sys.float_info.max
+    return type(value) is float and math.isfinite(value) and value > 0
+
+
 def parse(row: dict) -> Game:
     appid = row.get("steam_appid")
-    if type(appid) is not int or not 0 < appid < 2**32:
+    if not valid_appid(appid):
         raise ValueError("Invalid Steam AppID")
     game = Game(str(appid), steam_appid=appid)
     checked = row.get("requirements_checked_at")
@@ -35,7 +46,7 @@ def parse(row: dict) -> Game:
     hours, name = row.get("hours_auto"), row.get("hltb_name")
     if hours is not None:
         source = row.get("hours_source") or "hltb"
-        if (type(hours) not in (int, float) or not math.isfinite(hours) or hours <= 0
+        if (not valid_hours(hours)
                 or source not in ("hltb", "igdb", STEAM_DATASET_SOURCE)
                 or (source != "igdb" and (not isinstance(name, str) or not name.strip()))):
             raise ValueError("Invalid main story duration")
@@ -59,7 +70,7 @@ def convert_steam_hours(source: Path, snapshot: Path) -> dict[str, int]:
             raise ValueError("Expected Steam Games Dataset columns: id, name, to_beat_main")
         for row in rows:
             raw_id = (row["id"] or "").strip()
-            if not raw_id.isascii() or not raw_id.isdecimal() or len(raw_id) > 10 or not 0 < int(raw_id) < 2**32:
+            if not raw_id.isascii() or not raw_id.isdecimal() or len(raw_id) > 10 or not valid_appid(int(raw_id)):
                 counts["invalid_appid"] += 1
                 continue
             appid = int(raw_id)
@@ -67,7 +78,7 @@ def convert_steam_hours(source: Path, snapshot: Path) -> dict[str, int]:
                 hours = float(row["to_beat_main"] or "")
             except ValueError:
                 hours = 0
-            if not math.isfinite(hours) or hours <= 0:
+            if not valid_hours(hours):
                 counts["invalid_hours"] += 1
                 continue
             name = (row["name"] or "").strip()

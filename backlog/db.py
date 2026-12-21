@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import time
+from collections import Counter
 from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import fields
@@ -148,14 +149,31 @@ def _prune_manual(conn: sqlite3.Connection) -> None:
                     (SELECT 1 FROM user_games WHERE game_id=games.id)""")
 
 
+def _dataset_hours_rejection(title: str, appid: int, dataset_title: str | None) -> str | None:
+    if title == str(appid):
+        return "unknown_title"
+    if dataset_title_key(title) != dataset_title_key(dataset_title or ""):
+        return "title_mismatch"
+    return None
+
+
+def dataset_hours_rejections(conn: sqlite3.Connection) -> dict[str, int]:
+    rejections: Counter[str] = Counter()
+    for title, appid, name in conn.execute(
+            "SELECT title, steam_appid, hltb_name FROM library WHERE hours_source=?",
+            (STEAM_DATASET_SOURCE,)):
+        if reason := _dataset_hours_rejection(title, appid, name):
+            rejections[reason] += 1
+    return dict(rejections)
+
+
 def _row(r: sqlite3.Row) -> Game:
     d = dict(r)
     for k in _BOOLS:
         if d[k] is not None:
             d[k] = bool(d[k])
-    if d["hours_source"] == STEAM_DATASET_SOURCE and (
-            d["title"] == str(d["steam_appid"])
-            or dataset_title_key(d["title"]) != dataset_title_key(d["hltb_name"] or "")):
+    if d["hours_source"] == STEAM_DATASET_SOURCE and _dataset_hours_rejection(
+            d["title"], d["steam_appid"], d["hltb_name"]):
         d.update(hours_auto=None, hltb_name=None, hours_source=None)
     return Game(**d)
 
