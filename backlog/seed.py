@@ -9,6 +9,7 @@ from pathlib import Path
 
 from backlog import db
 from backlog.models import Game
+from backlog.sources.steam import complete_minimum
 
 
 def parse(row: dict) -> Game:
@@ -25,9 +26,10 @@ def parse(row: dict) -> Game:
         if not isinstance(minimum, str) or not minimum.strip() or (
                 recommended is not None and not isinstance(recommended, str)):
             raise ValueError("Invalid requirements")
-        game.requirements_min = minimum
-        game.requirements_recommended = recommended
-        game.requirements_checked_at = checked
+        if complete_minimum(minimum):
+            game.requirements_min = minimum
+            game.requirements_recommended = recommended
+            game.requirements_checked_at = checked
     hours, name = row.get("hours_auto"), row.get("hltb_name")
     if hours is not None:
         if (type(hours) not in (int, float) or not math.isfinite(hours) or hours <= 0

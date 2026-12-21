@@ -20,7 +20,9 @@ async def test_seed_requirements(tmp_path):
 
     path = tmp_path / "db"
     data = tmp_path / "seed"
-    data.write_text('{"steam_appid":1,"requirements_min":"4 GB","requirements_recommended":"8 GB","requirements_checked_at":"2026-01-01T00:00:00Z"}\n')
+    data.write_text('{"steam_appid":1,"requirements_min":"Processor: CPU Memory: 4 GB Graphics: GPU","requirements_recommended":"8 GB","requirements_checked_at":"2026-01-01T00:00:00Z"}\n')
+    with data.open("a") as out:
+        out.write('{"steam_appid":2,"requirements_min":"4 GB","requirements_checked_at":"2026-01-01T00:00:00Z"}\n')
     main(["import", str(path), str(data)])
     conn = db.connect(path)
     assert not db.all_games(conn)
@@ -135,3 +137,57 @@ async def test_windows_batches_with_fallback(tmp_path):
     assert stub.calls["appdetails"] == 1
     assert db.by_appid(conn, 1).score == 93
     assert "Memory: 8 GB" in db.by_appid(conn, 1).requirements_min
+
+
+async def test_deferred_details(tmp_path):
+    conn = db.connect(tmp_path / "db")
+    stub = Stub(owned=[OwnedGame(1, "Game", 0)])
+    sources = stub.sources()
+    progress = sync.Progress()
+
+    async def failed(ids):
+        raise RuntimeError("unavailable")
+
+    sources.details = failed
+    await sync.sync_all(conn, sources, {}, progress)
+    assert progress.metrics["details"].errors == 1
+    await sync.sync_all(conn, sources, {}, progress)
+    assert progress.metrics["details"].calls == 0
+
+
+async def test_recorded_steam_windows_details(tmp_path):
+    import json
+    from pathlib import Path
+    from backlog.sources import steam
+
+    data = json.loads((Path(__file__).parent / "fixtures/steam_requirements.json").read_text())
+    conn = db.connect(tmp_path / "db")
+    stub = Stub(owned=[OwnedGame(1145360, "Hades", 0)])
+    sources = stub.sources()
+
+    async def batch(ids):
+        return steam.parse_details(data)
+
+    sources.details = batch
+    await sync.sync_all(conn, sources, {}, sync.Progress())
+    game = db.by_appid(conn, 1145360)
+    assert "Memory: 4 GB" in game.requirements_min
+    assert "Memory: 8 GB" in game.requirements_recommended
+    assert game.score == 93
+    assert "appdetails" not in stub.calls
+
+
+async def test_multiple_requests_per_lookup(tmp_path):
+    from backlog.sources import record_request
+
+    sources = Stub(owned=[OwnedGame(1, "Game", 0)]).sources()
+
+    async def search(title, appid):
+        record_request()
+        record_request()
+
+    sources.hltb = search
+    progress = sync.Progress()
+    await sync.sync_all(db.connect(tmp_path / "db"), sources, {}, progress)
+    assert progress.metrics["hltb"].calls == 1
+    assert progress.metrics["hltb"].requests == 2

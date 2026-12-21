@@ -18,6 +18,7 @@ from google.genai import types
 from backlog import db
 from backlog.config import Config
 from backlog.models import Game, clean_title
+from backlog.sources import SourceStats, active_source
 from backlog.sources import Match, SourceHTTPError, error_text, gfn, hardware, hltb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
@@ -55,16 +56,6 @@ class Sources:
     hardware_context: Callable[[Game], str | None] | None = None
 
 
-@dataclass
-class SourceStats:
-    calls: int = 0
-    errors: int = 0
-    cached: int = 0
-    seconds: float = 0
-    waiting: float = 0
-
-
-_active: ContextVar[SourceStats | None] = ContextVar("source_stats", default=None)
 _report: ContextVar[dict[str, SourceStats] | None] = ContextVar("report", default=None)
 
 
@@ -73,7 +64,7 @@ def _measured(src: Sources, report: dict[str, SourceStats]) -> Sources:
         stats = report[name] = SourceStats()
 
         async def call(*args):
-            token = _active.set(stats)
+            token = active_source.set(stats)
             start = time.monotonic()
             stats.calls += 1
             try:
@@ -83,7 +74,7 @@ def _measured(src: Sources, report: dict[str, SourceStats]) -> Sources:
                 raise
             finally:
                 stats.seconds += time.monotonic() - start
-                _active.reset(token)
+                active_source.reset(token)
         return call
 
     return replace(src, **{f.name: wrap(f.name, fn) for f in fields(src)
@@ -159,7 +150,7 @@ def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S,
     async def wrapper(*args):
         start = time.monotonic()
         await limiter.wait()
-        if stats := _active.get():
+        if stats := active_source.get():
             stats.waiting += time.monotonic() - start
         try:
             return await fn(*args)
@@ -229,7 +220,7 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
         hw = check_claude
 
     return Sources(
-        owned=owned, wishlist=wishlist, details=steam.fetch_details,
+        owned=owned, wishlist=wishlist, details=_throttled(steam.fetch_details, gate=_gate(key="details")),
         appdetails=_throttled(steam.fetch_appdetails, gate=_gate(limit=STORE_LIMIT, window=STORE_WINDOW_S, key="store")),
         review_pct=_throttled(steam.fetch_review_pct, gate=_gate(key="reviews")),
         hltb=_throttled(hltb_client.search, gate=hltb_gate), metacritic=_throttled(metacritic.search, gate=mc_gate),
@@ -550,10 +541,16 @@ async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources
     return bool(updates)
 
 
-def _batch_details(src: Sources, games: list[Game], tasks: asyncio.TaskGroup) -> Sources:
+def _known_details(g: Game) -> bool:
+    return g.requirements_checked_at is not None and g.title != str(g.steam_appid)
+
+
+def _batch_details(conn: sqlite3.Connection, src: Sources, games: list[Game], tasks: asyncio.TaskGroup) -> Sources:
     """Share each GetItems page between games while other sources keep running."""
     ids = [g.steam_appid for g in games if g.steam_appid is not None
-           and (g.requirements_checked_at is None or g.title == str(g.steam_appid))]
+           and not _known_details(g) and g.id is not None
+           and not any(db.retry_pending(conn, g.id, source, json.dumps([g.steam_appid]))
+                       for source in ("store", "requirements"))]
     slots = asyncio.Semaphore(2)
 
     details = src.details
@@ -619,8 +616,11 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
             progress.total = len(games)
             progress.ready = time.monotonic() - started
             progress.metrics["appdetails"].cached = sum(
-                g.steam_appid is not None and g.requirements_checked_at is not None
-                and g.title != str(g.steam_appid) for g in games)
+                g.steam_appid is not None and _known_details(g) for g in games)
+            for g in games:
+                key = {"steam": "appdetails", "steam_reviews": "review_pct"}.get(g.score_source or "", g.score_source)
+                if key and key in progress.metrics and key != "appdetails" and g.score_auto is not None:
+                    progress.metrics[key].cached += 1
             progress.metrics["hltb"].cached = sum(
                 g.hours_auto is not None and g.hours_override is None for g in games)
             if imported or metadata_changed:
@@ -629,7 +629,7 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
                 prefetch([g.cover_url for g in games if g.cover_url])
             progress.stage = "Enrichment"
             if src.details:
-                src = _batch_details(src, games, tasks)
+                src = _batch_details(conn, src, games, tasks)
             bounded = _bounded_sources(src)
             emulator_locks = {platform: asyncio.Lock() for platform in emulators}
             seen = {g.cover_url for g in games if g.cover_url}

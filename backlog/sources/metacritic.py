@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 import wreq
 
-from backlog.sources import require_success, Match, page_path, similar_title
+from backlog.sources import record_request, require_success, Match, page_path, similar_title
 
 BASE = "https://www.metacritic.com"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -52,6 +52,7 @@ def parse_search(html: str) -> Match | None:
 
 
 async def _get(url: str) -> str:
+    record_request()
     resp = await wreq.get(url, headers={"User-Agent": UA, "Referer": f"{BASE}/"})
     if resp.status.as_int() == 404:
         return ""

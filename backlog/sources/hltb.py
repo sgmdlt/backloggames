@@ -5,7 +5,7 @@ import time
 
 import wreq
 
-from backlog.sources import require_success, Match, page_path
+from backlog.sources import record_request, require_success, Match, page_path
 
 BASE = "https://howlongtobeat.com"
 EMULATION = wreq.Emulation.Chrome147
@@ -74,6 +74,7 @@ def _payload(title: str) -> dict:
 
 
 async def fetch_page(url: str) -> Match | None:
+    record_request()
     resp = await wreq.get(url, emulation=EMULATION)
     if resp.status.as_int() == 404:
         return None
@@ -86,12 +87,14 @@ class HltbClient:
         self._token: str | None = None
 
     async def _init_token(self) -> None:
+        record_request()
         resp = await wreq.get(f"{BASE}/api/search/site/init?t={int(time.time() * 1000)}",
                               headers=HEADERS, emulation=EMULATION)
         require_success(resp)
         self._token = str((await resp.json())["token"])
 
     async def _search(self, title: str) -> dict | None:
+        record_request()
         resp = await wreq.post(f"{BASE}/api/search/site", json=_payload(title),
                                headers={**HEADERS, "x-auth-token": self._token or ""}, emulation=EMULATION)
         if resp.status.as_int() == 403:
@@ -100,6 +103,7 @@ class HltbClient:
         return await resp.json()
 
     async def _steam_appid(self, game_id: int) -> int | None:
+        record_request()
         resp = await wreq.get(f"{BASE}/game/{game_id}", emulation=EMULATION)
         if resp.status.as_int() == 404:
             return None

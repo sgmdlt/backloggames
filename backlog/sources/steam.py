@@ -7,7 +7,7 @@ from urllib.parse import unquote
 
 import wreq
 
-from backlog.sources import require_success, page_path
+from backlog.sources import record_request, require_success, page_path
 
 API = "https://api.steampowered.com"
 COMMUNITY = "https://steamcommunity.com"
@@ -138,6 +138,7 @@ def parse_reviews(data: dict) -> int | None:
 
 
 async def _get_json(url: str, params: dict[str, str]) -> dict:
+    record_request()
     resp = await wreq.get(url, query=params)
     require_success(resp)
     return await resp.json()
@@ -179,6 +180,7 @@ async def find_friend(text: str, key: str | None) -> Profile | str:
     url = profile_url(text)
     if not url:
         return "Нужен Steam ID из 17 цифр или ссылка вида steamcommunity.com/id/…"
+    record_request()
     resp = await wreq.get(url, redirect=wreq.redirect.Policy.limited(3))
     profile = parse_profile(await resp.text()) if resp.status.is_success() else None
     if not profile:
@@ -218,6 +220,7 @@ async def _get_items(appids: list[int], language: str, data_request: dict) -> li
 
 
 async def fetch_cover(url: str) -> bytes | None:
+    record_request()
     resp = await wreq.get(url)
     if resp.status.as_int() == 404:
         return None
@@ -266,8 +269,10 @@ async def _wishlist_call(method: str, token: str, req: dict, post: bool = False)
     url = f"{WISHLIST}/{method}/v1/"
     params = {"access_token": token, "input_json": json.dumps(req)}
     if post:
+        record_request()
         resp = await wreq.post(url, query={"access_token": token}, form={"input_json": params["input_json"]})
     else:
+        record_request()
         resp = await wreq.get(url, query=params)
     if not resp.status.is_success():
         raise RuntimeError(f"{method}: HTTP {resp.status.as_int()} (token expired?)")
@@ -307,6 +312,10 @@ def _requirements_text(spec: dict) -> str | None:
     return "\n".join(lines) or None
 
 
+def complete_minimum(text: str | None) -> bool:
+    return bool(text and all(label in text for label in ("Processor:", "Memory:", "Graphics:")))
+
+
 def parse_details(data: dict) -> dict[int, StoreInfo]:
     out = {}
     for item in data["response"].get("store_items", []):
@@ -317,7 +326,7 @@ def parse_details(data: dict) -> dict[int, StoreInfo]:
         windows = next((p for p in platforms if p.get("platform") == 1), {})
         minimum = _requirements_text(windows.get("minimum") or {})
         recommended = _requirements_text(windows.get("recommended") or {})
-        if not minimum or not all(label in minimum for label in ("Processor:", "Memory:", "Graphics:")):
+        if not complete_minimum(minimum):
             continue
         appid = item["appid"]
         price = parse_prices({"response": {"store_items": [item]}})[appid]

@@ -1,0 +1,82 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "appid": 1145360,
+        "name": "Hades",
+        "extra_details": {
+          "metacritic": {
+            "score": 93,
+            "url": "https://www.metacritic.com/game/pc/hades?ftag=MCD-06-10aaa1f"
+          },
+          "system_requirements": {
+            "platforms": [
+              {
+                "platform": 1,
+                "minimum": {
+                  "os_version": "Windows 7 SP1",
+                  "os_version_unsupported": true,
+                  "processor": "Dual Core 2.4 GHz",
+                  "memory": {
+                    "amount": "4",
+                    "units": "GB"
+                  },
+                  "graphics": "1GB VRAM / DirectX 10+ support",
+                  "storage": {
+                    "amount": "15",
+                    "units": "GB"
+                  }
+                },
+                "recommended": {
+                  "os_version": "Windows 7 SP1",
+                  "os_version_unsupported": true,
+                  "processor": "Dual Core 3.0 GHz+",
+                  "memory": {
+                    "amount": "8",
+                    "units": "GB"
+                  },
+                  "graphics": "2GB VRAM / DirectX 10+ support",
+                  "storage": {
+                    "amount": "20",
+                    "units": "GB"
+                  }
+                },
+                "unsupported_os_note": 1
+              },
+              {
+                "platform": 2,
+                "minimum": {
+                  "os_version": "10.13.6+",
+                  "processor": "Dual Core 2.4GHz",
+                  "memory": {
+                    "amount": "4",
+                    "units": "GB"
+                  },
+                  "graphics": "Intel HD 5000 (must support Metal API)",
+                  "storage": {
+                    "amount": "15 GB",
+                    "units": "GB"
+                  },
+                  "notes": "MacBook Air, MacBook Pro, iMac, Mac Mini late 2012 and newer; Mac Pro late 2013 and newer;  MacBook 2015 and newer"
+                },
+                "recommended": {
+                  "os_version": "macOS 10.14+",
+                  "processor": "Quad Core 3.0 GHz+",
+                  "memory": {
+                    "amount": "8",
+                    "units": "GB"
+                  },
+                  "graphics": "Intel UHD 630+ (must support Metal API)",
+                  "storage": {
+                    "amount": "20",
+                    "units": "GB"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

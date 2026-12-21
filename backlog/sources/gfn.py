@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import wreq
 
 from backlog.models import Game, clean_title
+from backlog.sources import record_request
 
 URL = "https://api-prod.nvidia.com/services/gfngames/v1/gameList"
 QUERY = ('{ apps(country:"US" language:"en_US" after:"%s") { numberReturned '
@@ -42,6 +43,7 @@ async def fetch_gfn() -> GfnIndex:
     items: list[dict] = []
     cursor: str | None = ""
     while cursor is not None:
+        record_request()
         resp = await wreq.post(URL, body=QUERY % cursor, headers={"Content-Type": "application/json"})
         if not resp.status.is_success():
             raise RuntimeError(f"GFN catalog: HTTP {resp.status.as_int()}")

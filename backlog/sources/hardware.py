@@ -6,6 +6,8 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
+from backlog.sources import record_request
+
 MODEL = "claude-haiku-5-5"
 GEMINI_MODEL = "gemini-2.5-flash-lite"  # cheapest Gemini text model, has a free tier
 
@@ -26,6 +28,7 @@ def build_prompt(requirements: str, hardware: str) -> str:
 
 
 async def check_claude(requirements: str, hardware: str, client: anthropic.AsyncAnthropic) -> Verdict:
+    record_request()
     response = await client.messages.parse(
         model=MODEL,
         max_tokens=1024,
@@ -39,6 +42,7 @@ async def check_claude(requirements: str, hardware: str, client: anthropic.Async
 
 
 async def check_gemini(requirements: str, hardware: str, client: genai.Client) -> Verdict:
+    record_request()
     response = await client.aio.models.generate_content(
         model=GEMINI_MODEL,
         contents=build_prompt(requirements, hardware),

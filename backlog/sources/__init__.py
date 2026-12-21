@@ -1,8 +1,27 @@
 import re
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
+
+
+@dataclass
+class SourceStats:
+    requests: int = 0
+    calls: int = 0
+    errors: int = 0
+    cached: int = 0
+    seconds: float = 0
+    waiting: float = 0
+
+
+active_source: ContextVar[SourceStats | None] = ContextVar("source_stats", default=None)
+
+
+def record_request() -> None:
+    if stats := active_source.get():
+        stats.requests += 1
 
 
 @dataclass
