@@ -6,7 +6,8 @@ import sqlite3
 import time
 from collections import Counter, deque
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, replace
+from contextvars import ContextVar
+from dataclasses import dataclass, field, fields, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -50,7 +51,43 @@ class Sources:
     fallback_cover: Callable[[str, str | None], Awaitable[str]]  # title, linked score page -> image URL or ""
     hltb_page: Callable[[str], Awaitable[Match | None]]
     metacritic_page: Callable[[str], Awaitable[Match | None]]
+    details: Callable[[list[int]], Awaitable[dict[int, StoreInfo]]] | None = None
     hardware_context: Callable[[Game], str | None] | None = None
+
+
+@dataclass
+class SourceStats:
+    calls: int = 0
+    errors: int = 0
+    cached: int = 0
+    seconds: float = 0
+    waiting: float = 0
+
+
+_active: ContextVar[SourceStats | None] = ContextVar("source_stats", default=None)
+_report: ContextVar[dict[str, SourceStats] | None] = ContextVar("report", default=None)
+
+
+def _measured(src: Sources, report: dict[str, SourceStats]) -> Sources:
+    def wrap(name, fn):
+        stats = report[name] = SourceStats()
+
+        async def call(*args):
+            token = _active.set(stats)
+            start = time.monotonic()
+            stats.calls += 1
+            try:
+                return await fn(*args)
+            except Exception:
+                stats.errors += 1
+                raise
+            finally:
+                stats.seconds += time.monotonic() - start
+                _active.reset(token)
+        return call
+
+    return replace(src, **{f.name: wrap(f.name, fn) for f in fields(src)
+                           if f.name != "hardware_context" and (fn := getattr(src, f.name))})
 
 
 @dataclass
@@ -61,21 +98,44 @@ class Progress:
     running: bool = False
     stage: str = ""
     revision: int = 0
+    metrics: dict[str, SourceStats] = field(default_factory=dict)
+    elapsed: float = 0
+    ready: float = 0
+
+
+_sync_db: ContextVar[sqlite3.Connection | None] = ContextVar("sync_db", default=None)
 
 
 class RateGate:
     """Space request starts and respect a service-wide Retry-After."""
-    def __init__(self, delay: float, limit: int | None, window: float):
+    def __init__(self, delay: float, limit: int | None, window: float, key: str = ""):
+        self.key = "sync_gate:" + key if key else ""
+        self.restored = False
         self.delay, self.limit, self.window = delay, limit, window
         self.lock = asyncio.Lock()
         self.passed: deque[float] = deque([float("-inf")], maxlen=limit or 1)
         self.resume_at = 0.0
 
+    def checkpoint(self) -> None:
+        if self.key and (conn := _sync_db.get()):
+            offset = time.time() - time.monotonic()
+            db.set_setting(conn, self.key, {
+                "starts": [t + offset for t in self.passed if t >= 0],
+                "resume": self.resume_at + offset,
+            })
+
     def defer(self, delay: float) -> None:
         self.resume_at = max(self.resume_at, time.monotonic() + delay)
+        self.checkpoint()
 
     async def wait(self) -> None:
         async with self.lock:
+            if self.key and not self.restored and (conn := _sync_db.get()):
+                state = db.get_setting(conn, self.key, {})
+                offset = time.time() - time.monotonic()
+                self.passed.extend(t - offset for t in state.get("starts", []))
+                self.resume_at = max(self.resume_at, state.get("resume", 0) - offset)
+                self.restored = True
             while True:
                 ready = max(self.resume_at, self.passed[-1] + self.delay)
                 if len(self.passed) == self.limit:
@@ -83,12 +143,13 @@ class RateGate:
                 now = time.monotonic()
                 if ready <= now:
                     self.passed.append(now)
+                    self.checkpoint()
                     return
                 await asyncio.sleep(ready - now)
 
 
-def _gate(delay: float = DELAY_S, limit: int | None = None, window: float = 0) -> RateGate:
-    return RateGate(delay, limit, window)
+def _gate(delay: float = DELAY_S, limit: int | None = None, window: float = 0, key: str = "") -> RateGate:
+    return RateGate(delay, limit, window, key)
 
 
 def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S,
@@ -96,7 +157,10 @@ def _throttled(fn: Callable[..., Awaitable[Any]], delay: float = DELAY_S,
     limiter = gate or _gate(delay)
 
     async def wrapper(*args):
+        start = time.monotonic()
         await limiter.wait()
+        if stats := _active.get():
+            stats.waiting += time.monotonic() - start
         try:
             return await fn(*args)
         except SourceHTTPError as error:
@@ -121,7 +185,7 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
     async def oc(title: str):
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
-    hltb_gate, mc_gate, oc_gate = _gate(HLTB_DELAY_S), _gate(), _gate()
+    hltb_gate, mc_gate, oc_gate = _gate(HLTB_DELAY_S, key="hltb"), _gate(key="mc"), _gate(key="oc")
     mc_find, mc_cover = _throttled(metacritic.find_page, gate=mc_gate), _throttled(metacritic.fetch_cover, gate=mc_gate)
 
     async def find_oc_cover(title: str):
@@ -156,7 +220,7 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
 
         async def check(req: str):
             return await hardware.check_gemini(req, machine, gemini)
-        hw = _throttled(check, GEMINI_DELAY_S)
+        hw = _throttled(check, gate=_gate(GEMINI_DELAY_S, key="gemini"))
     elif machine and cfg.anthropic_api_key:
         claude = anthropic.AsyncAnthropic(api_key=cfg.anthropic_api_key)
 
@@ -165,8 +229,9 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
         hw = check_claude
 
     return Sources(
-        owned=owned, wishlist=wishlist,
-        appdetails=_throttled(steam.fetch_appdetails, gate=_gate(limit=STORE_LIMIT, window=STORE_WINDOW_S)), review_pct=_throttled(steam.fetch_review_pct),
+        owned=owned, wishlist=wishlist, details=steam.fetch_details,
+        appdetails=_throttled(steam.fetch_appdetails, gate=_gate(limit=STORE_LIMIT, window=STORE_WINDOW_S, key="store")),
+        review_pct=_throttled(steam.fetch_review_pct, gate=_gate(key="reviews")),
         hltb=_throttled(hltb_client.search, gate=hltb_gate), metacritic=_throttled(metacritic.search, gate=mc_gate),
         opencritic=_throttled(oc, gate=oc_gate) if cfg.opencritic_api_key else None,
         gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices, meta=steam.fetch_meta,
@@ -240,6 +305,9 @@ def emu_verdicts(conn: sqlite3.Connection, emulators: Emulators) -> dict[str, st
 async def _search(conn, game_id, source, fn, args, force):
     query = json.dumps(args, ensure_ascii=False)
     if game_id is not None and not force and db.retry_pending(conn, game_id, source, query):
+        key = {"store": "appdetails", "steam_reviews": "review_pct", "cover": "fallback_cover"}.get(source, source)
+        if (report := _report.get()) and key in report:
+            report[key].cached += 1
         return None
     try:
         result = await fn(*args)
@@ -482,8 +550,41 @@ async def _update_meta(conn: sqlite3.Connection, games: list[Game], src: Sources
     return bool(updates)
 
 
+def _batch_details(src: Sources, games: list[Game], tasks: asyncio.TaskGroup) -> Sources:
+    """Share each GetItems page between games while other sources keep running."""
+    ids = [g.steam_appid for g in games if g.steam_appid is not None
+           and (g.requirements_checked_at is None or g.title == str(g.steam_appid))]
+    slots = asyncio.Semaphore(2)
+
+    details = src.details
+    assert details is not None
+
+    async def fetch(page):
+        async with slots:
+            return await safe(details, page) or {}
+
+    pages = {}
+    for i in range(0, len(ids), steam.BATCH):
+        page = ids[i:i + steam.BATCH]
+        task = tasks.create_task(fetch(page))
+        pages.update(dict.fromkeys(page, task))
+
+    async def lookup(appid):
+        if appid in pages and (info := (await pages[appid]).get(appid)):
+            return info
+        return await src.appdetails(appid)
+
+    return replace(src, appdetails=lookup)
+
+
 async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators, progress: Progress,
                    *, prefetch: Callable[[list[str]], None] | None = None) -> None:
+    started = time.monotonic()
+    progress.ready = progress.elapsed = 0
+    progress.metrics = {}
+    src = _measured(src, progress.metrics)
+    db_token = _sync_db.set(conn)
+    token = _report.set(progress.metrics)
     progress.running, progress.done, progress.total = True, 0, 0
     progress.current, progress.stage = "", "Steam"
     async def update_prices():
@@ -516,11 +617,19 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
             games = sorted(db.all_games(conn), key=lambda g: g.status != "backlog")
             imported_games.set()
             progress.total = len(games)
+            progress.ready = time.monotonic() - started
+            progress.metrics["appdetails"].cached = sum(
+                g.steam_appid is not None and g.requirements_checked_at is not None
+                and g.title != str(g.steam_appid) for g in games)
+            progress.metrics["hltb"].cached = sum(
+                g.hours_auto is not None and g.hours_override is None for g in games)
             if imported or metadata_changed:
                 progress.revision += 1
             if prefetch:
                 prefetch([g.cover_url for g in games if g.cover_url])
             progress.stage = "Enrichment"
+            if src.details:
+                src = _batch_details(src, games, tasks)
             bounded = _bounded_sources(src)
             emulator_locks = {platform: asyncio.Lock() for platform in emulators}
             seen = {g.cover_url for g in games if g.cover_url}
@@ -555,6 +664,10 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
                 else:
                     progress.done += 1
     finally:
+        _sync_db.reset(db_token)
+        _report.reset(token)
+        progress.elapsed = time.monotonic() - started
+        log.info("Sync ready=%.3fs elapsed=%.3fs sources=%s", progress.ready, progress.elapsed, progress.metrics)
         progress.running, progress.current, progress.stage = False, "", ""
 
 

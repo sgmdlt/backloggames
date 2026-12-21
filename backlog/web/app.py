@@ -76,6 +76,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @asynccontextmanager
     async def lifespan(_app):
         try:
+            resume_sync()
             yield
         finally:
             await stop_sync()
@@ -127,6 +128,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         conn, profile = mine if to == ME else db.connect(db_path, to), to
         db.set_setting(mine, "profile", to)
         forget_sources()
+        resume_sync()
 
     @app.middleware("http")
     async def refuse_stale_tab(request: Request, call_next):
@@ -251,6 +253,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         if vram_gb is not None and not math.isfinite(vram_gb):
             raise HTTPException(422, "Некорректный объём видеопамяти.")
         await stop_sync()
+        db.set_setting(conn, "sync_pending", False)
         if not hosted and profile == ME:
             entered = {k: str(form.get(k, "")).strip() for k in ["steam_id", *KEYS]}
             db.set_setting(mine, "keys", db.get_setting(mine, "keys", {}) | {k: v for k, v in entered.items() if v})
@@ -489,14 +492,23 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             return HTMLResponse("Steam не ответил, статусы не изменились. Попробуйте позже.")
         return HTMLResponse("Готово. " + ", ".join(f"{s}: {counts[s]}" for s in STATUSES if s in counts))
 
+    def resume_sync() -> None:
+        if db.get_setting(conn, "sync_pending", False):
+            run_sync()
+
+    async def synchronize(connection, sources_for_run):
+        await sync.sync_all(
+            connection, sources_for_run, cfg.emulators, progress,
+            prefetch=lambda urls: covers.prefetch(urls, sources_for_run.cover),
+        )
+        db.set_setting(connection, "sync_pending", False)
+
     def run_sync() -> None:
         if not progress.running:
-            progress.running = True
             sources_for_run = src()
-            task = asyncio.create_task(sync.sync_all(
-                conn, sources_for_run, cfg.emulators, progress,
-                prefetch=lambda urls: covers.prefetch(urls, sources_for_run.cover),
-            ))
+            db.set_setting(conn, "sync_pending", True)
+            progress.running = True
+            task = asyncio.create_task(synchronize(conn, sources_for_run))
             tasks.add(task)
             task.add_done_callback(on_done)
 

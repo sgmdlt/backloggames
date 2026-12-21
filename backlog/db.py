@@ -324,3 +324,21 @@ def reset_verdicts(conn: sqlite3.Connection, platforms: Iterable[str]) -> None:
         conn.execute("UPDATE user_games SET hw_verdict=NULL, hw_reason=NULL, hw_context=NULL WHERE user_id=(SELECT id FROM current_user)")
         conn.executemany("DELETE FROM user_settings WHERE user_id=(SELECT id FROM current_user) AND key=?",
                          [(f"emu:{p}",) for p in platforms])
+
+
+def seed_catalog(conn: sqlite3.Connection, games: Iterable[Game]) -> None:
+    """Merge trusted public metadata without creating library entries."""
+    with conn:
+        for game in games:
+            existing = conn.execute("SELECT * FROM games WHERE steam_appid=?", (game.steam_appid,)).fetchone()
+            if existing:
+                names = []
+                if existing["hours_auto"] is None and game.hours_auto is not None:
+                    names.extend(("hours_auto", "hltb_name"))
+                if existing["score_auto"] is None and game.score_auto is not None:
+                    names.extend(("score_auto", "score_source", "score_name"))
+                if existing["requirements_checked_at"] is None and game.requirements_checked_at:
+                    names.extend(_REQUIREMENTS)
+                _update(conn, "games", existing["id"], game, names)
+            elif game.hours_auto or game.requirements_checked_at or game.score_auto:
+                _catalog(conn, game)

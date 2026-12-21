@@ -292,3 +292,40 @@ async def push_category(token: str, steam_id: str, name: str, appids: list[int])
     if add:
         target = {"categoryid": categoryid} if categoryid else {"category_name": name}
         await _wishlist_call("SetWishlistItemCategoryBulk", token, {"appids": add, **target}, post=True)
+
+
+def _requirements_text(spec: dict) -> str | None:
+    lines = []
+    for key, label in (("os_version", "OS"), ("processor", "Processor"), ("memory", "Memory"),
+                       ("graphics", "Graphics"), ("directx", "DirectX"), ("storage", "Storage"),
+                       ("sound_card", "Sound Card"), ("additional_notes", "Additional Notes")):
+        value = spec.get(key)
+        if isinstance(value, dict):
+            value = f"{value['amount']} {value['units']}" if value.get("amount") and value.get("units") else ""
+        if isinstance(value, str) and value.strip():
+            lines.append(f"{label}: {value.strip()}")
+    return "\n".join(lines) or None
+
+
+def parse_details(data: dict) -> dict[int, StoreInfo]:
+    out = {}
+    for item in data["response"].get("store_items", []):
+        if not item.get("appid") or not item.get("name"):
+            continue
+        extra = item.get("extra_details") or {}
+        platforms = (extra.get("system_requirements") or {}).get("platforms", [])
+        windows = next((p for p in platforms if p.get("platform") == 1), {})
+        minimum = _requirements_text(windows.get("minimum") or {})
+        recommended = _requirements_text(windows.get("recommended") or {})
+        if not minimum or not all(label in minimum for label in ("Processor:", "Memory:", "Graphics:")):
+            continue
+        appid = item["appid"]
+        price = parse_prices({"response": {"store_items": [item]}})[appid]
+        out[appid] = StoreInfo(item["name"], (extra.get("metacritic") or {}).get("score"),
+                               price.price, price.discount_pct, price.released, minimum, recommended)
+    return out
+
+
+async def fetch_details(appids: list[int]) -> dict[int, StoreInfo]:
+    pages = await _get_items(appids, "english", {"include_extra_details": True, "include_release": True})
+    return {key: value for page in pages for key, value in parse_details(page).items()}
