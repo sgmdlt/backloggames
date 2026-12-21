@@ -19,7 +19,7 @@ from backlog import db
 from backlog.config import Config
 from backlog.models import Game, clean_title
 from backlog.sources import SourceStats, active_source
-from backlog.sources import Match, SourceHTTPError, error_text, gfn, hardware, hltb, metacritic, opencritic, steam
+from backlog.sources import Match, SourceHTTPError, error_text, gfn, hardware, hltb, igdb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
 from backlog.sources.steam import OwnedGame, PriceInfo, StoreInfo, StoreMeta
@@ -53,6 +53,7 @@ class Sources:
     hltb_page: Callable[[str], Awaitable[Match | None]]
     metacritic_page: Callable[[str], Awaitable[Match | None]]
     details: Callable[[list[int]], Awaitable[dict[int, StoreInfo]]] | None = None
+    igdb: Callable[[list[int]], Awaitable[dict[int, float]]] | None = None
     hardware_context: Callable[[Game], str | None] | None = None
 
 
@@ -220,6 +221,8 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
         hw = check_claude
 
     return Sources(
+        igdb=igdb.Client(cfg.twitch_client_id, cfg.twitch_client_secret).lookup
+             if cfg.twitch_client_id and cfg.twitch_client_secret else None,
         owned=owned, wishlist=wishlist, details=_throttled(steam.fetch_details, gate=_gate(key="details")),
         appdetails=_throttled(steam.fetch_appdetails, gate=_gate(limit=STORE_LIMIT, window=STORE_WINDOW_S, key="store")),
         review_pct=_throttled(steam.fetch_review_pct, gate=_gate(key="reviews")),
@@ -333,6 +336,7 @@ def _bounded_sources(src: Sources) -> Sources:
 
 async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: GfnIndex | None,
                  emulators: Emulators, *, force: bool = False,
+                 durations: asyncio.Task | None = None,
                  changed: Callable[[Game], None] | None = None,
                  emulator_locks: dict[str, asyncio.Lock] | None = None) -> Game:
     game_id = g.id
@@ -397,12 +401,17 @@ async def enrich(conn: sqlite3.Connection, g: Game, src: Sources, gfn_index: Gfn
         now = current()
         if now and now.auto_status and (status := _automatic_status(now)):
             publish(now, status=status, auto_status=False)
+        if durations and now and needs_hours(now) and not now.hltb_url:
+            values = await durations
+            now = current()
+            if now and needs_hours(now) and not now.hltb_url and values and now.steam_appid in values:
+                publish(now, hours_auto=values[now.steam_appid], hours_source="igdb", hltb_name=None)
         if now and needs_hours(now):
             link = now.hltb_url
             match = (await search("hltb", src.hltb_page, link) if link else
                      await search("hltb", src.hltb, clean_title(now.title), now.steam_appid))
             if match and (now := current()) and now.hltb_url == link and needs_hours(now):
-                publish(now, hours_auto=match.value, hltb_name=match.name)
+                publish(now, hours_auto=match.value, hltb_name=match.name, hours_source="hltb")
         if (now := current()) and now.hours is not None and now.auto_status:
             publish(now, status="done" if now.looks_finished else "backlog", auto_status=False)
 
@@ -622,7 +631,7 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
                 if key and key in progress.metrics and key != "appdetails" and g.score_auto is not None:
                     progress.metrics[key].cached += 1
             progress.metrics["hltb"].cached = sum(
-                g.hours_auto is not None and g.hours_override is None for g in games)
+                g.hours_auto is not None and g.hours_source != "igdb" and g.hours_override is None for g in games)
             if imported or metadata_changed:
                 progress.revision += 1
             if prefetch:
@@ -630,6 +639,14 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
             progress.stage = "Enrichment"
             if src.details:
                 src = _batch_details(conn, src, games, tasks)
+            durations = {}
+            if src.igdb:
+                ids = [g.steam_appid for g in games if g.steam_appid is not None
+                       and g.hours is None and not g.hltb_url]
+                for start in range(0, len(ids), igdb.BATCH):
+                    page = ids[start:start + igdb.BATCH]
+                    lookup = tasks.create_task(safe(src.igdb, page))
+                    durations.update(dict.fromkeys(page, lookup))
             bounded = _bounded_sources(src)
             emulator_locks = {platform: asyncio.Lock() for platform in emulators}
             seen = {g.cover_url for g in games if g.cover_url}
@@ -643,6 +660,7 @@ async def sync_all(conn: sqlite3.Connection, src: Sources, emulators: Emulators,
             async def one(game):
                 if game.id is not None and (fresh := db.get(conn, game.id)):
                     await enrich(conn, fresh, bounded, None, emulators,
+                                 durations=durations.get(fresh.steam_appid),
                                  changed=changed, emulator_locks=emulator_locks)
                 progress.done += 1
 
@@ -692,7 +710,8 @@ async def link(conn: sqlite3.Connection, game_id: int, url: str, src: Sources) -
         if not (m := await safe(src.hltb_page, page)):
             return NO_DATA
         g.hltb_url, g.hltb_name, g.hours_auto, g.hours_override = page, m.name, m.value, None
-        db.update_fields(conn, g, ["hltb_url", "hltb_name", "hours_auto", "hours_override"])
+        g.hours_source = "hltb"
+        db.update_fields(conn, g, ["hltb_url", "hltb_name", "hours_source", "hours_auto", "hours_override"])
     elif page := metacritic.page_url(url):
         if not (m := await safe(src.metacritic_page, page)):
             return NO_DATA

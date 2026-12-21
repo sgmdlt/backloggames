@@ -12,10 +12,10 @@ from backlog.models import Game, ListName
 _COLS = [f.name for f in fields(Game) if f.name != "id"]
 _BOOLS = {"started_override", "released", "gfn", "auto_status"}
 _REQUIREMENTS = ("requirements_min", "requirements_recommended", "requirements_checked_at")
-_SHARED = ("steam_appid", "title", "hours_auto", "hltb_name", "score_auto", "score_source",
+_SHARED = ("steam_appid", "title", "hours_auto", "hltb_name", "hours_source", "score_auto", "score_source",
            "score_name", "released", "gfn", "description", "cover_url", "store_kind", *_REQUIREMENTS)
 # Results from a page chosen by a person belong only to that library.
-_LINKS = {**dict.fromkeys(("hours_auto", "hltb_name"), "hltb_url"),
+_LINKS = {**dict.fromkeys(("hours_auto", "hltb_name", "hours_source"), "hltb_url"),
           **dict.fromkeys(("score_auto", "score_source", "score_name", "cover_url"), "score_url")}
 _PERSONAL = [c for c in _COLS if c not in _SHARED or c in _LINKS]
 
@@ -80,10 +80,12 @@ def _initialize(conn: sqlite3.Connection, directory: Path | None) -> None:
     tables = _tables(conn)
     if "users" in tables:
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(games)")}
-        for name in _REQUIREMENTS:
+        for name in (*_REQUIREMENTS, "hours_source"):
             if name not in columns:
                 conn.execute(f"ALTER TABLE games ADD COLUMN {name} TEXT")
         library_columns = {row["name"] for row in conn.execute("PRAGMA table_info(user_games)")}
+        if "hours_source" not in library_columns:
+            conn.execute("ALTER TABLE user_games ADD COLUMN hours_source TEXT")
         if "hw_context" not in library_columns:
             conn.execute("ALTER TABLE user_games ADD COLUMN hw_context TEXT")
         return
@@ -164,6 +166,8 @@ def _catalog(conn: sqlite3.Connection, g: Game) -> int:
     if existing:
         # A second library may fill gaps, never replace a known result with a placeholder.
         missing = [c for c in names if existing[c] is None and getattr(g, c) is not None]
+        if existing["hours_auto"] is not None:
+            missing = [c for c in missing if c not in ("hours_source", "hltb_name")]
         for c in ("description", "cover_url"):
             if c in names and existing[c] == "" and getattr(g, c):
                 missing.append(c)
@@ -334,7 +338,7 @@ def seed_catalog(conn: sqlite3.Connection, games: Iterable[Game]) -> None:
             if existing:
                 names = []
                 if existing["hours_auto"] is None and game.hours_auto is not None:
-                    names.extend(("hours_auto", "hltb_name"))
+                    names.extend(("hours_auto", "hltb_name", "hours_source"))
                 if existing["score_auto"] is None and game.score_auto is not None:
                     names.extend(("score_auto", "score_source", "score_name"))
                 if existing["requirements_checked_at"] is None and game.requirements_checked_at:

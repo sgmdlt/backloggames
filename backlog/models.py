@@ -24,6 +24,7 @@ class Game:
     hours_auto: float | None = None
     hours_override: float | None = None
     hltb_name: str | None = None
+    hours_source: str | None = None
     score_auto: int | None = None
     score_override: int | None = None
     score_source: str | None = None

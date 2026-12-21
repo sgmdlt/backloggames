@@ -51,6 +51,10 @@
 
   <section class="space-y-3">
     <h2 class="title">Дополнительно</h2>
+    {{ key('twitch_client_id', 'Twitch Client ID', 'Для пакетной загрузки часов IGDB по Steam AppID.', 'https://dev.twitch.tv/console/apps') }}
+    {{ key('twitch_client_secret', 'Twitch Client Secret', 'Без ключей используется HowLongToBeat.') }}
+    <button type="button" class="btn" hx-post="/settings/igdb" hx-include="[name=twitch_client_id],[name=twitch_client_secret]" hx-target="#igdb-status">Проверить IGDB</button>
+    <span id="igdb-status" role="status"></span>
     {{ key('opencritic_api_key', 'Ключ OpenCritic (RapidAPI)', 'Запасной источник оценок и обложек.') }}
   </section>
   {% endif %}

@@ -21,7 +21,7 @@ from backlog.catalog import Catalog, Kind, load_catalog, memory_suffix, name_wit
 from backlog.compatibility import evaluate
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName
-from backlog.sources import error_text, machine, steam
+from backlog.sources import error_text, igdb, machine, steam
 from backlog.web.covers import THUMBNAIL, CoverCache, cover_key, original_media_type
 from backlog.web.marking import MARKING_FIELDS, MarkingEdit, apply_marking
 from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, availability, missing, sort_by_priority
@@ -60,7 +60,7 @@ PATCHABLE = {
 TOP_CATEGORY, TOP_N = "top-20", 20
 
 
-KEYS = ["steam_api_key", "gemini_api_key", "anthropic_api_key", "opencritic_api_key"]
+KEYS = ["steam_api_key", "gemini_api_key", "anthropic_api_key", "opencritic_api_key", "twitch_client_id", "twitch_client_secret"]
 PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
 FindFriend = Callable[[str, str | None], Awaitable[steam.Profile | str]]
 ME = "me"
@@ -232,6 +232,22 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         })
 
     @local.get("/settings/detect", response_class=HTMLResponse)
+    @local.post("/settings/igdb", response_class=HTMLResponse)
+    async def check_igdb(request: Request):
+        if profile != ME:
+            raise HTTPException(403)
+        form = await request.form()
+        cfg = conf()
+        client_id = str(form.get("twitch_client_id", "")).strip() or cfg.twitch_client_id
+        secret = str(form.get("twitch_client_secret", "")).strip() or cfg.twitch_client_secret
+        if not client_id or not secret:
+            return "Укажите Twitch Client ID и Client Secret."
+        try:
+            await igdb.Client(client_id, secret).check()
+        except Exception:
+            return "Не удалось подключиться к IGDB. Проверьте ключи и доступность сервиса."
+        return "IGDB доступен."
+
     def detect_machine(request: Request):
         m = detect()
         return TEMPLATES.TemplateResponse(request, "_machine.html", {"machine": m, "failed": m is None})

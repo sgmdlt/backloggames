@@ -32,10 +32,13 @@ def parse(row: dict) -> Game:
             game.requirements_checked_at = checked
     hours, name = row.get("hours_auto"), row.get("hltb_name")
     if hours is not None:
+        source = row.get("hours_source") or "hltb"
         if (type(hours) not in (int, float) or not math.isfinite(hours) or hours <= 0
-                or not isinstance(name, str) or not name.strip()):
-            raise ValueError("Invalid HLTB main story duration")
-        game.hours_auto, game.hltb_name = hours, name
+                or source not in ("hltb", "igdb")
+                or (source == "hltb" and (not isinstance(name, str) or not name.strip()))):
+            raise ValueError("Invalid main story duration")
+        game.hours_auto, game.hours_source = hours, source
+        game.hltb_name = name if source == "hltb" else None
     if (score := row.get("steam_score")) is not None:
         if type(score) is not int or not 1 <= score <= 100:
             raise ValueError("Invalid Steam Metacritic rating")
@@ -53,9 +56,11 @@ def main(argv: list[str] | None = None) -> None:
         uri = args.database.resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as source, args.snapshot.open("x", encoding="utf8") as out:
             source.row_factory = sqlite3.Row
-            for row in source.execute("""
+            columns = {r["name"] for r in source.execute("PRAGMA table_info(games)")}
+            origin = "hours_source" if "hours_source" in columns else "NULL AS hours_source"
+            for row in source.execute(f"""
                     SELECT steam_appid, requirements_min, requirements_recommended,
-                           requirements_checked_at, hours_auto, hltb_name,
+                           requirements_checked_at, hours_auto, hltb_name, {origin},
                            CASE WHEN score_source='steam' THEN score_auto END AS steam_score
                     FROM games
                     WHERE steam_appid IS NOT NULL AND (hours_auto IS NOT NULL OR

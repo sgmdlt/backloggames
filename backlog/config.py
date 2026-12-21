@@ -13,6 +13,8 @@ class Config:
     emulators: dict[str, dict]
     gemini_api_key: str | None = None
     hardware_catalog: Path | None = None
+    twitch_client_id: str | None = None
+    twitch_client_secret: str | None = None
 
 
 def _read_env(path: Path) -> dict[str, str]:
@@ -30,6 +32,8 @@ def load_config(root: Path = Path(".")) -> Config:
     env = read_env(root)
     toml = tomllib.loads((root / "config.toml").read_text())
     return Config(
+        twitch_client_id=env.get("TWITCH_CLIENT_ID") or None,
+        twitch_client_secret=env.get("TWITCH_CLIENT_SECRET") or None,
         steam_api_key=env.get("STEAM_API_KEY") or None,
         steam_id=env.get("STEAM_ID") or None,
         anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
