@@ -128,6 +128,14 @@
 
   function closePanel() { panel.replaceChildren(); markCurrent(); }
 
+  document.addEventListener("click", e => {
+    const target = e.target;
+    if (!panel.firstElementChild || !(target instanceof Element) || panel.contains(target)) return;
+    // Game rows open their own card through HTMX.
+    if (target.closest('#table tr[hx-target="#panel"]') && !target.closest("select")) return;
+    closePanel();
+  });
+
   let tableScroll = 0;
   document.body.addEventListener("htmx:beforeSwap", e => {
     if (e.detail.target.id === "table") tableScroll = e.detail.target.scrollTop;

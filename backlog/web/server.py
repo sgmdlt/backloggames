@@ -1,5 +1,7 @@
-"""Invite-only server. One worker owns sessions and per-account sync jobs."""
+"""Invite-only server. One worker owns the per-account sync jobs."""
+from hashlib import sha256
 import re
+import sqlite3
 import secrets
 import time
 from contextlib import AsyncExitStack, asynccontextmanager, closing
@@ -44,17 +46,32 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
     prefix = "__Host-" if secure else ""
     cookie, challenge = prefix + "backlog", prefix + "backlog-login"
     pending: dict[str, tuple[str, float]] = {}
-    sessions: dict[str, tuple[str, float]] = {}
+    sessions: sqlite3.Connection
     libraries: dict[str, FastAPI] = {}
     stack = AsyncExitStack()
 
     @asynccontextmanager
     async def lifespan(_app):
-        async with stack:
-            yield
-        libraries.clear()
-        sessions.clear()
-        pending.clear()
+        nonlocal sessions
+        with closing(sqlite3.connect(path)) as connection:
+            sessions = connection
+            with sessions:
+                sessions.execute("""CREATE TABLE IF NOT EXISTS hosted_sessions (
+                    token_hash TEXT PRIMARY KEY, steam_id TEXT NOT NULL, expires_at REAL NOT NULL
+                )""")
+            try:
+                async with stack:
+                    yield
+            finally:
+                libraries.clear()
+                pending.clear()
+
+    def session_hash(request: Request) -> str:
+        return sha256(request.cookies.get(cookie, "").encode()).hexdigest()
+
+    def revoke(request: Request) -> None:
+        if cookie in request.cookies:
+            sessions.execute("DELETE FROM hosted_sessions WHERE token_hash=?", (session_hash(request),))
 
     app = FastAPI(lifespan=lifespan, openapi_url=None)
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
@@ -87,10 +104,9 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
     @app.post("/login/steam")
     async def start(request: Request):
         now = time.monotonic()
-        for store in (pending, sessions):
-            for token, (_, until) in list(store.items()):
-                if until <= now:
-                    del store[token]
+        for token, (_, until) in list(pending.items()):
+            if until <= now:
+                del pending[token]
         pending.pop(request.cookies.get(challenge, ""), None)
         if len(pending) >= 1024:
             return login_page(request, "Слишком много попыток входа. Повторите позже.", 429)
@@ -116,9 +132,13 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
             return login_page(request, "Steam не подтвердил вход.", 401)
         if sid not in allowed:
             return login_page(request, "Этот аккаунт отсутствует в списке приглашённых.", 403)
-        sessions.pop(request.cookies.get(cookie, ""), None)
         token = secrets.token_urlsafe(32)
-        sessions[token] = (sid, time.monotonic() + SESSION_SECONDS)
+        now = time.time()
+        with sessions:
+            revoke(request)
+            sessions.execute("DELETE FROM hosted_sessions WHERE expires_at<=?", (now,))
+            sessions.execute("INSERT INTO hosted_sessions VALUES (?,?,?)",
+                             (sha256(token.encode()).hexdigest(), sid, now + SESSION_SECONDS))
         response = RedirectResponse("/", 303)
         response.delete_cookie(challenge, secure=secure)
         response.set_cookie(cookie, token, max_age=SESSION_SECONDS, secure=secure, httponly=True, samesite="lax")
@@ -126,7 +146,8 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
 
     @app.post("/logout")
     async def logout(request: Request):
-        sessions.pop(request.cookies.get(cookie, ""), None)
+        with sessions:
+            revoke(request)
         response = RedirectResponse("/login", 303)
         response.delete_cookie(cookie, secure=secure)
         return response
@@ -135,13 +156,17 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
         if scope["type"] != "http":
             return await send({"type": "websocket.close"})
         request = Request(scope)
-        sid, until = sessions.get(request.cookies.get(cookie, ""), ("", 0))
-        if until <= time.monotonic():
+        row = None
+        if cookie in request.cookies:
+            row = sessions.execute("SELECT steam_id FROM hosted_sessions WHERE token_hash=? AND expires_at>?",
+                                   (session_hash(request), time.time())).fetchone()
+        if not row or row[0] not in allowed:
             if request.headers.get("hx-request"):
                 response = Response(status_code=401, headers={"HX-Redirect": "/login"})
             else:
                 response = RedirectResponse("/login", 303)
             return await response(scope, receive, send)
+        sid = row[0]
         if sid not in libraries:
             # Never inherit a local user's saved service keys or selected friend.
             config = replace(cfg, steam_id=sid, steam_api_key=key)

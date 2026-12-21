@@ -130,3 +130,33 @@ def test_import_without_machine_uses_server_key(client, monkeypatch):
     assert client.post("/import", headers=ORIGIN).status_code == 303
     assert calls == [("private-key", FRIEND, None)]
     assert client.get("/").headers["location"] == "/backlog"
+
+
+def test_login_survives_restart_and_allowlist_is_enforced(tmp_path, monkeypatch):
+    async def verified(fields):
+        return fields["openid.sig"] == "valid"
+
+    monkeypatch.setattr(steam_login, "check_authentication", verified)
+    path = tmp_path / "restart.db"
+    cfg = replace(CFG, steam_api_key="test-key")
+    with closing(db.connect(path)) as conn:
+        db.save(conn, Game("My saved game"))
+    cfg = replace(cfg, steam_id=OWNER)
+    with TestClient(create_server(path, cfg, SITE, {OWNER, FRIEND}, "Казахстан"),
+                    base_url=SITE, follow_redirects=False) as first:
+        assert first.get(assertion(first)).status_code == 303
+        cookie = {"Cookie": "__Host-backlog=" + first.cookies["__Host-backlog"]}
+        assert first.get("/backlog").status_code == 200
+
+    with TestClient(create_server(path, cfg, SITE, {FRIEND}, "Казахстан"),
+                    base_url=SITE, follow_redirects=False) as restricted:
+        assert restricted.get("/backlog", headers=cookie).headers["location"] == "/login"
+
+    with TestClient(create_server(path, cfg, SITE, {OWNER}, "Казахстан"),
+                    base_url=SITE, follow_redirects=False) as restarted:
+        assert "My saved game" in restarted.get("/backlog", headers=cookie).text
+        assert restarted.post("/logout", headers=cookie | ORIGIN).status_code == 303
+
+    with TestClient(create_server(path, cfg, SITE, {OWNER}, "Казахстан"),
+                    base_url=SITE, follow_redirects=False) as restarted:
+        assert restarted.get("/backlog", headers=cookie).headers["location"] == "/login"

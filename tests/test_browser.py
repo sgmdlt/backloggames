@@ -86,14 +86,24 @@ def test_offline_ui_preserves_view_during_sync(tmp_path, browser):
             page.get_by_role("button", name="Фильтр").click()
 
             page.locator("#g1 th").click()
-            expect(page.locator("#panel [data-game]")).to_be_visible()
+            card = page.locator("#panel [data-game]")
+            expect(card).to_be_visible()
+            card.get_by_role("heading", name="Existing game").click()
+            expect(card).to_be_visible()
+            page.locator("#g2 th").click()
+            expect(card).to_have_attribute("data-game", "2")
             search = page.get_by_role("textbox", name="Найти игру")
+            search.click()
+            expect(card).to_have_count(0)
+            expect(page.locator("#table tr[data-current]")).to_have_count(0)
             search.fill("existing")
             page.get_by_role("button", name="Sync", exact=True).click()
             expect(page.get_by_text("Синхронизация…", exact=False)).to_be_visible()
             new = page.locator('tr[data-title="new game"]')
             expect(new).to_have_count(1, timeout=10000)
             expect(new).to_be_hidden()
+            page.locator("#g1 th").click()
+            expect(card).to_have_attribute("data-game", "1")
             expect(page.locator("#g1")).to_have_attribute("data-current", "1")
             with page.expect_response(lambda r: r.url.endswith("/games/1") and r.request.method == "PATCH"):
                 page.locator("#g1 select[name=hype]").select_option("High")
@@ -111,7 +121,9 @@ def test_offline_ui_preserves_view_during_sync(tmp_path, browser):
             search.fill("")
             expect(new).to_be_visible()
             expect(page.locator("#g1 select[name=hype]")).to_have_value("High")
-            expect(page.locator("#panel [data-game]")).to_be_visible()
+            expect(card).to_be_visible()
+            search.click()
+            expect(card).to_have_count(0)
 
             page.evaluate("""() => {
                 const table = document.getElementById('table');
