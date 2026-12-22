@@ -1,6 +1,5 @@
-"""Invite-only server. One worker owns the per-account sync jobs."""
+"""Steam-authenticated server. One worker owns the per-account sync jobs."""
 from hashlib import sha256
-import re
 import sqlite3
 import secrets
 import time
@@ -24,15 +23,13 @@ SESSION_SECONDS = 7 * 86400
 LOGIN_SECONDS = 600
 
 
-def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], country: str) -> FastAPI:
+def create_server(path: Path, cfg: Config, origin: str, country: str) -> FastAPI:
     origin = origin.rstrip("/")
     url = urlsplit(origin)
     secure = url.scheme == "https"
     if (not url.hostname or url.username is not None or url.path or url.query or url.fragment
             or not (secure or (url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1"}))):
         raise ValueError("BACKLOG_URL должен быть HTTPS-адресом сайта без пути")
-    if not allowed or not all(re.fullmatch("[0-9]{17}", sid) for sid in allowed):
-        raise ValueError("Укажите разрешённые Steam ID через запятую в BACKLOG_STEAM_IDS")
     if not country.strip():
         raise ValueError("Укажите страну хранения данных в BACKLOG_DATA_COUNTRY")
     with closing(db.connect(path)) as owner:
@@ -130,8 +127,6 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
             return login_page(request, "Steam не ответил. Попробуйте ещё раз.", 502)
         if not sid:
             return login_page(request, "Steam не подтвердил вход.", 401)
-        if sid not in allowed:
-            return login_page(request, "Этот аккаунт отсутствует в списке приглашённых.", 403)
         token = secrets.token_urlsafe(32)
         now = time.time()
         with sessions:
@@ -160,7 +155,7 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
         if cookie in request.cookies:
             row = sessions.execute("SELECT steam_id FROM hosted_sessions WHERE token_hash=? AND expires_at>?",
                                    (session_hash(request), time.time())).fetchone()
-        if not row or row[0] not in allowed:
+        if not row:
             if request.headers.get("hx-request"):
                 response = Response(status_code=401, headers={"HX-Redirect": "/login"})
             else:
@@ -170,7 +165,10 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
         if sid not in libraries:
             # Never inherit a local user's saved service keys or selected friend.
             config = replace(cfg, steam_id=sid, steam_api_key=key)
-            library = create_app(path, config, account=ME if sid == owner_id else sid)
+            is_owner = sid == owner_id
+            if not is_owner:
+                config = replace(config, gemini_api_key=None, anthropic_api_key=None, opencritic_api_key=None)
+            library = create_app(path, config, account=ME if is_owner else sid)
             await stack.enter_async_context(library.router.lifespan_context(library))
             libraries[sid] = library
         await libraries[sid](scope, receive, send)
@@ -181,13 +179,12 @@ def create_server(path: Path, cfg: Config, origin: str, allowed: set[str], count
 
 def run() -> None:
     env = read_env()
-    allowed = {sid.strip() for sid in env.get("BACKLOG_STEAM_IDS", "").split(",") if sid.strip()}
     directory = Path(env.get("BACKLOG_DATA_DIR") or ".")
     directory.mkdir(parents=True, exist_ok=True)
     cfg = load_config()
     if env.get("BACKLOG_SHARE_PAID_KEYS") != "1":
         cfg = replace(cfg, gemini_api_key=None, anthropic_api_key=None, opencritic_api_key=None)
     app = create_server(directory / "backlog.db", cfg, env.get("BACKLOG_URL", ""),
-                        allowed, env.get("BACKLOG_DATA_COUNTRY", ""))
+                        env.get("BACKLOG_DATA_COUNTRY", ""))
     uvicorn.run(app, host=env.get("BACKLOG_HOST") or "127.0.0.1", port=int(env.get("PORT") or 8000),
                 access_log=False)

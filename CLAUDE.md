@@ -14,7 +14,7 @@ uv run pytest         # tests (real SQLite, saved HTTP fixtures, stub sources)
 uvx pyright --pythonpath .venv/bin/python backlog   # typecheck
 ```
 
-Keys and the machine are entered at `/settings` and stored in SQLite; `.env` (see `.env.example`) is the fallback for keys. Emulator requirements are in `config.toml`. The optional `uv run backlog-server` mode uses Steam OpenID and an explicit Steam ID allowlist. Keep personal data and secrets out of the repo.
+Keys and the machine are entered at `/settings` and stored in SQLite; `.env` (see `.env.example`) is the fallback for keys. Emulator requirements are in `config.toml`. The optional `uv run backlog-server` mode uses Steam OpenID and separate per-account libraries. Keep personal data and secrets out of the repo.
 
 ## Architecture
 

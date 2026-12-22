@@ -2,7 +2,7 @@
 set -eu
 id=$(docker run -d --network none --mount type=volume,destination=/data \
     -e BACKLOG_URL=https://backlog.test -e BACKLOG_DATA_COUNTRY=Test \
-    -e BACKLOG_STEAM_IDS=76561198000000001 -e STEAM_API_KEY=offline -e PORT=8081 "$1")
+    -e STEAM_API_KEY=offline -e PORT=8081 "$1")
 trap 'docker rm -fv "$id" >/dev/null' EXIT
 docker exec -i "$id" python - <<'PY' || { docker logs "$id"; exit 1; }
 from http.client import HTTPConnection

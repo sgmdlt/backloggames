@@ -31,7 +31,9 @@ def client(tmp_path, monkeypatch):
         db.save(conn, Game("Owners game"))
     with closing(db.connect(path, FRIEND)) as conn:
         db.save(conn, Game("Friends game"))
-    app = create_server(path, CFG, SITE, {OWNER, FRIEND}, "Казахстан")
+    cfg = replace(CFG, gemini_api_key="private-gemini", anthropic_api_key="private-claude",
+                  opencritic_api_key="private-opencritic")
+    app = create_server(path, cfg, SITE, "Казахстан")
     with TestClient(app, base_url=SITE, follow_redirects=False) as client:
         yield client
 
@@ -72,9 +74,14 @@ def test_invalid_openid_response(client, changes):
     assert client.get("/settings").status_code == 303
 
 
-def test_no_access_for_uninvited_user(client):
-    assert client.get(assertion(client, "76561198000000003")).status_code == 403
-    assert client.get("/backlog").status_code == 303
+def test_first_login_creates_an_empty_private_library(client):
+    newcomer = "76561198000000003"
+    assert client.get(assertion(client, newcomer)).status_code == 303
+    assert client.get("/").headers["location"] == "/settings"
+    page = client.get("/backlog")
+    assert page.status_code == 200
+    assert "Owners game" not in page.text and "Friends game" not in page.text
+    assert client.get("/games/1/panel").status_code == 404
 
 
 def test_two_sessions_are_independent(client, monkeypatch):
@@ -103,18 +110,18 @@ def test_two_sessions_are_independent(client, monkeypatch):
     data = MACHINE | {"steam_id": OWNER, "steam_api_key": "replacement"}
     assert client.post("/settings", data=data, headers=ORIGIN).status_code == 303
     assert [(c.steam_id, c.steam_api_key) for c in configs] == [(FRIEND, "private-key")]
+    assert all(getattr(configs[0], name) is None
+               for name in ("gemini_api_key", "anthropic_api_key", "opencritic_api_key"))
     friend = client.get("/backlog").text
     assert "Friends game" in friend and "Owners game" not in friend
     owner = client.get("/backlog", headers={"Cookie": "__Host-backlog=" + owner_token}).text
     assert "Owners game" in owner and "Friends game" not in owner
 
 
-def test_server_requires_allowlist_and_secure_origin(tmp_path):
+def test_server_requires_secure_origin(tmp_path):
     cfg = replace(CFG, steam_api_key="key")
-    with pytest.raises(ValueError, match="BACKLOG_STEAM_IDS"):
-        create_server(tmp_path / "test.db", cfg, SITE, set(), "Казахстан")
     with pytest.raises(ValueError, match="BACKLOG_URL"):
-        create_server(tmp_path / "test.db", cfg, "http://external.test", {OWNER}, "Казахстан")
+        create_server(tmp_path / "test.db", cfg, "http://external.test", "Казахстан")
 
 
 def test_import_without_machine_uses_server_key(client, monkeypatch):
@@ -132,7 +139,7 @@ def test_import_without_machine_uses_server_key(client, monkeypatch):
     assert client.get("/").headers["location"] == "/backlog"
 
 
-def test_login_survives_restart_and_allowlist_is_enforced(tmp_path, monkeypatch):
+def test_login_and_logout_survive_restart(tmp_path, monkeypatch):
     async def verified(fields):
         return fields["openid.sig"] == "valid"
 
@@ -142,21 +149,17 @@ def test_login_survives_restart_and_allowlist_is_enforced(tmp_path, monkeypatch)
     with closing(db.connect(path)) as conn:
         db.save(conn, Game("My saved game"))
     cfg = replace(cfg, steam_id=OWNER)
-    with TestClient(create_server(path, cfg, SITE, {OWNER, FRIEND}, "Казахстан"),
+    with TestClient(create_server(path, cfg, SITE, "Казахстан"),
                     base_url=SITE, follow_redirects=False) as first:
         assert first.get(assertion(first)).status_code == 303
         cookie = {"Cookie": "__Host-backlog=" + first.cookies["__Host-backlog"]}
         assert first.get("/backlog").status_code == 200
 
-    with TestClient(create_server(path, cfg, SITE, {FRIEND}, "Казахстан"),
-                    base_url=SITE, follow_redirects=False) as restricted:
-        assert restricted.get("/backlog", headers=cookie).headers["location"] == "/login"
-
-    with TestClient(create_server(path, cfg, SITE, {OWNER}, "Казахстан"),
+    with TestClient(create_server(path, cfg, SITE, "Казахстан"),
                     base_url=SITE, follow_redirects=False) as restarted:
         assert "My saved game" in restarted.get("/backlog", headers=cookie).text
         assert restarted.post("/logout", headers=cookie | ORIGIN).status_code == 303
 
-    with TestClient(create_server(path, cfg, SITE, {OWNER}, "Казахстан"),
+    with TestClient(create_server(path, cfg, SITE, "Казахстан"),
                     base_url=SITE, follow_redirects=False) as restarted:
         assert restarted.get("/backlog", headers=cookie).headers["location"] == "/login"
