@@ -180,6 +180,7 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
     async def oc(title: str):
         return await opencritic.search(title, cfg.opencritic_api_key or "")
 
+    ui_gate = _gate(HLTB_DELAY_S, key="hltb-ui")
     hltb_gate, mc_gate, oc_gate = _gate(HLTB_DELAY_S, key="hltb"), _gate(key="mc"), _gate(key="oc")
     mc_find, mc_cover = _throttled(metacritic.find_page, gate=mc_gate), _throttled(metacritic.fetch_cover, gate=mc_gate)
 
@@ -235,8 +236,9 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
         gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices, meta=steam.fetch_meta,
         cover=steam.fetch_cover, fallback_cover=fallback_cover,
         hltb_page=_throttled(hltb.fetch_page, gate=hltb_gate),
-        hltb_candidates=_throttled(hltb_client.candidates, gate=hltb_gate),
-        hltb_steam_appid=_throttled(hltb.fetch_steam_appid, gate=hltb_gate),
+        # The add-game dialog has its own gate so a person never waits behind a sync's queue.
+        hltb_candidates=_throttled(hltb_client.candidates, gate=ui_gate),
+        hltb_steam_appid=_throttled(hltb.fetch_steam_appid, gate=ui_gate),
         metacritic_page=_throttled(metacritic.fetch_page, gate=mc_gate),
     )
 

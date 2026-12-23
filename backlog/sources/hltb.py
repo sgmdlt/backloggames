@@ -10,8 +10,8 @@ from backlog.sources import Candidate, record_request, require_success, Match, p
 BASE = "https://howlongtobeat.com"
 EMULATION = wreq.Emulation.Chrome147
 HEADERS = {"Referer": f"{BASE}/", "Origin": BASE}
-VERIFY_HITS = 3
-CANDIDATES = 10  # search hits offered when adding a game  # search hits checked against the Steam appid on their game pages
+VERIFY_HITS = 3  # search hits checked against the Steam appid on their game pages
+CANDIDATES = 10  # search hits offered when adding a game
 _STEAM_ID = re.compile(r'"profile_steam":(\d+)')
 
 

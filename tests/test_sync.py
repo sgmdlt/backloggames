@@ -678,3 +678,17 @@ async def test_games_to_play_are_enriched_first(conn, monkeypatch):
     src.hltb = hltb
     await sync.sync_all(conn, src, EMULATORS, sync.Progress())
     assert seen[0] == "backlog"
+
+
+async def test_add_game_search_does_not_queue_behind_sync_hltb(monkeypatch):
+    from backlog.config import Config
+    from backlog.sources import hltb
+    async def search(self, title, appid=None): return None
+    async def candidates(self, title): return []
+    monkeypatch.setattr(hltb.HltbClient, "search", search)
+    monkeypatch.setattr(hltb.HltbClient, "candidates", candidates)
+    src = sync.real_sources(Config(None, None, None, None, {}), None)
+    queued = [asyncio.create_task(src.hltb(f"Game {i}", None)) for i in range(4)]   # ~4.5 s of spacing
+    await asyncio.sleep(0)
+    await asyncio.wait_for(src.hltb_candidates("Batman"), 1)
+    for t in queued: t.cancel()

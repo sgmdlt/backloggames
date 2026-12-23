@@ -584,3 +584,34 @@ def test_add_same_hltb_page_and_platform_opens_existing(setup):
 def test_cover_pick_only_known_hosts(setup):
     client, _ = setup
     assert client.get("/covers/pick", params={"u": "http://169.254.169.254/x"}).status_code == 404
+
+
+def test_add_with_appid_does_not_set_catalog_title(tmp_path):
+    async def steam(url): return 200260
+    client, conn = search_app(tmp_path, steam=steam)
+    with client:
+        client.post("/games", data={"title": "Spam", "f_list": "backlog", "platform": "PC", "hltb_url": GOTY_PAGE})
+        client.post("/games", data={"title": "Spam", "f_list": "backlog", "steam_appid": "1245620"})
+    assert db.by_appid(conn, 200260).title == "200260" and db.by_appid(conn, 1245620).title == "1245620"
+
+
+def test_add_with_appid_matches_manual_game_by_title(setup):
+    client, conn = setup
+    old = db.save(conn, Game("Hades"))
+    r = client.post("/games", data={"title": "Hades", "f_list": "backlog", "platform": "PC", "steam_appid": "1145360"})
+    assert f'data-game="{old.id}"' in r.text and len(db.all_games(conn)) == 1
+
+
+@pytest.mark.parametrize("url", [
+    "https://howlongtobeat.com/games/../api/search/site",
+    "https://howlongtobeat.com/games/x.jpg?n=1",
+    "https://images.igdb.com/igdb/image/upload/t_thumb/../../x",
+])
+def test_cover_pick_rejects_odd_paths_on_known_hosts(tmp_path, url):
+    fetched = []
+    async def cover(u): fetched.append(u); return b"x"
+    path = tmp_path / "c.db"
+    db.connect(path)
+    with TestClient(create_app(path, CFG, _replace(Stub().sources(), cover=cover))) as client:
+        assert client.get("/covers/pick", params={"u": url}).status_code == 404
+    assert fetched == []

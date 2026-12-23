@@ -66,7 +66,9 @@ FindFriend = Callable[[str, str | None], Awaitable[steam.Profile | str]]
 ME = "me"
 
 
-PICKED_COVERS = ("https://images.igdb.com/", "https://howlongtobeat.com/games/")
+# Covers of search matches: one image file on HLTB or IGDB, nothing else is fetched for a form.
+PICKED_COVER = re.compile(r"https://(?:howlongtobeat\.com/games/[\w-][\w.-]*"
+                          r"|images\.igdb\.com/igdb/image/upload/t_\w+/\w+\.(?:jpg|png))")
 
 
 def find_in_library(games: list[Game], title: str, platform: str, steam_appid: int | None,
@@ -349,7 +351,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @app.get("/covers/pick")
     async def picked_cover(u: str = ""):
         """Cover of a search match, fetched by the server: HLTB refuses browsers on other sites."""
-        downloaded = await covers.get(u, "original", src().cover) if u.startswith(PICKED_COVERS) else None
+        downloaded = await covers.get(u, "original", src().cover) if PICKED_COVER.fullmatch(u) else None
         if downloaded is None:
             return Response(status_code=404)
         return FileResponse(downloaded, media_type=await asyncio.to_thread(original_media_type, downloaded),
@@ -515,7 +517,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             return panel(request, existing)
         # The shared catalog takes a Steam game's name from Steam, never from a form.
         g = db.save(conn, Game(str(appid) if appid else title.strip(), list=f_list, platform=platform, steam_appid=appid,  # type: ignore[arg-type]
-                               hltb_url=link, cover_url=cover_url if cover_url.startswith(PICKED_COVERS) else None))
+                               hltb_url=link, cover_url=cover_url if PICKED_COVER.fullmatch(cover_url) else None))
         return panel(request, g, recalc=True, autorefresh=True)
 
     @app.post("/games/{game_id}/to-backlog", response_class=HTMLResponse)
