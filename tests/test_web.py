@@ -489,57 +489,98 @@ CITY = [Candidate("Batman: Arkham City", 2011, "PC", 57400, None, None),
         Candidate("Batman: Arkham City", 2011, "PS3", None, None, None)]
 
 
-def search_app(tmp_path, search):
+def search_app(tmp_path, igdb=None, hltb=None, steam=None):
+    tmp_path.mkdir(exist_ok=True)
     path = tmp_path / "s.db"
     conn = db.connect(path)
-    return TestClient(create_app(path, CFG, _replace(Stub().sources(), igdb_search=search))), conn
+    sources = _replace(Stub().sources(), igdb_search=igdb, hltb_candidates=hltb, hltb_steam_appid=steam)
+    return TestClient(create_app(path, CFG, sources)), conn
 
 
 def test_search_lists_rows_and_marks_owned(tmp_path):
     async def search(q): return CITY
-    client, conn = search_app(tmp_path, search)
+    client, conn = search_app(tmp_path, hltb=search)
     with client:
-        db.save(conn, Game("Batman: Arkham City", steam_appid=57400))
+        db.save(conn, Game("Batman: Arkham City", platform="PS3"))
         html = client.get("/games/search", params={"q": "batman"}).text
     assert 'data-state="hits"' in html and html.count('class="add-row') == 2
     assert html.count("уже в библиотеке") == 1
 
 
-def test_search_short_query_does_not_call_igdb(tmp_path):
+def test_search_short_query_does_not_call_search(tmp_path):
     calls = []
     async def search(q): calls.append(q); return CITY
-    client, _ = search_app(tmp_path, search)
+    client, _ = search_app(tmp_path, hltb=search)
     with client:
         html = client.get("/games/search", params={"q": " ™ "}).text
     assert 'data-state="short"' in html and calls == []
 
 
-def test_search_without_keys_and_on_error(setup, tmp_path):
-    client, _ = setup
-    assert 'data-state="nokeys"' in client.get("/games/search", params={"q": "batman"}).text
-    async def search(q): raise RuntimeError("429")
-    failing, _ = search_app(tmp_path, search)
-    with failing:
-        html = failing.get("/games/search", params={"q": "batman"}).text
-    assert 'data-state="error"' in html and "Поиск IGDB не ответил" in html
+def test_search_uses_hltb_and_falls_back_to_igdb(tmp_path):
+    async def boom(q): raise RuntimeError("403")
+    async def igdb(q): return CITY
+    client, _ = search_app(tmp_path / "a", igdb=igdb, hltb=boom)
+    with client:
+        assert client.get("/games/search", params={"q": "batman"}).text.count('class="add-row') == 2
+    client, _ = search_app(tmp_path / "b", hltb=boom)
+    with client:
+        html = client.get("/games/search", params={"q": "batman"}).text
+    assert 'data-state="error"' in html and "Поиск не ответил" in html
 
 
 def test_search_nothing_found(tmp_path):
     async def search(q): return []
-    client, _ = search_app(tmp_path, search)
+    client, _ = search_app(tmp_path, hltb=search)
     with client:
         html = client.get("/games/search", params={"q": "zzzz"}).text
-    assert 'data-state="empty"' in html and "В IGDB ничего не нашлось по «zzzz»" in html
+    assert 'data-state="empty"' in html and "Ничего не нашлось по «zzzz»" in html
 
 
-def test_add_with_appid_does_not_set_catalog_title(setup):
+GOTY_PAGE = "https://howlongtobeat.com/game/11963"
+
+
+def test_add_saves_hltb_page_and_pc_steam_appid(tmp_path):
+    async def steam(url): return 200260 if url == GOTY_PAGE else None
+    client, conn = search_app(tmp_path, steam=steam)
+    with client:
+        client.post("/games", data={"title": "Batman: Arkham City GOTY", "f_list": "backlog", "platform": "PC",
+                                    "hltb_url": GOTY_PAGE,
+                                    "cover_url": "https://howlongtobeat.com/games/11963_Batman_Arkham_City_GOTY.jpg"})
+    g = db.by_appid(conn, 200260)
+    assert g and g.hltb_url == GOTY_PAGE and g.cover_url.endswith("GOTY.jpg")
+
+
+def test_add_survives_steam_lookup_failure(tmp_path):
+    async def steam(url): raise RuntimeError("timeout")
+    client, conn = search_app(tmp_path, steam=steam)
+    with client:
+        r = client.post("/games", data={"title": "Hades", "f_list": "backlog", "platform": "PC", "hltb_url": GOTY_PAGE})
+    g, = db.all_games(conn)
+    assert r.status_code == 200 and (g.title, g.steam_appid, g.hltb_url) == ("Hades", None, GOTY_PAGE)
+
+
+def test_add_does_not_look_up_steam_for_console_rows(tmp_path):
+    calls = []
+    async def steam(url): calls.append(url); return 200260
+    client, conn = search_app(tmp_path, steam=steam)
+    with client:
+        client.post("/games", data={"title": "Batman", "f_list": "backlog", "platform": "PS3", "hltb_url": GOTY_PAGE})
+    assert calls == [] and db.all_games(conn)[0].steam_appid is None
+
+
+def test_add_rejects_foreign_hltb_url(setup):
     client, conn = setup
-    client.post("/games", data={"title": "Spam", "f_list": "backlog", "steam_appid": "1245620"})
-    assert db.by_appid(conn, 1245620).title == "1245620"     # Steam metadata fills the real name
+    client.post("/games", data={"title": "X", "f_list": "backlog", "hltb_url": "https://evil.example/game/1"})
+    assert next(g for g in db.all_games(conn) if g.title == "X").hltb_url is None
 
 
-def test_add_with_appid_matches_manual_game_by_title(setup):
+def test_add_same_hltb_page_and_platform_opens_existing(setup):
     client, conn = setup
-    old = db.save(conn, Game("Hades"))
-    r = client.post("/games", data={"title": "Hades", "f_list": "backlog", "platform": "PC", "steam_appid": "1145360"})
+    old = db.save(conn, Game("Renamed by hand", platform="PS3", hltb_url=GOTY_PAGE))
+    r = client.post("/games", data={"title": "Batman", "f_list": "backlog", "platform": "PS3", "hltb_url": GOTY_PAGE})
     assert f'data-game="{old.id}"' in r.text and len(db.all_games(conn)) == 1
+
+
+def test_cover_pick_only_known_hosts(setup):
+    client, _ = setup
+    assert client.get("/covers/pick", params={"u": "http://169.254.169.254/x"}).status_code == 404

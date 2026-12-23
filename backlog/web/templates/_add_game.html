@@ -18,7 +18,7 @@
   </details>
   <form id="add-pick" class="add-form flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4"
         hx-post="/games" hx-target="#panel" hx-include="#filters">
-    {% for f in ["title", "platform", "steam_appid", "cover_url"] %}<input type="hidden" name="{{ f }}">{% endfor %}
+    {% for f in ["title", "platform", "steam_appid", "cover_url", "hltb_url"] %}<input type="hidden" name="{{ f }}">{% endfor %}
     <span id="add-hint" class="truncate text-sm text-gray-500">Выберите строку</span>
     <button id="add-confirm" class="btn-primary shrink-0 disabled:cursor-default disabled:opacity-50" disabled>Это моя игра</button>
   </form>
@@ -43,6 +43,7 @@
       pick.elements.platform.value = row.dataset.platform;
       pick.elements.steam_appid.value = row.dataset.appid;
       pick.elements.cover_url.value = row.dataset.cover;
+      pick.elements.hltb_url.value = row.dataset.hltb;
     }
 
     window.openAddGame = () => {
@@ -58,7 +59,7 @@
       select(null);
       const state = results.firstElementChild?.dataset.state;
       asis.querySelector("[name=title]").value = input.value.trim();
-      asis.open = ["nokeys", "error", "empty"].includes(state);
+      asis.open = ["error", "empty"].includes(state);
     });
     dialog.addEventListener("htmx:afterRequest", e => {
       if (e.detail.elt.classList.contains("add-form") && e.detail.successful) dialog.close();

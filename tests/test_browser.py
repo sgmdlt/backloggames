@@ -265,11 +265,11 @@ def test_add_dialog_picks_match_and_refreshes(tmp_path, browser):
     sources = stub.sources()
     sources.hardware = None
 
-    async def igdb_search(q):
+    async def candidates(q):
         return [Candidate("Batman: Arkham City", 2011, "PC", 57400, None, None),
                 Candidate("Batman: Arkham City", 2011, "PS3", None, None, None)]
 
-    sources.igdb_search = igdb_search
+    sources.hltb_candidates = candidates
     app = create_app(path, Config(None, None, None, None, {"PS3": {"name": "RPCS3", "requirements": "8 GB"}}), sources)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -325,10 +325,10 @@ def test_late_refresh_does_not_replace_another_games_panel(tmp_path, browser):
             await asyncio.sleep(.02)
         return Match(title, 4)
 
-    async def igdb_search(q):
+    async def candidates(q):
         return [Candidate("Slow game", 2020, "PS3", None, None, None)]
 
-    sources.hltb, sources.igdb_search = hltb, igdb_search
+    sources.hltb, sources.hltb_candidates = hltb, candidates
     app = create_app(path, Config(None, None, None, None, {"PS3": {"name": "RPCS3", "requirements": "8 GB"}}), sources)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

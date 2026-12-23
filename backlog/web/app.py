@@ -21,7 +21,7 @@ from backlog.catalog import Catalog, Kind, load_catalog, memory_suffix, name_wit
 from backlog.compatibility import evaluate
 from backlog.config import Config, load_config, with_saved
 from backlog.models import Game, ListName, clean_title
-from backlog.sources import error_text, igdb, machine, steam
+from backlog.sources import error_text, hltb, igdb, machine, steam
 from backlog.web.covers import THUMBNAIL, CoverCache, cover_key, original_media_type
 from backlog.web.marking import MARKING_FIELDS, MarkingEdit, apply_marking
 from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, availability, missing, sort_by_priority
@@ -66,15 +66,16 @@ FindFriend = Callable[[str, str | None], Awaitable[steam.Profile | str]]
 ME = "me"
 
 
-IGDB_IMAGES = "https://images.igdb.com/"
+PICKED_COVERS = ("https://images.igdb.com/", "https://howlongtobeat.com/games/")
 
 
-def find_in_library(games: list[Game], title: str, platform: str, steam_appid: int | None) -> Game | None:
+def find_in_library(games: list[Game], title: str, platform: str, steam_appid: int | None,
+                    hltb_url: str | None = None) -> Game | None:
     if steam_appid is not None and (same := next((g for g in games if g.steam_appid == steam_appid), None)):
         return same
     key = clean_title(title).casefold()
     return next((g for g in games if g.steam_appid is None and g.platform == platform
-                 and clean_title(g.title).casefold() == key), None)
+                 and (clean_title(g.title).casefold() == key or (hltb_url and g.hltb_url == hltb_url))), None)
 
 
 def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
@@ -345,6 +346,15 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             db.delete_friend(mine, steam_id)
         return RedirectResponse("/settings", status_code=303)
 
+    @app.get("/covers/pick")
+    async def picked_cover(u: str = ""):
+        """Cover of a search match, fetched by the server: HLTB refuses browsers on other sites."""
+        downloaded = await covers.get(u, "original", src().cover) if u.startswith(PICKED_COVERS) else None
+        if downloaded is None:
+            return Response(status_code=404)
+        return FileResponse(downloaded, media_type=await asyncio.to_thread(original_media_type, downloaded),
+                            headers={"Cache-Control": "public, max-age=604800"})
+
     @app.get("/covers/{game_id}")
     async def legacy_cover(game_id: int):
         g = db.get(conn, game_id)
@@ -406,20 +416,27 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
 
     @app.get("/games/search", response_class=HTMLResponse)
     async def search_games(request: Request, q: str = ""):
-        rows, query, search = [], clean_title(q).strip(), src().igdb_search
+        rows, query = [], clean_title(q).strip()
         if len(query) < 2:
             state = "short"
-        elif search is None:
-            state = "nokeys"
         else:
-            try:
-                found = await search(query)
-                games = db.all_games(conn)
-                rows = [(c, find_in_library(games, c.title, c.platform, c.steam_appid) is not None) for c in found]
-                state = "hits" if rows else "empty"
-            except Exception as e:
-                log.warning("IGDB search failed: %s", error_text(e))
+            found = None
+            # HLTB needs no key and links the exact page; IGDB covers for it when keys exist.
+            for search in (src().hltb_candidates, src().igdb_search):
+                if search is None:
+                    continue
+                try:
+                    found = await search(query)
+                    break
+                except Exception as e:
+                    log.warning("add-game search failed: %s", error_text(e))
+            if found is None:
                 state = "error"
+            else:
+                games = db.all_games(conn)
+                rows = [(c, find_in_library(games, c.title, c.platform, c.steam_appid, c.hltb_url) is not None)
+                        for c in found]
+                state = "hits" if rows else "empty"
         return TEMPLATES.TemplateResponse(request, "_add_results.html", {
             "state": state, "q": query, "rows": rows, "known": ["PC", *cfg.emulators]})
 
@@ -489,13 +506,16 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
     @app.post("/games", response_class=HTMLResponse)
     async def add_game(request: Request, title: Annotated[str, Form()], f_list: Annotated[str, Form()],
                        platform: Annotated[str, Form()] = "PC", steam_appid: Annotated[str, Form()] = "",
-                       cover_url: Annotated[str, Form()] = ""):
+                       cover_url: Annotated[str, Form()] = "", hltb_url: Annotated[str, Form()] = ""):
         appid = int(steam_appid) if steam_appid.isdigit() and int(steam_appid) > 0 else None
-        if existing := find_in_library(db.all_games(conn), title, platform, appid):
+        link = hltb.page_url(hltb_url) if hltb_url else None
+        if appid is None and link and platform == "PC" and (lookup := src().hltb_steam_appid):
+            appid = await sync.safe(lookup, link)
+        if existing := find_in_library(db.all_games(conn), title, platform, appid, link):
             return panel(request, existing)
         # The shared catalog takes a Steam game's name from Steam, never from a form.
         g = db.save(conn, Game(str(appid) if appid else title.strip(), list=f_list, platform=platform, steam_appid=appid,  # type: ignore[arg-type]
-                               cover_url=cover_url if cover_url.startswith(IGDB_IMAGES) else None))
+                               hltb_url=link, cover_url=cover_url if cover_url.startswith(PICKED_COVERS) else None))
         return panel(request, g, recalc=True, autorefresh=True)
 
     @app.post("/games/{game_id}/to-backlog", response_class=HTMLResponse)
