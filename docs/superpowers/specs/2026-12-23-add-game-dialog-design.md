@@ -81,3 +81,17 @@
 - Разметка и HTMX-атрибуты окна, при условии что поведение совпадает с прототипом.
 - Обработка гонок при быстром вводе (отмена устаревших запросов HTMX `hx-sync`).
 - Точный набор `game_type` (исключать ли DLC/бандлы) — по результату живой проверки на ключе; по умолчанию не фильтровать.
+
+## Дополнение: поиск через HLTB (23.12.2026)
+
+**Почему.** Пользователь не может получить ключи IGDB: Twitch требует 2FA через телефон и не принимает его номер. Альтернативы без телефона (`docs/research/2026-12-23-game-title-matching.md`, раздел «Без ключей Twitch») — только поиск HLTB, он уже подключён и работает без ключа. Решение пользователя: окно ищет через HLTB, код IGDB остаётся.
+
+**Подходы.** (1) HLTB всегда, IGDB — запасной, если HLTB упал и ключи есть (выбрано, решение исполнителя дизайна: у оставленного IGDB есть роль, а хрупкость HLTB закрыта). (2) IGDB при наличии ключей, иначе HLTB — теряется точная ссылка HLTB у выбранной игры. (3) HLTB всегда, IGDB не вызывается — мёртвый код.
+
+**Дизайн.**
+- `hltb.parse_candidates(data) -> list[Candidate]` по ответу `/api/search/site`: только `game_type == "game"` (без `dlc`, `hack`); год — `release_world`; платформы — `profile_platform`, разбитая по `", "`, одна строка на платформу; обложка — `https://howlongtobeat.com/games/<game_image>`; у `Candidate` новое поле `hltb_url = https://howlongtobeat.com/game/<game_id>` (у IGDB-кандидатов `None`); `steam_appid` пусто.
+- Имена платформ HLTB приводятся к коротким, как у IGDB и ключей `config.toml`: PlayStation 3 → PS3, PlayStation 2 → PS2, PlayStation 4 → PS4, PlayStation 5 → PS5, PlayStation → PS1, Nintendo Switch → Switch, Nintendo 3DS → 3DS, Nintendo DS → NDS, Super Nintendo → SNES, Xbox 360 → X360, Xbox One → XONE, Mac/Linux → PC. Остальные — как есть.
+- `HltbClient.candidates(title)`: тот же токен и повтор без суффикса издания (`base_title`), размер выдачи 10, через общий троттлинг HLTB. В `Sources` поле `hltb_candidates`; маршрут `/games/search` зовёт его, при исключении — `igdb_search`, если он есть, иначе состояние `error`.
+- `POST /games` принимает `hltb_url` (через `hltb.page_url`, иначе отбрасывается) и сохраняет его в `g.hltb_url`: часы потом берутся только с этой страницы (существующее правило ссылок). Для строки PC сервер одним запросом берёт `profile_steam` со страницы HLTB (`Sources.hltb_steam_appid(url)`); ошибка — игра сохраняется без AppID.
+- Обложки HLTB отдаются только клиенту с эмуляцией Chrome (без неё — HTML-проверка вместо картинки). `steam.fetch_cover` получает эмуляцию Chrome; превью в окне идут через новый `GET /covers/pick?u=` (только префиксы `https://howlongtobeat.com/games/` и `https://images.igdb.com/`), который кэширует оригинал в `CoverCache`. Префикс HLTB добавляется в разрешённые `cover_url` в `POST /games`.
+- Сообщения окна: «В IGDB ничего не нашлось…» → «Ничего не нашлось по «…»», «Поиск IGDB не ответил» → «Поиск не ответил»; без ключей IGDB окно больше не показывает «ключи не заданы» — HLTB работает всегда.
