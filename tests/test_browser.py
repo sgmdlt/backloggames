@@ -255,3 +255,56 @@ def test_marking_respects_filters_and_applies_confirmed_drafts(tmp_path, browser
             page.close()
             server.should_exit = True
             thread.join(10)
+
+
+def test_add_dialog_picks_match_and_refreshes(tmp_path, browser):
+    from backlog.sources.igdb import Candidate
+    path = tmp_path / "test.db"
+    db.connect(path).close()
+    stub = Stub(hltb=Match("Batman: Arkham City", 12.5))
+    sources = stub.sources()
+    sources.hardware = None
+
+    async def igdb_search(q):
+        return [Candidate("Batman: Arkham City", 2011, "PC", 57400, None, None),
+                Candidate("Batman: Arkham City", 2011, "PS3", None, None, None)]
+
+    sources.igdb_search = igdb_search
+    app = create_app(path, Config(None, None, None, None, {"PS3": {"name": "RPCS3", "requirements": "8 GB"}}), sources)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
+        server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        context = browser.new_context()
+        try:
+            for _ in range(500):
+                if server.started:
+                    break
+                time.sleep(.01)
+            page = context.new_page()
+            page.goto(f"{origin}/backlog")
+            page.get_by_role("button", name="+ Добавить игру").click()
+            dialog = page.locator("#add-game")
+            expect(dialog).to_be_visible()
+            page.get_by_placeholder("Название игры").fill("batman")
+            page.locator(".add-row", has_text="PS3").click()
+            expect(dialog.get_by_text("Batman: Arkham City · 2011 · PS3")).to_be_visible()
+            dialog.get_by_role("button", name="Это моя игра").click()
+            expect(dialog).not_to_be_visible()
+            expect(page.locator("#panel [data-game]")).to_contain_text("Batman: Arkham City")
+            expect(page.locator("#table")).to_contain_text("Batman: Arkham City")
+            expect(page.locator("#panel")).to_contain_text("12.5", timeout=10000)
+            with db.connect(path) as conn:
+                assert [(g.title, g.platform) for g in db.all_games(conn)] == [("Batman: Arkham City", "PS3")]
+
+            page.get_by_role("button", name="+ Добавить игру").click()
+            page.get_by_placeholder("Название игры").fill("batman")
+            expect(page.locator(".add-row", has_text="PS3")).to_be_disabled()
+            page.keyboard.press("Escape")
+            expect(dialog).not_to_be_visible()
+        finally:
+            context.close()
+            server.should_exit = True
+            thread.join(10)

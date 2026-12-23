@@ -1,0 +1,68 @@
+<dialog id="add-game" class="marking-dialog max-w-2xl rounded-2xl border border-gray-200 bg-white shadow-xl" aria-labelledby="add-game-title">
+  <header class="flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
+    <h2 id="add-game-title" class="text-lg font-semibold">Добавить игру</h2>
+    <button type="button" class="btn px-3!" aria-label="Закрыть" onclick="this.closest('dialog').close()">×</button>
+  </header>
+  <div class="px-5 pt-4 pb-2">
+    <input id="add-q" name="q" class="field" placeholder="Название игры" aria-label="Название игры" autocomplete="off"
+      hx-get="/games/search" hx-trigger="input delay:500ms" hx-target="#add-results" hx-sync="this:replace">
+  </div>
+  <div id="add-results" class="min-h-56 overflow-y-auto px-3 py-1"></div>
+  <details id="add-asis" class="mx-3 border-t border-dashed border-gray-200 px-2 py-3">
+    <summary class="cursor-pointer font-medium text-primary-700">Нет моей игры — добавить как есть</summary>
+    <form class="add-form mt-3 flex gap-2" hx-post="/games" hx-target="#panel" hx-include="#filters">
+      <input name="title" required class="field flex-1" placeholder="Название">
+      <select name="platform" class="field w-36!">{% for p in platforms %}<option>{{ p }}</option>{% endfor %}</select>
+      <button class="btn">Добавить</button>
+    </form>
+  </details>
+  <form id="add-pick" class="add-form flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-4"
+        hx-post="/games" hx-target="#panel" hx-include="#filters">
+    {% for f in ["title", "platform", "steam_appid", "cover_url"] %}<input type="hidden" name="{{ f }}">{% endfor %}
+    <span id="add-hint" class="truncate text-sm text-gray-500">Выберите строку</span>
+    <button id="add-confirm" class="btn-primary shrink-0 disabled:cursor-default disabled:opacity-50" disabled>Это моя игра</button>
+  </form>
+</dialog>
+<script>
+  (() => {
+    const dialog = document.getElementById("add-game"), input = document.getElementById("add-q");
+    const results = document.getElementById("add-results"), asis = document.getElementById("add-asis");
+    const pick = document.getElementById("add-pick"), confirm = document.getElementById("add-confirm");
+    const hint = document.getElementById("add-hint"), idle = '<p class="py-12 text-center text-gray-500">Начните вводить название</p>';
+
+    function select(row) {
+      results.querySelectorAll(".add-row[data-selected]").forEach(r => {
+        delete r.dataset.selected; r.classList.remove("border-primary-300", "bg-primary-100");
+      });
+      confirm.disabled = !row;
+      hint.textContent = row ? [row.dataset.title, row.dataset.year, row.dataset.platform].filter(Boolean).join(" · ") : "Выберите строку";
+      if (!row) return;
+      row.dataset.selected = "1";
+      row.classList.add("border-primary-300", "bg-primary-100");
+      pick.elements.title.value = row.dataset.title;
+      pick.elements.platform.value = row.dataset.platform;
+      pick.elements.steam_appid.value = row.dataset.appid;
+      pick.elements.cover_url.value = row.dataset.cover;
+    }
+
+    window.openAddGame = () => {
+      input.value = ""; results.innerHTML = idle; asis.open = false; select(null);
+      dialog.showModal(); input.focus();
+    };
+    results.addEventListener("click", e => { const row = e.target.closest(".add-row"); if (row && !row.disabled) select(row); });
+    results.addEventListener("dblclick", e => { if (e.target.closest(".add-row:not([disabled])")) htmx.trigger(pick, "submit"); });
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); if (!confirm.disabled) htmx.trigger(pick, "submit"); }
+    });
+    results.addEventListener("htmx:afterSwap", () => {
+      select(null);
+      const state = results.firstElementChild?.dataset.state;
+      asis.querySelector("[name=title]").value = input.value.trim();
+      asis.open = ["nokeys", "error", "empty"].includes(state);
+    });
+    dialog.addEventListener("htmx:afterRequest", e => {
+      if (e.detail.elt.classList.contains("add-form") && e.detail.successful) dialog.close();
+    });
+    dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+  })();
+</script>
