@@ -53,6 +53,14 @@ def _split_year(title: str) -> tuple[str, str]:
     return (title[: m.start()].strip(), m.group(1)) if m else (title, "")
 
 
+_EDITION = re.compile(r"(?:\s+[-–—]\s+|:\s+|\s*\()[^-–—:(]*\b(?:edition|goty|cut)\b[^-–—:(]*$", re.I)
+
+
+def base_title(title: str) -> str:
+    """'Batman: Arkham City - Game of the Year Edition' -> 'Batman: Arkham City' (HLTB needs every word to match)."""
+    return _EDITION.sub("", title)
+
+
 def _payload(title: str) -> dict:
     name, year = _split_year(title)
     return {
@@ -111,6 +119,16 @@ class HltbClient:
         return parse_steam_appid(await resp.text())
 
     async def search(self, title: str, steam_appid: int | None = None) -> Match | None:
+        hits = await self._hits(title)
+        if not hits and (base := base_title(title)) != title:
+            hits = await self._hits(base)
+        if steam_appid is not None:
+            for hit in hits[:VERIFY_HITS]:
+                if await self._steam_appid(hit["game_id"]) == steam_appid:
+                    return _to_match(hit)
+        return _to_match(hits[0]) if hits else None
+
+    async def _hits(self, title: str) -> list[dict]:
         if self._token is None:
             await self._init_token()
         data = await self._search(title)
@@ -119,9 +137,4 @@ class HltbClient:
             data = await self._search(title)
             if data is None:
                 raise RuntimeError("HLTB search failed after token refresh")
-        hits = _by_year(data.get("data") or [], _split_year(title)[1])
-        if steam_appid is not None:
-            for hit in hits[:VERIFY_HITS]:
-                if await self._steam_appid(hit["game_id"]) == steam_appid:
-                    return _to_match(hit)
-        return _to_match(hits[0]) if hits else None
+        return _by_year(data.get("data") or [], _split_year(title)[1])

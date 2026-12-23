@@ -38,6 +38,11 @@ def test_hltb_payload_splits_trailing_year():
     assert p["searchOptions"]["games"]["rangeYear"] == {"min": "2005", "max": "2005"}
 
 
+def test_hltb_base_title_drops_edition_suffix():
+    assert hltb.base_title("Batman: Arkham City - Game of the Year Edition") == "Batman: Arkham City"
+    assert hltb.base_title("Hades") == "Hades"
+
+
 def test_hltb_game_page_steam_appid():
     html = (FX / "hltb_game_page.html").read_text()
     assert hltb.parse_steam_appid(html) == 1145360
