@@ -404,6 +404,25 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         if request.headers.get("X-Profile") != profile:
             raise HTTPException(409, "Текущий профиль изменился. Откройте список заново.")
 
+    @app.get("/games/search", response_class=HTMLResponse)
+    async def search_games(request: Request, q: str = ""):
+        rows, query, search = [], clean_title(q).strip(), src().igdb_search
+        if len(query) < 2:
+            state = "short"
+        elif search is None:
+            state = "nokeys"
+        else:
+            try:
+                found = await search(query)
+                games = db.all_games(conn)
+                rows = [(c, find_in_library(games, c.title, c.platform, c.steam_appid) is not None) for c in found]
+                state = "hits" if rows else "empty"
+            except Exception as e:
+                log.warning("IGDB search failed: %s", error_text(e))
+                state = "error"
+        return TEMPLATES.TemplateResponse(request, "_add_results.html", {
+            "state": state, "q": query, "rows": rows, "known": ["PC", *cfg.emulators]})
+
     @app.get("/games/{game_id}/marking")
     async def marking_card(request: Request, game_id: int):
         check_marking_profile(request)

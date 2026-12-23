@@ -480,3 +480,53 @@ def test_panel_keeps_unknown_platform(setup):
     g = db.save(conn, Game("Old", platform="X360"))
     html = client.get(f"/games/{g.id}/panel").text
     assert re.search(r"<option[^>]*selected[^>]*>X360</option>", html)
+
+
+from dataclasses import replace as _replace
+from backlog.sources.igdb import Candidate
+
+CITY = [Candidate("Batman: Arkham City", 2011, "PC", 57400, None, None),
+        Candidate("Batman: Arkham City", 2011, "PS3", None, None, None)]
+
+
+def search_app(tmp_path, search):
+    path = tmp_path / "s.db"
+    conn = db.connect(path)
+    return TestClient(create_app(path, CFG, _replace(Stub().sources(), igdb_search=search))), conn
+
+
+def test_search_lists_rows_and_marks_owned(tmp_path):
+    async def search(q): return CITY
+    client, conn = search_app(tmp_path, search)
+    with client:
+        db.save(conn, Game("Batman: Arkham City", steam_appid=57400))
+        html = client.get("/games/search", params={"q": "batman"}).text
+    assert 'data-state="hits"' in html and html.count('class="add-row') == 2
+    assert html.count("уже в библиотеке") == 1
+
+
+def test_search_short_query_does_not_call_igdb(tmp_path):
+    calls = []
+    async def search(q): calls.append(q); return CITY
+    client, _ = search_app(tmp_path, search)
+    with client:
+        html = client.get("/games/search", params={"q": " ™ "}).text
+    assert 'data-state="short"' in html and calls == []
+
+
+def test_search_without_keys_and_on_error(setup, tmp_path):
+    client, _ = setup
+    assert 'data-state="nokeys"' in client.get("/games/search", params={"q": "batman"}).text
+    async def search(q): raise RuntimeError("429")
+    failing, _ = search_app(tmp_path, search)
+    with failing:
+        html = failing.get("/games/search", params={"q": "batman"}).text
+    assert 'data-state="error"' in html and "Поиск IGDB не ответил" in html
+
+
+def test_search_nothing_found(tmp_path):
+    async def search(q): return []
+    client, _ = search_app(tmp_path, search)
+    with client:
+        html = client.get("/games/search", params={"q": "zzzz"}).text
+    assert 'data-state="empty"' in html and "В IGDB ничего не нашлось по «zzzz»" in html
