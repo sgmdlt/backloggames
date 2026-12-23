@@ -1,7 +1,8 @@
 """Resolve Steam AppIDs to IGDB main-story durations."""
 import asyncio
 from collections import defaultdict
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta, UTC
 import time
 from itertools import batched
 
@@ -10,6 +11,10 @@ import wreq
 from backlog.sources import active_source, record_request, require_success, SourceHTTPError
 
 BATCH = 200
+IMAGES = "https://images.igdb.com/igdb/image/upload"
+SEARCH_FIELDS = ("name,first_release_date,cover.image_id,platforms.abbreviation,platforms.name,"
+                 "external_games.uid,external_games.external_game_source")
+_AS_PC = {"Mac", "Linux"}
 TIMEOUT = timedelta(seconds=6)
 
 
@@ -31,6 +36,33 @@ def parse_durations(ids: list[int], mappings: list[dict], times: list[dict]) -> 
             hours[value.get("game_id")] = round(seconds / 1800) / 2
     return {appid: duration for appid in ids if len(games[appid]) == 1
             and (duration := hours.get(next(iter(games[appid]))))}
+
+
+@dataclass(frozen=True)
+class Candidate:
+    title: str
+    year: int | None
+    platform: str
+    steam_appid: int | None
+    cover_url: str | None
+    thumb_url: str | None
+
+
+def parse_search(rows: list[dict], steam_source: int) -> list[Candidate]:
+    """One candidate per game and platform, in IGDB order."""
+    out = []
+    for game in rows:
+        released = game.get("first_release_date")
+        year = datetime.fromtimestamp(released, UTC).year if type(released) is int else None
+        image = (game.get("cover") or {}).get("image_id")
+        steam = next((int(e["uid"]) for e in game.get("external_games") or []
+                      if e.get("external_game_source") == steam_source and str(e.get("uid", "")).isdigit()), None)
+        platforms = [p.get("abbreviation") or p.get("name") or "" for p in game.get("platforms") or []]
+        for platform in dict.fromkeys("PC" if p in _AS_PC else p for p in platforms if p):
+            out.append(Candidate(game["name"], year, platform, steam if platform == "PC" else None,
+                                 f"{IMAGES}/t_cover_big/{image}.jpg" if image else None,
+                                 f"{IMAGES}/t_thumb/{image}.jpg" if image else None))
+    return out
 
 
 class Client:
@@ -80,6 +112,13 @@ class Client:
             source, = [r["id"] for r in rows if r.get("name", "").casefold() == "steam"]
             self._steam = int(source)
         return self._steam
+
+    async def search(self, title: str) -> list[Candidate]:
+        query = title.replace("\\", " ").replace('"', " ")
+        async with self._lock:
+            steam = await self.check()
+            rows = await self._query("games", f'search "{query}"; fields {SEARCH_FIELDS}; limit 10;')
+        return parse_search(rows, steam)
 
     async def lookup(self, ids: list[int]) -> dict[int, float]:
         if not ids:

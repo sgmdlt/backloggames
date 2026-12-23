@@ -168,3 +168,30 @@ async def test_compare_both_search_modes(tmp_path, monkeypatch, capsys):
     assert result["baseline"]["requests"] == 2
     assert result["fallback"]["requests"] == 1
     assert result["combined_hits"] == 2
+
+
+import json
+from pathlib import Path
+
+from backlog.sources import igdb
+
+FX = Path(__file__).parent / "fixtures"
+
+
+def test_parse_search_one_row_per_platform():
+    rows = json.loads((FX / "igdb_search.json").read_text())
+    c = igdb.parse_search(rows, steam_source=1)
+    city = [x for x in c if x.title == "Batman: Arkham City"]
+    assert [x.platform for x in city] == ["PC", "PS3", "X360"]
+    assert city[0].steam_appid == 57400 and city[1].steam_appid is None
+    assert city[0].year == 2011
+    assert city[0].cover_url == "https://images.igdb.com/igdb/image/upload/t_cover_big/co1abc.jpg"
+    assert city[0].thumb_url == "https://images.igdb.com/igdb/image/upload/t_thumb/co1abc.jpg"
+    goty = next(x for x in c if x.title.endswith("Game of the Year Edition") and x.platform == "PC")
+    assert goty.steam_appid == 200260
+
+
+def test_parse_search_tolerates_missing_fields():
+    assert igdb.parse_search([{"id": 5, "name": "Bare"}], steam_source=1) == []
+    c = igdb.parse_search([{"id": 5, "name": "Bare", "platforms": [{"id": 52, "name": "Arcade"}]}], steam_source=1)
+    assert c == [igdb.Candidate("Bare", None, "Arcade", None, None, None)]

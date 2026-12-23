@@ -1,0 +1,16 @@
+[
+  {"id": 1186, "name": "Batman: Arkham City", "first_release_date": 1318896000,
+   "cover": {"id": 1, "image_id": "co1abc"},
+   "platforms": [{"id": 6, "abbreviation": "PC", "name": "PC (Microsoft Windows)"},
+                 {"id": 14, "abbreviation": "Mac", "name": "Mac"},
+                 {"id": 9, "abbreviation": "PS3", "name": "PlayStation 3"},
+                 {"id": 12, "abbreviation": "X360", "name": "Xbox 360"}],
+   "external_games": [{"id": 10, "uid": "57400", "external_game_source": 1},
+                      {"id": 11, "uid": "abc", "external_game_source": 5}]},
+  {"id": 2042, "name": "Batman: Arkham City - Game of the Year Edition", "first_release_date": 1338508800,
+   "cover": {"id": 2, "image_id": "co2def"},
+   "platforms": [{"id": 6, "abbreviation": "PC", "name": "PC (Microsoft Windows)"},
+                 {"id": 9, "abbreviation": "PS3", "name": "PlayStation 3"}],
+   "external_games": [{"id": 12, "uid": "200260", "external_game_source": 1}]},
+  {"id": 3000, "name": "Batman: Arkham City Lockdown"}
+]

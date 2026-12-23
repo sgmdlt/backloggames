@@ -18,6 +18,7 @@ from google.genai import types
 from backlog import db
 from backlog.config import Config
 from backlog.models import Game, STEAM_DATASET_SOURCE, clean_title
+from backlog.sources.igdb import Candidate
 from backlog.sources import SourceStats, active_source
 from backlog.sources import Match, SourceHTTPError, error_text, gfn, hardware, hltb, igdb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
@@ -54,6 +55,7 @@ class Sources:
     metacritic_page: Callable[[str], Awaitable[Match | None]]
     details: Callable[[list[int]], Awaitable[dict[int, StoreInfo]]] | None = None
     igdb: Callable[[list[int]], Awaitable[dict[int, float]]] | None = None
+    igdb_search: Callable[[str], Awaitable[list[Candidate]]] | None = None
     hardware_context: Callable[[Game], str | None] | None = None
 
 
@@ -220,9 +222,10 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
             return await hardware.check_claude(req, machine, claude)
         hw = check_claude
 
+    catalog = igdb.Client(cfg.twitch_client_id, cfg.twitch_client_secret) \
+        if cfg.twitch_client_id and cfg.twitch_client_secret else None
     return Sources(
-        igdb=igdb.Client(cfg.twitch_client_id, cfg.twitch_client_secret).lookup
-             if cfg.twitch_client_id and cfg.twitch_client_secret else None,
+        igdb=catalog.lookup if catalog else None, igdb_search=catalog.search if catalog else None,
         owned=owned, wishlist=wishlist, details=_throttled(steam.fetch_details, gate=_gate(key="details")),
         appdetails=_throttled(steam.fetch_appdetails, gate=_gate(limit=STORE_LIMIT, window=STORE_WINDOW_S, key="store")),
         review_pct=_throttled(steam.fetch_review_pct, gate=_gate(key="reviews")),
