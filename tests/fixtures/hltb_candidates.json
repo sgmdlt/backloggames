@@ -1,0 +1,49 @@
+{
+ "data": [
+  {
+   "game_id": 11963,
+   "game_name": "Batman: Arkham City GOTY",
+   "game_type": "game",
+   "game_image": "11963_Batman_Arkham_City_GOTY.jpg",
+   "release_world": 2012,
+   "profile_platform": "PC, PlayStation 3, Wii U, Xbox 360",
+   "comp_main": 48657
+  },
+  {
+   "game_id": 882,
+   "game_name": "Batman: Arkham City",
+   "game_type": "game",
+   "game_image": "882_Batman_Arkham_City.jpg",
+   "release_world": 2011,
+   "profile_platform": "OnLive, PC, PlayStation 3, Wii U, Xbox 360",
+   "comp_main": 45501
+  },
+  {
+   "game_id": 883,
+   "game_name": "Batman: Arkham City - Harley Quinn's Revenge",
+   "game_type": "dlc",
+   "game_image": "20120424bmans_arckam_city.jpg",
+   "release_world": 2012,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Wii U, Xbox 360, Xbox One",
+   "comp_main": 6502
+  },
+  {
+   "game_id": 21444,
+   "game_name": "Batman: Arkham City - Catwoman",
+   "game_type": "dlc",
+   "game_image": "250px-ArkhamCity.jpg",
+   "release_world": 2011,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Wii U, Xbox 360, Xbox One",
+   "comp_main": 5101
+  },
+  {
+   "game_id": 14390,
+   "game_name": "Batman: Arkham City - Armoured Edition",
+   "game_type": "game",
+   "game_image": "Batman_Arkham_City_Armoured_Edition.jpg",
+   "release_world": 2012,
+   "profile_platform": "Wii U",
+   "comp_main": 44679
+  }
+ ]
+}

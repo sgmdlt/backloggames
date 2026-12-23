@@ -84,3 +84,18 @@ def test_game_pages():
     assert hltb.parse_game_page('"game_name":"X","comp_main":0') is None
     assert metacritic.parse_game_page((FX / "metacritic_game_page.html").read_text()) == Match("Hades", 93)
     assert metacritic.parse_game_page("<title>X</title> Metascore 70 out of 100") is None
+
+
+def test_hltb_candidates_rows_per_platform_games_only():
+    c = hltb.parse_candidates(json.loads((FX / "hltb_candidates.json").read_text()))
+    assert all("Revenge" not in x.title and "Catwoman" not in x.title for x in c)
+    goty = [x for x in c if x.title == "Batman: Arkham City GOTY"]
+    assert [x.platform for x in goty] == ["PC", "PS3", "Wii U", "X360"]
+    assert goty[0].year == 2012 and goty[0].hltb_url == "https://howlongtobeat.com/game/11963"
+    assert goty[0].cover_url == "https://howlongtobeat.com/games/11963_Batman_Arkham_City_GOTY.jpg"
+    assert goty[0].steam_appid is None
+
+
+def test_hltb_candidates_without_platforms():
+    assert hltb.parse_candidates({"data": [{"game_id": 1, "game_name": "X", "game_type": "game",
+                                            "profile_platform": "", "release_world": 0}]}) == []

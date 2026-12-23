@@ -18,8 +18,7 @@ from google.genai import types
 from backlog import db
 from backlog.config import Config
 from backlog.models import Game, STEAM_DATASET_SOURCE, clean_title
-from backlog.sources.igdb import Candidate
-from backlog.sources import SourceStats, active_source
+from backlog.sources import Candidate, SourceStats, active_source
 from backlog.sources import Match, SourceHTTPError, error_text, gfn, hardware, hltb, igdb, metacritic, opencritic, steam
 from backlog.sources.gfn import GfnIndex
 from backlog.sources.hardware import Verdict
@@ -56,6 +55,8 @@ class Sources:
     details: Callable[[list[int]], Awaitable[dict[int, StoreInfo]]] | None = None
     igdb: Callable[[list[int]], Awaitable[dict[int, float]]] | None = None
     igdb_search: Callable[[str], Awaitable[list[Candidate]]] | None = None
+    hltb_candidates: Callable[[str], Awaitable[list[Candidate]]] | None = None
+    hltb_steam_appid: Callable[[str], Awaitable[int | None]] | None = None
     hardware_context: Callable[[Game], str | None] | None = None
 
 
@@ -234,6 +235,8 @@ def real_sources(cfg: Config, machine: str | None) -> Sources:
         gfn=gfn.fetch_gfn, hardware=hw, prices=steam.fetch_prices, meta=steam.fetch_meta,
         cover=steam.fetch_cover, fallback_cover=fallback_cover,
         hltb_page=_throttled(hltb.fetch_page, gate=hltb_gate),
+        hltb_candidates=_throttled(hltb_client.candidates, gate=hltb_gate),
+        hltb_steam_appid=_throttled(hltb.fetch_steam_appid, gate=hltb_gate),
         metacritic_page=_throttled(metacritic.fetch_page, gate=mc_gate),
     )
 

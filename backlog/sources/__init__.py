@@ -6,6 +6,18 @@ from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
 
 
+@dataclass(frozen=True)
+class Candidate:
+    """A catalogue match the user can pick when adding a game."""
+    title: str
+    year: int | None
+    platform: str
+    steam_appid: int | None
+    cover_url: str | None
+    thumb_url: str | None
+    hltb_url: str | None = None
+
+
 @dataclass
 class SourceStats:
     requests: int = 0

@@ -221,7 +221,7 @@ async def _get_items(appids: list[int], language: str, data_request: dict) -> li
 
 async def fetch_cover(url: str) -> bytes | None:
     record_request()
-    resp = await wreq.get(url)
+    resp = await wreq.get(url, emulation=wreq.Emulation.Chrome147)  # HLTB images need a browser TLS handshake
     if resp.status.as_int() == 404:
         return None
     require_success(resp)

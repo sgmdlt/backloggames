@@ -1,14 +1,13 @@
 """Resolve Steam AppIDs to IGDB main-story durations."""
 import asyncio
 from collections import defaultdict
-from dataclasses import dataclass
 from datetime import datetime, timedelta, UTC
 import time
 from itertools import batched
 
 import wreq
 
-from backlog.sources import active_source, record_request, require_success, SourceHTTPError
+from backlog.sources import Candidate, active_source, record_request, require_success, SourceHTTPError
 
 BATCH = 200
 IMAGES = "https://images.igdb.com/igdb/image/upload"
@@ -36,16 +35,6 @@ def parse_durations(ids: list[int], mappings: list[dict], times: list[dict]) -> 
             hours[value.get("game_id")] = round(seconds / 1800) / 2
     return {appid: duration for appid in ids if len(games[appid]) == 1
             and (duration := hours.get(next(iter(games[appid]))))}
-
-
-@dataclass(frozen=True)
-class Candidate:
-    title: str
-    year: int | None
-    platform: str
-    steam_appid: int | None
-    cover_url: str | None
-    thumb_url: str | None
 
 
 def parse_search(rows: list[dict], steam_source: int) -> list[Candidate]:
