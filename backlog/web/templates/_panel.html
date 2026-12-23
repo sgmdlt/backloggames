@@ -61,7 +61,7 @@
     <button class="col-span-2 btn-primary">Сохранить</button>
   </form>
   <div class="flex gap-3">
-    <button class="flex-1 btn" hx-post="/games/{{ g.id }}/refresh" hx-target="#panel" hx-disabled-elt="this">Обновить данные</button>
+    <button class="flex-1 btn" hx-post="/games/{{ g.id }}/refresh" hx-target="#panel"{% if autorefresh %} hx-trigger="click, load"{% endif %} hx-disabled-elt="this">Обновить данные</button>
     {% if g.list == 'wishlist' %}<button class="flex-1 btn" hx-post="/games/{{ g.id }}/to-backlog" hx-target="#table" hx-include="#filters" hx-on::after-request="if (event.detail.successful) closePanel()">В бэклог</button>{% endif %}
   </div>
   <button class="w-full text-red-600 cursor-pointer" hx-delete="/games/{{ g.id }}" hx-target="#table" hx-include="#filters" hx-confirm="Удалить {{ g.title }}?" hx-on::after-request="if (event.detail.successful) closePanel()">Удалить</button>

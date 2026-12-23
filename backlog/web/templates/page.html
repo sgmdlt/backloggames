@@ -50,7 +50,7 @@
         <button class="btn" onclick="recalc()">Пересчитать</button>
         <button id="start-marking" type="button" class="btn">Начать разметку</button>
         <button data-dropdown-toggle="add" class="btn-primary">+ Добавить игру</button>
-        <form id="add" class="dropdown space-y-3" hx-post="/games" hx-target="#table" hx-include="#filters" hx-on::after-request="this.reset()">
+        <form id="add" class="dropdown space-y-3" hx-post="/games" hx-target="#panel" hx-include="#filters" hx-on::after-request="this.reset()">
           <input name="title" required class="field" placeholder="Название">
           <select name="platform" class="field">{% for p in platforms %}<option>{{ p }}</option>{% endfor %}</select>
           <button class="btn w-full">Добавить</button>

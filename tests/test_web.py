@@ -438,3 +438,45 @@ def test_status_chosen_by_user_is_never_guessed(setup):
     g = db.save(conn, Game("X", auto_status=True))
     client.patch(f"/games/{g.id}", data={"status": "backlog"})
     assert db.get(conn, g.id).auto_status is False
+
+
+def test_add_chosen_match_saves_ids_and_opens_refreshing_panel(setup):
+    client, conn = setup
+    r = client.post("/games", data={"title": "Batman: Arkham City - Game of the Year Edition", "f_list": "backlog",
+                                    "platform": "PC", "steam_appid": "200260",
+                                    "cover_url": "https://images.igdb.com/igdb/image/upload/t_cover_big/x.jpg"})
+    g = db.by_appid(conn, 200260)
+    assert g and g.platform == "PC" and g.cover_url.endswith("/x.jpg")
+    assert r.headers["HX-Trigger"] == "recalc"
+    assert f'hx-post="/games/{g.id}/refresh"' in r.text and 'hx-trigger="click, load"' in r.text
+
+
+def test_add_drops_untrusted_hidden_fields(setup):
+    client, conn = setup
+    client.post("/games", data={"title": "X", "f_list": "backlog", "steam_appid": "-3",
+                                "cover_url": "http://169.254.169.254/"})
+    g = next(g for g in db.all_games(conn) if g.title == "X")
+    assert g.steam_appid is None and g.cover_url is None
+
+
+def test_add_existing_appid_from_other_list_opens_existing(setup):
+    client, conn = setup
+    old = db.save(conn, Game("Wish", list="wishlist", steam_appid=200260))
+    r = client.post("/games", data={"title": "Other", "f_list": "backlog", "steam_appid": "200260"})
+    assert r.status_code == 200 and f'data-game="{old.id}"' in r.text and "click, load" not in r.text
+    assert [g.list for g in db.all_games(conn) if g.steam_appid == 200260] == ["wishlist"]
+
+
+def test_add_same_manual_title_and_platform_opens_existing(setup):
+    client, conn = setup
+    old = db.save(conn, Game("Zelda™", platform="Switch"))
+    r = client.post("/games", data={"title": "zelda", "f_list": "backlog", "platform": "Switch"})
+    assert f'data-game="{old.id}"' in r.text
+    assert len([g for g in db.all_games(conn) if g.platform == "Switch"]) == 1
+
+
+def test_panel_keeps_unknown_platform(setup):
+    client, conn = setup
+    g = db.save(conn, Game("Old", platform="X360"))
+    html = client.get(f"/games/{g.id}/panel").text
+    assert re.search(r"<option[^>]*selected[^>]*>X360</option>", html)

@@ -20,7 +20,7 @@ from backlog import db, sync
 from backlog.catalog import Catalog, Kind, load_catalog, memory_suffix, name_without_memory
 from backlog.compatibility import evaluate
 from backlog.config import Config, load_config, with_saved
-from backlog.models import Game, ListName
+from backlog.models import Game, ListName, clean_title
 from backlog.sources import error_text, igdb, machine, steam
 from backlog.web.covers import THUMBNAIL, CoverCache, cover_key, original_media_type
 from backlog.web.marking import MARKING_FIELDS, MarkingEdit, apply_marking
@@ -64,6 +64,17 @@ KEYS = ["steam_api_key", "gemini_api_key", "anthropic_api_key", "opencritic_api_
 PushCategory = Callable[[str, str, str, list[int]], Awaitable[None]]
 FindFriend = Callable[[str, str | None], Awaitable[steam.Profile | str]]
 ME = "me"
+
+
+IGDB_IMAGES = "https://images.igdb.com/"
+
+
+def find_in_library(games: list[Game], title: str, platform: str, steam_appid: int | None) -> Game | None:
+    if steam_appid is not None:
+        return next((g for g in games if g.steam_appid == steam_appid), None)
+    key = clean_title(title).casefold()
+    return next((g for g in games if g.steam_appid is None and g.platform == platform
+                 and clean_title(g.title).casefold() == key), None)
 
 
 def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
@@ -197,15 +208,16 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
             "statuses": STATUSES, "cover_key": cover_key, "thumbnail": THUMBNAIL, "hardware_labels": hardware_labels,
         })
 
-    def panel(request: Request, g: Game, error: str | None = None, error_kind: str = "", recalc: bool = False) -> HTMLResponse:
+    def panel(request: Request, g: Game, error: str | None = None, error_kind: str = "", recalc: bool = False,
+              autorefresh: bool = False) -> HTMLResponse:
         g, assessment = hardware_view(g, saved_machine(), load_catalog(cfg.hardware_catalog))
         requirements_error = (g.id is not None and
                               (db.source_outcome(conn, g.id, "requirements") == "error"
                                or db.source_outcome(conn, g.id, "store") in {"missing", "error", "rate-limited"}))
         return TEMPLATES.TemplateResponse(request, "_panel.html", {
             "g": g, "score_sources": SCORE_SOURCES, "error": error, "error_kind": error_kind, "cover_key": cover_key, "thumbnail": THUMBNAIL, "statuses": STATUSES,
-            "platforms": ["PC", *cfg.emulators], "emulators": cfg.emulators, "emu": sync.emu_verdicts(conn, cfg.emulators),
-            "compatibility": assessment, "compatibility_labels": COMPATIBILITY_LABELS, "requirements_error": requirements_error,
+            "platforms": list(dict.fromkeys(["PC", *cfg.emulators, g.platform])), "emulators": cfg.emulators,
+            "emu": sync.emu_verdicts(conn, cfg.emulators), "autorefresh": autorefresh, "compatibility": assessment, "compatibility_labels": COMPATIBILITY_LABELS, "requirements_error": requirements_error,
         }, headers={"HX-Trigger": "recalc"} if recalc else None)
 
     def table_from_form(request: Request, form, fallback_list: str) -> HTMLResponse:
@@ -457,9 +469,14 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
 
     @app.post("/games", response_class=HTMLResponse)
     async def add_game(request: Request, title: Annotated[str, Form()], f_list: Annotated[str, Form()],
-                       platform: Annotated[str, Form()] = "PC"):
-        db.save(conn, Game(title.strip(), list=f_list, platform=platform))  # type: ignore[arg-type]
-        return table_from_form(request, await request.form(), f_list)
+                       platform: Annotated[str, Form()] = "PC", steam_appid: Annotated[str, Form()] = "",
+                       cover_url: Annotated[str, Form()] = ""):
+        appid = int(steam_appid) if steam_appid.isdigit() and int(steam_appid) > 0 else None
+        if existing := find_in_library(db.all_games(conn), title, platform, appid):
+            return panel(request, existing)
+        g = db.save(conn, Game(title.strip(), list=f_list, platform=platform, steam_appid=appid,  # type: ignore[arg-type]
+                               cover_url=cover_url if cover_url.startswith(IGDB_IMAGES) else None))
+        return panel(request, g, recalc=True, autorefresh=True)
 
     @app.post("/games/{game_id}/to-backlog", response_class=HTMLResponse)
     async def to_backlog(request: Request, game_id: int):
