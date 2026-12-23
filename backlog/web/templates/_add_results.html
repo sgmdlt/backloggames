@@ -4,12 +4,12 @@
   <button type="button" class="add-row flex w-full items-center gap-3 rounded-lg border border-transparent p-2 text-left hover:bg-gray-100 disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent"
     data-title="{{ c.title }}" data-platform="{{ c.platform }}" data-appid="{{ c.steam_appid or '' }}"
     data-cover="{{ c.cover_url or '' }}" data-hltb="{{ c.hltb_url or '' }}" data-year="{{ c.year or '' }}" {{ 'disabled' if owned }}>
-    {% if c.thumb_url %}<img src="/covers/pick?u={{ c.thumb_url | urlencode }}" loading="lazy" alt="" class="h-12 w-9 flex-none rounded object-cover">
+    {% if c.thumb_url %}<img src="/covers/pick?u={{ c.thumb_url | urlencode }}" loading="lazy" alt="" width="36" height="48" class="h-12 w-9 flex-none rounded object-cover">
     {% else %}<span class="h-12 w-9 flex-none rounded bg-gray-200"></span>{% endif %}
     <span class="min-w-0 flex-1"><b class="block truncate font-semibold">{{ c.title }}</b>
       <small class="text-gray-500">{{ 'уже в библиотеке' if owned }}</small></span>
     <span class="w-11 text-gray-500">{{ c.year or '' }}</span>
-    <span class="w-24 text-right">
+    <span class="w-32 shrink-0 text-right">
       {% if c.platform == 'PC' %}<span class="badge bg-gray-100 text-gray-700">PC</span>
       {% elif c.platform in known %}<span class="badge bg-purple-100 text-purple-800">{{ c.platform }}</span>
       {% else %}<span class="badge bg-amber-100 text-amber-800" title="Доступность не оценить: нет эмулятора в config.toml">{{ c.platform }}</span>{% endif %}

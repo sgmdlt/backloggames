@@ -28,6 +28,8 @@ from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, availa
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+# A new stylesheet gets a new URL, so browsers never keep an old one.
+TEMPLATES.env.globals["css_version"] = int((Path(__file__).parent / "static" / "app.css").stat().st_mtime)
 STATUSES = ["backlog", "online", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
 AVAIL = {"native": "ПК", "gfn": "GFN", "emulation": "Эмулятор", "impossible": "Не пойдёт", "unknown": "?"}

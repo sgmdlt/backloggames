@@ -1,5 +1,6 @@
 import asyncio
 import re
+from pathlib import Path
 import time
 from io import BytesIO
 
@@ -615,3 +616,18 @@ def test_cover_pick_rejects_odd_paths_on_known_hosts(tmp_path, url):
     with TestClient(create_app(path, CFG, _replace(Stub().sources(), cover=cover))) as client:
         assert client.get("/covers/pick", params={"u": url}).status_code == 404
     assert fetched == []
+
+
+def test_stylesheet_link_changes_with_the_file(setup):
+    client, _ = setup
+    css = Path(create_app.__code__.co_filename).parent / "static" / "app.css"
+    assert f'href="/static/app.css?v={int(css.stat().st_mtime)}"' in client.get("/backlog").text
+
+
+def test_search_thumbnails_have_fixed_size(tmp_path):
+    async def search(q): return [Candidate("Hades", 2020, "PC", None, "https://howlongtobeat.com/games/h.jpg",
+                                           "https://howlongtobeat.com/games/h.jpg")]
+    client, _ = search_app(tmp_path, hltb=search)
+    with client:
+        html = client.get("/games/search", params={"q": "hades"}).text
+    assert re.search(r'<img [^>]*width="36" height="48"', html)
