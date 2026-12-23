@@ -28,8 +28,15 @@ from backlog.scoring import DEFAULT_WEIGHTS, TAB_DEFAULTS, WEIGHT_LEVELS, availa
 
 log = logging.getLogger(__name__)
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
-# A new stylesheet gets a new URL, so browsers never keep an old one.
-TEMPLATES.env.globals["css_version"] = int((Path(__file__).parent / "static" / "app.css").stat().st_mtime)
+STATIC = Path(__file__).parent / "static"
+
+
+def asset(name: str) -> str:
+    """A static file's URL that changes with the file, so browsers never keep an old copy."""
+    return f"/static/{name}?v={int((STATIC / name).stat().st_mtime)}"
+
+
+TEMPLATES.env.globals["asset"] = asset
 STATUSES = ["backlog", "online", "done", "dropped", "ignored"]
 GROUP_TITLES = {"unreleased": "Не вышло", "impossible": "Невозможно"}
 AVAIL = {"native": "ПК", "gfn": "GFN", "emulation": "Эмулятор", "impossible": "Не пойдёт", "unknown": "?"}
@@ -102,7 +109,7 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
 
     app = FastAPI(lifespan=lifespan, openapi_url=None if hosted else "/openapi.json")
     local = APIRouter()
-    app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
     mine = db.connect(db_path, account or ME)
     profile: str = cfg.steam_id if hosted and cfg.steam_id else db.get_setting(mine, "profile", ME)
     conn = mine if hosted or profile == ME else db.connect(db_path, profile)

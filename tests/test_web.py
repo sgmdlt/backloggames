@@ -618,10 +618,14 @@ def test_cover_pick_rejects_odd_paths_on_known_hosts(tmp_path, url):
     assert fetched == []
 
 
-def test_stylesheet_link_changes_with_the_file(setup):
+def test_static_links_change_with_their_files(setup):
     client, _ = setup
-    css = Path(create_app.__code__.co_filename).parent / "static" / "app.css"
-    assert f'href="/static/app.css?v={int(css.stat().st_mtime)}"' in client.get("/backlog").text
+    static = Path(create_app.__code__.co_filename).parent / "static"
+    version = lambda name: int((static / name).stat().st_mtime)
+    page, settings = client.get("/backlog").text, client.get("/settings").text
+    for name in ("app.css", "htmx.min.js", "flowbite.min.js", "marking.js"):
+        assert f'/static/{name}?v={version(name)}"' in page
+    assert f'/static/hardware-settings.js?v={version("hardware-settings.js")}"' in settings
 
 
 def test_search_thumbnails_have_fixed_size(tmp_path):

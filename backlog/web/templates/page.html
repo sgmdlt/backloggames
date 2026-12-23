@@ -90,8 +90,8 @@
 
 {% include "_marking.html" %}
 {% include "_add_game.html" %}
-<script src="/static/flowbite.min.js"></script>
-<script defer src="/static/marking.js"></script>
+<script src="{{ asset('flowbite.min.js') }}"></script>
+<script defer src="{{ asset('marking.js') }}"></script>
 <script>
   const panel = document.getElementById("panel");
   const recalc = () => htmx.trigger(document.body, "recalc");
