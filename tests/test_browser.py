@@ -308,3 +308,55 @@ def test_add_dialog_picks_match_and_refreshes(tmp_path, browser):
             context.close()
             server.should_exit = True
             thread.join(10)
+
+
+def test_late_refresh_does_not_replace_another_games_panel(tmp_path, browser):
+    from backlog.sources.igdb import Candidate
+    path = tmp_path / "test.db"
+    with db.connect(path) as conn:
+        db.save(conn, Game("Other game", hours_auto=8, score_auto=80))
+    release = threading.Event()
+    stub = Stub()
+    sources = stub.sources()
+    sources.hardware = None
+
+    async def hltb(title, appid):
+        while not release.is_set():
+            await asyncio.sleep(.02)
+        return Match(title, 4)
+
+    async def igdb_search(q):
+        return [Candidate("Slow game", 2020, "PS3", None, None, None)]
+
+    sources.hltb, sources.igdb_search = hltb, igdb_search
+    app = create_app(path, Config(None, None, None, None, {"PS3": {"name": "RPCS3", "requirements": "8 GB"}}), sources)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
+        server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        context = browser.new_context()
+        try:
+            for _ in range(500):
+                if server.started:
+                    break
+                time.sleep(.01)
+            page = context.new_page()
+            page.goto(f"{origin}/backlog")
+            page.get_by_role("button", name="+ Добавить игру").click()
+            page.get_by_placeholder("Название игры").fill("slow")
+            page.locator(".add-row").first.dblclick()
+            card = page.locator("#panel [data-game]")
+            expect(card).to_contain_text("Slow game")
+            page.locator("#g1 th").click()          # closes the card
+            page.locator("#g1 th").click()          # opens the other game
+            expect(card).to_have_attribute("data-game", "1")
+            release.set()
+            page.wait_for_timeout(1500)
+            expect(card).to_have_attribute("data-game", "1")
+        finally:
+            release.set()
+            context.close()
+            server.should_exit = True
+            thread.join(10)

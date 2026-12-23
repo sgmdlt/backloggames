@@ -134,6 +134,8 @@
 
   let tableScroll = 0;
   document.body.addEventListener("htmx:beforeSwap", e => {
+    // A slow refresh whose card was closed or replaced must not bring it back.
+    if (e.detail.target === panel && !e.detail.requestConfig.elt.isConnected) e.detail.shouldSwap = false;
     if (e.detail.target.id === "table") tableScroll = e.detail.target.scrollTop;
   });
   document.body.addEventListener("htmx:afterSwap", e => {

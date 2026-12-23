@@ -70,8 +70,8 @@ IGDB_IMAGES = "https://images.igdb.com/"
 
 
 def find_in_library(games: list[Game], title: str, platform: str, steam_appid: int | None) -> Game | None:
-    if steam_appid is not None:
-        return next((g for g in games if g.steam_appid == steam_appid), None)
+    if steam_appid is not None and (same := next((g for g in games if g.steam_appid == steam_appid), None)):
+        return same
     key = clean_title(title).casefold()
     return next((g for g in games if g.steam_appid is None and g.platform == platform
                  and clean_title(g.title).casefold() == key), None)
@@ -493,7 +493,8 @@ def create_app(db_path: Path, cfg: Config, sources: sync.Sources | None = None,
         appid = int(steam_appid) if steam_appid.isdigit() and int(steam_appid) > 0 else None
         if existing := find_in_library(db.all_games(conn), title, platform, appid):
             return panel(request, existing)
-        g = db.save(conn, Game(title.strip(), list=f_list, platform=platform, steam_appid=appid,  # type: ignore[arg-type]
+        # The shared catalog takes a Steam game's name from Steam, never from a form.
+        g = db.save(conn, Game(str(appid) if appid else title.strip(), list=f_list, platform=platform, steam_appid=appid,  # type: ignore[arg-type]
                                cover_url=cover_url if cover_url.startswith(IGDB_IMAGES) else None))
         return panel(request, g, recalc=True, autorefresh=True)
 

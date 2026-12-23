@@ -530,3 +530,16 @@ def test_search_nothing_found(tmp_path):
     with client:
         html = client.get("/games/search", params={"q": "zzzz"}).text
     assert 'data-state="empty"' in html and "В IGDB ничего не нашлось по «zzzz»" in html
+
+
+def test_add_with_appid_does_not_set_catalog_title(setup):
+    client, conn = setup
+    client.post("/games", data={"title": "Spam", "f_list": "backlog", "steam_appid": "1245620"})
+    assert db.by_appid(conn, 1245620).title == "1245620"     # Steam metadata fills the real name
+
+
+def test_add_with_appid_matches_manual_game_by_title(setup):
+    client, conn = setup
+    old = db.save(conn, Game("Hades"))
+    r = client.post("/games", data={"title": "Hades", "f_list": "backlog", "platform": "PC", "steam_appid": "1145360"})
+    assert f'data-game="{old.id}"' in r.text and len(db.all_games(conn)) == 1
