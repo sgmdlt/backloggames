@@ -27,7 +27,7 @@ jobs:
           python-version: "3.13"
       - run: uv sync --locked
       - run: uv run --no-sync playwright install --with-deps chromium
-      - run: uv run --no-sync python -m pytest -q
+      - run: sh scripts/check.sh
 
   image:
     needs: tests

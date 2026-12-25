@@ -11,7 +11,7 @@ Local web app that ranks a Steam backlog and wishlist (plus manual entries from 
 ```bash
 uv run backlog        # http://127.0.0.1:8000, DB in ./backlog.db
 uv run pytest         # tests (real SQLite, saved HTTP fixtures, stub sources)
-uvx pyright --pythonpath .venv/bin/python backlog   # typecheck
+sh scripts/check.sh   # all checks: tests + typecheck; the Stop hook and CI run it too
 ```
 
 Keys and the machine are entered at `/settings` and stored in SQLite; `.env` (see `.env.example`) is the fallback for keys. Emulator requirements are in `config.toml`. The optional `uv run backlog-server` mode uses Steam OpenID and separate per-account libraries. Keep personal data and secrets out of the repo.
@@ -35,7 +35,7 @@ Specs: `docs/superpowers/specs/`. Table design prototypes live on branch `protot
 - Legacy `profiles/<steam id>.db` files are imported once into backlog.db. Profiles share Steam AppID metadata. Manual links and their results are personal. Keys and the chosen profile belong to the owner. Pages send `X-Profile`, so a tab opened before a switch gets 409 and reloads.
 - Status is guessed once for new library games (`auto_status`), never after the user has chosen one.
 - `hltb_url` / `score_url` are pages the user linked by hand: that source is then read only from there, never searched.
-- Covers: `cover_url` comes from Steam `GetItems` (new games have hashed paths, never guess the URL), else Metacritic/OpenCritic; NULL = not looked up, `""` = nothing found. Originals and versioned 160×75 WebP thumbnails are cached in `covers/` by URL hash.
+- Covers: `cover_url` is the HLTB/IGDB image picked in the add-game dialog, or comes from Steam `GetItems` (new games have hashed paths, never guess the URL), else Metacritic/OpenCritic; NULL = not looked up, `""` = nothing found. Originals and versioned 160×75 WebP thumbnails are cached in `covers/` by URL hash.
 - OpenCritic needs a RapidAPI key and is skipped without one.
 - Steam PC requirements live in the shared catalogue. Local compatibility combines RAM, CPU and GPU from the profile using a versioned Blender Open Data catalogue. Its explanations appear in the game panel. Gemini or Claude is an opt-in fallback for unknown results. Cached fallback verdicts are personal and tied to the machine, catalogue and minimum requirements.
 - Strip `™ ® ©` (`clean_title`) before any search.
